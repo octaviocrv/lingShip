@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { routes } from "@/config/routes";
 import { PlatformShell } from "@/features/platform/components/shell/platform-shell";
-import { student } from "@/features/platform/content/student";
+import { initialsOf, requireRole } from "@/server/auth/session";
 
-/** Área do aluno. */
-export default function StudentLayout({ children }: { children: ReactNode }) {
+/** Área do aluno. Só entra quem tem o papel "student" (conferido no servidor). */
+export default async function StudentLayout({ children }: { children: ReactNode }) {
+  const session = await requireRole("student");
+
   return (
     <PlatformShell
       area="student"
@@ -12,10 +14,9 @@ export default function StudentLayout({ children }: { children: ReactNode }) {
       searchAction={routes.platform.student.conversations}
       searchPlaceholder="Busque com suas palavras: “como sair do good”"
       showSearch={false}
-      user={{ name: student.name, role: student.plan, initials: student.initials }}
+      user={{ name: session.fullName, role: "Aluno", initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>
   );
 }
-

@@ -2,12 +2,11 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock3, FileUp, MessageCircle, Mic, Paperclip, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, CheckCircle2, Clock3, FileUp, MessageCircle, Mic, Paperclip, Send } from "lucide-react";
 import { routes } from "@/config/routes";
 import { siteConfig } from "@/config/site";
 import { studentExercises, type ExerciseStatus, type StudentExercise } from "../content/learning-items";
 import { AudioRecorder } from "./components/audio-recorder";
-import { cn } from "@/lib/cn";
 import { Btn, Card, IconTile, PageHeader, Pill } from "../components/ui";
 
 const statusMeta: Record<ExerciseStatus, { label: string; tone: "orange" | "purple" | "success"; icon: typeof Clock3 }> = {
@@ -18,15 +17,14 @@ const statusMeta: Record<ExerciseStatus, { label: string; tone: "orange" | "purp
 
 /** Central de entregas. A aluna faz a atividade fora da plataforma e só anexa o resultado aqui. */
 export function Exercises() {
-  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({ "Novembro de 2026": true, "Outubro de 2026": false });
   const weekly = studentExercises.filter((exercise) => exercise.status === "para-fazer");
   const sent = studentExercises.filter((exercise) => exercise.status === "enviado");
   const completed = studentExercises.filter((exercise) => exercise.status === "concluido");
-  const monthGroups = Array.from(new Set(studentExercises.map((exercise) => exercise.month))).map((month) => ({ month, items: studentExercises.filter((exercise) => exercise.month === month) }));
+  const history = studentExercises.filter((exercise) => exercise.status !== "para-fazer");
 
   return (
     <>
-      <PageHeader eyebrow="Dados de demonstração" title="Suas entregas" description="Veja o que precisa fazer agora, o que já enviou e o que ficou concluído." />
+      <PageHeader eyebrow="Dados de demonstração" title="Seu histórico" description="Veja o que precisa fazer agora e acompanhe suas entregas já registradas." />
 
       <section aria-labelledby="semana" className="grid overflow-hidden rounded-box bg-card shadow-card lg:grid-cols-[minmax(0,1.1fr)_minmax(330px,0.9fr)]">
         <div className="relative overflow-hidden bg-orange p-6 text-midnight sm:p-8">
@@ -58,26 +56,14 @@ export function Exercises() {
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-purple">Seu histórico</p>
-            <h2 id="entregas" className="mt-1 font-serif text-[clamp(1.55rem,1.2rem+1vw,2.1rem)] font-semibold text-midnight">Entregas por mês</h2>
+            <h2 id="entregas" className="mt-1 font-serif text-[clamp(1.55rem,1.2rem+1vw,2.1rem)] font-semibold text-midnight">Suas entregas</h2>
+            <p className="mt-2 text-[0.84rem] text-muted">Todas as suas entregas ficam reunidas aqui. A data aparece em cada registro.</p>
           </div>
-          <div className="flex flex-wrap gap-2"><Pill tone="purple">{sent.length} enviada</Pill><Pill tone="success">{completed.length} concluída</Pill></div>
+          <div className="flex flex-wrap gap-2"><Pill>{history.length} no total</Pill><Pill tone="purple">{sent.length} enviada</Pill><Pill tone="success">{completed.length} concluída</Pill></div>
         </div>
 
-        <div className="space-y-5">
-          {monthGroups.map((group) => {
-            const open = openMonths[group.month] ?? false;
-            return (
-              <section key={group.month} className="overflow-hidden rounded-box border border-hairline bg-card shadow-card" aria-labelledby={group.month.replaceAll(" ", "-")}>
-                <button type="button" onClick={() => setOpenMonths((current) => ({ ...current, [group.month]: !open }))} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left transition hover:bg-canvas sm:px-6">
-                  <ChevronRight aria-hidden className={cn("size-5 shrink-0 text-purple transition-transform", open && "rotate-90")} />
-                  <CalendarDays aria-hidden className="size-4 text-orange" />
-                  <h3 id={group.month.replaceAll(" ", "-")} className="flex-1 text-[0.92rem] font-semibold text-midnight">{group.month}</h3>
-                  <Pill>{group.items.length} {group.items.length === 1 ? "entrega" : "entregas"}</Pill>
-                </button>
-                {open && <div className="divide-y divide-hairline border-t border-hairline">{group.items.map((exercise) => <ExerciseRow key={exercise.id} exercise={exercise} />)}</div>}
-              </section>
-            );
-          })}
+        <div className="divide-y divide-hairline overflow-hidden rounded-box border border-hairline bg-card shadow-card">
+          {history.map((exercise) => <ExerciseRow key={exercise.id} exercise={exercise} />)}
         </div>
       </section>
     </>

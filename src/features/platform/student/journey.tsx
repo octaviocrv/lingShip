@@ -16,7 +16,8 @@ const practiceMix = [
   { label: "Aulas", value: 3.2, color: "#6d3fc0" },
   { label: "Áudios e exercícios", value: 1.6, color: "#f97316" },
   { label: "Revisões", value: 1.0, color: "#17805a" },
-  { label: "Explorar", value: 0.8, color: "#d2788d" },
+  // MVP futuro: incluir o tempo de Explorar quando a aba entrar na plataforma.
+  // { label: "Explorar", value: 0.8, color: "#d2788d" },
 ];
 
 /** Painel pessoal de evolução. Todos os números ainda são demonstrativos. */

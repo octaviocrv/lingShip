@@ -78,7 +78,7 @@ export const heroFloating = {
     eyebrow: "Acontecendo agora",
     title: "Aula ao vivo comigo",
     label: "Tema do mês: reuniões de trabalho",
-    cta: { label: "Quero participar", href: "#planos" },
+    cta: { label: "Quero participar", href: "#contato" },
   },
   bubble: { icon: MessagesSquare, label: "Chat de discussão" },
 };

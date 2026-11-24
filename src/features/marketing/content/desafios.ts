@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, FastForward, Headphones, Languages, MessageCircle, Zap } from "lucide-react";
 
-export const desafiosSection = {
-  eyebrow: "O que exercitar",
-  title: "Os pontos que você quer desenvolver.",
+export const praticasSection = {
+  eyebrow: "Práticas para o seu caminho",
+  title: "Um espaço para praticar com calma.",
   description:
-    "Aqui não se separa o inglês por assuntos do dia a dia. Trabalha-se a língua em uso: interpretar o que é dito, dizer a mesma ideia de formas diferentes, discutir, defender um ponto de vista e se comunicar com naturalidade. Escolha o que você quer exercitar.",
+    "Aqui, o inglês é vivido em uso: interpretar o que é dito, dizer a mesma ideia de formas diferentes, discutir, defender um ponto de vista e se comunicar com naturalidade. Escolha a prática que faz sentido para você agora.",
   empty: "Nenhum ponto nessa categoria ainda. Em breve a comunidade abre novas práticas.",
 };
 
@@ -13,7 +13,7 @@ export const categorias = ["Todos", "Pensar em inglês", "Fluência", "Leitura",
 
 export type Categoria = Exclude<(typeof categorias)[number], "Todos">;
 
-export const desafios: { icon: LucideIcon; title: string; description: string; category: Categoria }[] = [
+export const praticas: { icon: LucideIcon; title: string; description: string; category: Categoria }[] = [
   {
     icon: Languages,
     title: "Pensar em inglês, sem passar pelo português",

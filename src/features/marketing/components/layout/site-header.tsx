@@ -115,8 +115,8 @@ export function SiteHeader() {
               </LinkButton>
             </span>
             <span className="hidden lg:block">
-              <LinkButton href="#planos" size="sm">
-                Quero assinar
+              <LinkButton href="#contato" size="sm">
+                Quero saber mais
               </LinkButton>
             </span>
             <button
@@ -197,8 +197,8 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <LinkButton href="#planos" size="lg" onClick={() => setOpen(false)}>
-              Quero assinar
+            <LinkButton href="#contato" size="lg" onClick={() => setOpen(false)}>
+              Quero saber mais
             </LinkButton>
             <a
               href={studentAccess.href}

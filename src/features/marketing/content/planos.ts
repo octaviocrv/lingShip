@@ -1,5 +1,6 @@
 /**
- * Planos e pacotes, com os preços do protótipo.
+ * MVP futuro — seção comercial temporariamente fora da interface.
+ * Planos e pacotes preservados, com os preços do protótipo.
  * Preços e descrições ainda não confirmados como definitivos (ver _memoria/empresa.md).
  * As fotos são de banco de imagem, provisórias até a Vanessa enviar fotos próprias.
  */

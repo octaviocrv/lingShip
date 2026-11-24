@@ -12,8 +12,8 @@ export const comunidadeSection = {
   voicesTitle: "Vozes da comunidade",
   cta: {
     text: "Quer subir no palco também? A gente te ajuda a preparar a sua primeira apresentação na comunidade.",
-    label: "Ver planos",
-    href: "#planos",
+    label: "Falar com a LingShip",
+    href: "#contato",
   },
 };
 

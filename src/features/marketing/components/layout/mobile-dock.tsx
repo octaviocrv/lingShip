@@ -49,8 +49,8 @@ export function MobileDock() {
           <BookOpen className="size-4" aria-hidden />
           Materiais grátis
         </LinkButton>
-        <LinkButton href="#planos" size="sm" tabIndex={show ? 0 : -1} className="h-11 flex-1 px-3">
-          Quero assinar
+        <LinkButton href="#contato" size="sm" tabIndex={show ? 0 : -1} className="h-11 flex-1 px-3">
+          Quero saber mais
         </LinkButton>
       </div>
     </div>

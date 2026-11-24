@@ -37,7 +37,7 @@ export const filosofiaSection = {
     ],
   ] satisfies Trecho[][],
   curriculumCta: "Ver currículo completo",
-  plansCta: { label: "Ver planos", href: "#planos" },
+  plansCta: { label: "Falar com a LingShip", href: "#contato" },
   photo: {
     src: "/images/site/lendo-o-livro.jpg",
     alt: "Vanessa Mendes lendo um livro num sofá, ao lado de uma estante cheia de livros e plantas",

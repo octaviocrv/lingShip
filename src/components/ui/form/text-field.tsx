@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { CircleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -32,8 +32,9 @@ export function Field({
       </label>
       {children}
       {error && (
-        <p id={`${htmlFor}-erro`} className="text-[length:var(--field-hint,0.78rem)] font-medium text-coral-deep">
-          {error}
+        <p id={`${htmlFor}-erro`} className="fb-in flex items-start gap-[0.4em] text-[length:var(--field-hint,0.78rem)] font-medium leading-snug text-coral-deep">
+          <CircleAlert aria-hidden className="mt-[0.1em] size-[1.1em] shrink-0" strokeWidth={2.2} />
+          <span>{error}</span>
         </p>
       )}
     </div>

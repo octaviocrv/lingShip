@@ -1,0 +1,72 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { backendMode } from "@/config/env";
+import { routes } from "@/config/routes";
+import { student as demoStudent } from "@/features/platform/content/student";
+import { teacher as demoTeacher } from "@/features/platform/content/teacher";
+import type { Role, Session } from "@/domain/types";
+import { createClient } from "../supabase/server";
+
+/** Início de cada papel. */
+export const homeFor = (role: Role) =>
+  role === "teacher" ? routes.platform.teacher.home : role === "admin" ? routes.platform.admin.home : routes.platform.student.home;
+
+/**
+ * Sessão do usuário atual, ou null. É a ÚNICA fonte de "quem é e o que pode" no servidor
+ * (camada de acesso a dados). O papel vem do banco (`profiles.role`), nunca do navegador.
+ */
+export const getSession = cache(async (): Promise<Session | null> => {
+  if (backendMode !== "supabase") return null;
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return null;
+
+  const { data: profile } = await supabase.from("profiles").select("role, full_name, email").eq("id", userId).maybeSingle();
+  // conta sem perfil = estado inconsistente: tratar como não autenticado
+  if (!profile) return null;
+
+  let studentId: string | null = null;
+  if (profile.role === "student") {
+    const { data: student } = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
+    studentId = student?.id ?? null;
+  }
+
+  return { userId, role: profile.role as Role, fullName: profile.full_name, email: profile.email, studentId, demo: false };
+});
+
+/**
+ * Exige um papel. Sem sessão -> login; papel errado -> início do papel correto.
+ * No modo demonstração devolve uma sessão fictícia do papel pedido (sem dado real).
+ */
+export async function requireRole(role: Role): Promise<Session> {
+  if (backendMode === "demo") {
+    const who = role === "teacher" ? demoTeacher : demoStudent; // demo não tem admin (requireAdmin não roda em demo)
+    return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, demo: true };
+  }
+  if (backendMode === "unavailable") redirect(routes.auth.login);
+
+  const session = await getSession();
+  if (!session) redirect(routes.auth.login);
+  if (session.role !== role) redirect(homeFor(session.role));
+  return session;
+}
+
+/** Exige o papel admin (administração técnica). Os demais voltam para o início do próprio papel. */
+export async function requireAdmin(): Promise<Session> {
+  if (backendMode !== "supabase") redirect(routes.auth.login);
+  const session = await getSession();
+  if (!session) redirect(routes.auth.login);
+  if (session.role !== "admin") redirect(homeFor(session.role));
+  return session;
+}
+
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");

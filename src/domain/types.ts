@@ -1,0 +1,140 @@
+/**
+ * Tipos únicos do domínio (aluno, aula, produção...). Espelham as tabelas do banco
+ * (supabase/migrations) em camelCase. Telas e repositórios usam ESTES tipos, nunca as linhas cruas.
+ */
+export type Role = "student" | "teacher" | "admin";
+export type StudentStatus = "active" | "paused" | "ended";
+export type PublishStatus = "draft" | "published" | "archived";
+export type ProductionKind = "speaking" | "writing" | "retelling" | "listening" | "storytelling" | "argument" | "other";
+
+export const productionKindLabel: Record<ProductionKind, string> = {
+  speaking: "Fala",
+  writing: "Escrita",
+  retelling: "Reconto",
+  listening: "Escuta",
+  storytelling: "História",
+  argument: "Argumentação",
+  other: "Outros",
+};
+
+export const studentStatusLabel: Record<StudentStatus, string> = {
+  active: "Ativo",
+  paused: "Pausado",
+  ended: "Encerrado",
+};
+
+export type Session = {
+  userId: string;
+  role: Role;
+  fullName: string;
+  email: string;
+  /** id do cadastro em `students` (só para aluno) */
+  studentId: string | null;
+  /** true somente no modo demonstração (nenhum dado é real) */
+  demo: boolean;
+};
+
+export type StudentSummary = {
+  id: string;
+  fullName: string;
+  displayName: string;
+  email: string | null;
+  status: StudentStatus;
+  isMinor: boolean;
+  hasAccount: boolean;
+  sessions: number;
+  productions: number;
+  /** produções + encontros ainda em rascunho (a professora precisa publicar) */
+  drafts: number;
+  /** data (aaaa-mm-dd) do último encontro registrado */
+  lastSessionOn: string | null;
+};
+
+export type Production = {
+  id: string;
+  kind: ProductionKind;
+  title: string | null;
+  content: string;
+  occurredOn: string | null;
+  status: PublishStatus;
+  source: "import" | "student" | "teacher";
+  sessionId: string | null;
+  /** quando é uma correção/reescrita: a produção original (que nunca é alterada) */
+  revisionOf: string | null;
+  /** quem/como revisou: "Correção da Vanessa", "Versão revisada"... */
+  revisionNote: string | null;
+  /** temas que atravessam o percurso (trabalho, viagens...) */
+  tags: string[];
+  /** livro, vídeo, filme... trabalhado nessa produção */
+  referenceId: string | null;
+  position: number;
+};
+
+export type ReferenceKind = "book" | "film" | "video" | "talk" | "program" | "song" | "article" | "other";
+
+export const referenceKindLabel: Record<ReferenceKind, string> = {
+  book: "Livro",
+  film: "Filme",
+  video: "Vídeo",
+  talk: "Palestra",
+  program: "Programa",
+  song: "Música",
+  article: "Texto",
+  other: "Referência",
+};
+
+/** Livro, vídeo, filme... que apareceu nos encontros. */
+export type StudyReference = { id: string; kind: ReferenceKind; title: string; creator: string | null; note: string | null };
+
+/** Foto de um registro (página do caderno, aula). `url` é assinada e temporária. */
+export type StudentMedia = {
+  id: string;
+  sessionId: string | null;
+  productionId: string | null;
+  referenceId: string | null;
+  url: string | null;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+  /** data do encontro a que a foto pertence */
+  date: string | null;
+};
+
+/** Momento marcante do percurso, escrito e publicado pela professora. */
+export type Milestone = {
+  id: string;
+  occurredOn: string;
+  title: string;
+  body: string | null;
+  /** trecho literal de uma produção do aluno */
+  quote: string | null;
+  productionId: string | null;
+  mediaId: string | null;
+};
+
+export type SessionLog = {
+  id: string;
+  heldOn: string;
+  title: string | null;
+  summary: string | null;
+  status: PublishStatus;
+  productions: Production[];
+};
+
+export type TeacherNote = { id: string; topic: string; body: string; createdAt: string };
+
+export type StudentDetail = StudentSummary & {
+  goal: string | null;
+  occupation: string | null;
+  phone: string | null;
+  notes: TeacherNote[];
+  timeline: SessionLog[];
+  /** produções sem encontro ou sem data */
+  loose: Production[];
+};
+
+/** Resultado padrão das Server Actions de formulário. */
+export type ActionState =
+  | { ok: true; message: string }
+  | { ok: false; message: string; fieldErrors?: Record<string, string> }
+  | null;

@@ -1,0 +1,27 @@
+# Configuração do Supabase local (CLI). Usada só com `npx supabase start` (precisa do Docker).
+# No projeto em nuvem, estas opções são ajustadas no painel (ver docs/BACKEND.md).
+project_id = "lingship"
+
+[api]
+enabled = true
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+# Contas nascem por CONVITE da professora. Ninguém cria conta sozinho.
+enable_signup = false
+enable_anonymous_sign_ins = false
+minimum_password_length = 10
+
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+double_confirm_changes = true

@@ -17,6 +17,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { EmptyState } from "@/components/feedback";
 import { routes } from "@/config/routes";
 import { brl, brlShort, int } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -39,21 +40,38 @@ const t = routes.platform.teacher;
 const kpiIcons = { receita: Wallet, matriculas: BookOpen, ativos: Users, assistidas: PlayCircle } as const;
 const kpiTones = { receita: "purple", matriculas: "success", ativos: "orange", assistidas: "coral" } as const;
 
-export function TeacherOverview() {
+/**
+ * Painel da professora. Com `live` (dados reais), a mesma tela mostra tudo ZERADO ou vazio, como numa
+ * plataforma recém-aberta: só "Alunos ativos" é real. Cada bloco passa a ter número quando o módulo
+ * que o alimenta for conectado (vendas, cursos, busca, suporte, encontros ao vivo). Ver
+ * features/platform/pending/modules.ts. Sem `live`, é a demonstração com dados fictícios.
+ */
+export function TeacherOverview({ live }: { live?: { activeStudents: number } } = {}) {
   const [period, setPeriod] = useState<Period>("30d");
-  const data = periodData[period];
+  const zero = Boolean(live);
+  const base = periodData[period];
+  const data = zero
+    ? {
+        revenue: { labels: base.revenue.labels, values: base.revenue.values.map(() => 0), total: 0, delta: 0 },
+        kpis: base.kpis.map((k) => ({ ...k, value: k.id === "ativos" ? (live?.activeStudents ?? 0) : 0, delta: 0, spark: k.spark.map(() => 0) })),
+      }
+    : base;
   const periodLong = periods.find((p) => p.id === period)!.long;
 
-  const pipeline = editorialStatuses.map((s) => ({ ...s, count: conversations.filter((c) => c.status === s.id).length }));
-  const inProgress = conversations.filter((c) => c.status !== "publicado" && c.status !== "ideia");
-  const topSaved = [...conversations].sort((a, b) => b.saves - a.saves).slice(0, 4);
+  const pipeline = editorialStatuses.map((s) => ({ ...s, count: zero ? 0 : conversations.filter((c) => c.status === s.id).length }));
+  const inProgress = zero ? [] : conversations.filter((c) => c.status !== "publicado" && c.status !== "ideia");
+  const topSaved = zero ? [] : [...conversations].sort((a, b) => b.saves - a.saves).slice(0, 4);
+  const sales = zero ? [] : recentSales;
+  const offers = zero ? salesByOffer.map((o) => ({ ...o, value: 0 })) : salesByOffer;
+  const searches = zero ? [] : unansweredSearches;
+  const support = zero ? [] : supportRequests;
 
   return (
     <div className="space-y-6">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-[clamp(1.75rem,1.3rem+1.2vw,2.35rem)] font-semibold leading-tight text-midnight">
-            Bom dia, {teacher.firstName}!
+            {live ? `Olá, ${teacher.firstName}!` : `Bom dia, ${teacher.firstName}!`}
           </h1>
           <p className="mt-2 text-[0.98rem] text-muted">Um resumo do que aconteceu na Lingship nos {periodLong}.</p>
         </div>
@@ -123,7 +141,8 @@ export function TeacherOverview() {
         <Card>
           <CardHeader title="Vendas recentes" icon={ShoppingBag} action={<CardLink href={t.students}>Ver todas</CardLink>} />
           <ul className="-my-1 divide-y divide-hairline">
-            {recentSales.map((sale) => (
+            {sales.length === 0 && <li className="py-2"><EmptyState size="inline" icon={ShoppingBag} title="Nenhuma venda ainda" description="As vendas aparecem aqui quando houver pagamentos." /></li>}
+            {sales.map((sale) => (
               <li key={sale.name + sale.when} className="flex items-center gap-3.5 py-3.5">
                 <Avatar initials={sale.initials} />
                 <div className="min-w-0 flex-1">
@@ -142,7 +161,7 @@ export function TeacherOverview() {
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader title="Vendas por oferta" description="Participação na receita do período." />
-          <MeterList items={salesByOffer} format={brlShort} />
+          <MeterList items={offers} format={brlShort} />
         </Card>
 
         {/* Buscas que viram material (seção XIV) */}
@@ -153,7 +172,8 @@ export function TeacherOverview() {
             description="Buscas sem conversa no acervo. Podem virar o próximo material."
           />
           <ul className="space-y-2.5">
-            {unansweredSearches.map((s) => (
+            {searches.length === 0 && <li><EmptyState size="inline" icon={SearchX} title="Nenhuma busca sem resultado" description="Quando alguém buscar algo que não existe, aparece aqui como ideia de material." /></li>}
+            {searches.map((s) => (
               <li key={s.query} className="flex items-center gap-3 rounded-tile bg-canvas py-2.5 pl-4 pr-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[0.88rem] font-semibold text-midnight">“{s.query}”</p>
@@ -180,22 +200,22 @@ export function TeacherOverview() {
               <Radio aria-hidden className="size-4" />
               Próximo encontro ao vivo
             </p>
-            <p className="mt-4 font-serif text-[1.45rem] font-semibold leading-snug">{nextMeeting.theme}</p>
+            <p className="mt-4 font-serif text-[1.45rem] font-semibold leading-snug">{zero ? "Nenhum encontro ao vivo agendado" : nextMeeting.theme}</p>
             <p className="mt-3 flex items-center gap-2 text-[0.86rem] text-snow/80">
               <CalendarDays aria-hidden className="size-4" />
-              {nextMeeting.date} · {nextMeeting.time}
+              {zero ? "Defina data e tema quando abrir o próximo" : `${nextMeeting.date} · ${nextMeeting.time}`}
             </p>
           </div>
           <div className="relative mt-6 flex items-center gap-3">
-            <span className="flex -space-x-2.5">
+            {!zero && <span className="flex -space-x-2.5">
               {["HD", "CR", "BL", "LF", "PA"].map((i) => (
                 <span key={i} className="grid size-9 place-items-center rounded-full bg-lilac text-[0.66rem] font-bold text-midnight ring-2 ring-midnight">
                   {i}
                 </span>
               ))}
-            </span>
+            </span>}
             <span className="text-[0.82rem] text-snow/70">
-              +{nextMeeting.registered - 5} inscritos
+              {zero ? "0 inscritos" : `+${nextMeeting.registered - 5} inscritos`}
             </span>
           </div>
           <div className="relative mt-auto flex flex-wrap gap-2.5 pt-6">
@@ -221,6 +241,7 @@ export function TeacherOverview() {
             ))}
           </div>
           <ul className="space-y-3">
+            {inProgress.length === 0 && <li><EmptyState size="inline" icon={Eye} title="Nenhum conteúdo em produção" description="Ideias, roteiros e gravações em andamento aparecem aqui." /></li>}
             {inProgress.map((c) => (
               <li key={c.slug}>
                 <Link href={t.content(c.slug)} className="group flex items-center justify-between gap-3">
@@ -235,6 +256,7 @@ export function TeacherOverview() {
         <Card>
           <CardHeader title="Conversas mais salvas" icon={Eye} description="O que mais gera reconhecimento." />
           <ol className="space-y-3.5">
+            {topSaved.length === 0 && <li><EmptyState size="inline" icon={Eye} title="Ainda sem conversas salvas" description="As mais salvas pelos alunos aparecem aqui." /></li>}
             {topSaved.map((c, i) => (
               <li key={c.slug} className="flex items-center gap-3">
                 <span className="w-5 text-[0.86rem] font-semibold text-muted">{i + 1}</span>
@@ -246,9 +268,10 @@ export function TeacherOverview() {
         </Card>
 
         <Card className="lg:col-span-2 xl:col-span-1">
-          <CardHeader title="Suporte" icon={LifeBuoy} action={<Pill tone="orange">2 abertos</Pill>} />
+          <CardHeader title="Suporte" icon={LifeBuoy} action={<Pill tone="orange">{support.filter((r) => r.status === "aberto").length} abertos</Pill>} />
           <ul className="-my-1 divide-y divide-hairline">
-            {supportRequests.map((r) => (
+            {support.length === 0 && <li className="py-2"><EmptyState size="inline" icon={LifeBuoy} title="Nenhum pedido de suporte" description="Dúvidas e problemas dos alunos aparecem aqui." /></li>}
+            {support.map((r) => (
               <li key={r.subject} className="flex items-start gap-3 py-3">
                 <span
                   aria-hidden

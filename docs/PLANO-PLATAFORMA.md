@@ -146,9 +146,9 @@ As etapas abaixo têm ordem de produto: primeiro deixar a experiência e as regr
 - [x] Atualizar o `.gitignore` do Lume Central para ignorar `clientes/LingShip/entregaveis/plataforma/`.
 - [ ] Criar organizações de produção da LingShip no Vercel e Supabase; adicionar a Vanessa como proprietária e o desenvolvimento como administrador técnico.
 - [ ] Criar projeto Supabase, variáveis de ambiente e banco PostgreSQL.
-- [ ] Criar tabelas, migrações, índices e políticas RLS a partir do modelo de dados abaixo.
-- [ ] Integrar login real e proteção de rotas para `student` e `teacher`.
-- [ ] Trocar um módulo por vez da camada local para o banco, sem reescrever as telas.
+- [x] Criar tabelas, migrações, índices e políticas RLS a partir do modelo de dados abaixo (identidade, ensino individual e visão geral; cursos, revisão e gravações ficam para as migrações das etapas 4 a 6). Testado em PGlite; falta aplicar no Supabase real. Ver [BACKEND.md](BACKEND.md).
+- [x] Integrar login real e proteção de rotas para `student` e `teacher` (código pronto: proxy, `requireRole`, convite, recuperação de senha; falta exercitar contra o Supabase real).
+- [ ] Trocar um módulo por vez da camada local para o banco, sem reescrever as telas. Feitos: alunos, ficha do aluno, início e meu percurso. Pendentes: ver tabela em [BACKEND.md](BACKEND.md#6-o-que-ainda-depende-de-algo-externo).
 - [ ] Configurar Storage privado para PDFs e materiais; vídeo inicialmente continua no Drive.
 - [ ] Publicar na Vercel, configurar domínio, e-mail de envio e ambientes de preview/produção.
 - [ ] Configurar backups, monitoramento de erros, limite de gastos e processo de atualização.

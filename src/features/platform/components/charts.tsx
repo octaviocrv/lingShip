@@ -71,7 +71,7 @@ export function AreaChart({
   const innerW = w - pad.left - pad.right;
   const innerH = h - pad.top - pad.bottom;
 
-  const rawMax = Math.max(...values);
+  const rawMax = Math.max(4, ...values); // série zerada ainda desenha eixo e grade
   const step = niceStep(rawMax / 4);
   const max = step * 4;
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
@@ -191,8 +191,8 @@ export function MeterList({
   items: { label: string; value: number }[];
   format: (v: number) => string;
 }) {
-  const total = items.reduce((a, b) => a + b.value, 0);
-  const max = Math.max(...items.map((i) => i.value));
+  const total = items.reduce((a, b) => a + b.value, 0) || 1;
+  const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <ul className="space-y-4">
       {items.map((item) => {

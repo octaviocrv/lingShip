@@ -7,11 +7,15 @@
  */
 const student = "/plataforma/aluno";
 const teacher = "/plataforma/professora";
+const admin = "/plataforma/admin";
 
 export const routes = {
   home: "/",
   auth: {
     login: "/login",
+    setPassword: "/definir-senha",
+    /** rota que troca o link do e-mail (convite/recuperação) por uma sessão */
+    confirm: "/auth/confirm",
   },
   /** Plataforma (protótipo de demonstração, dados fictícios). */
   platform: {
@@ -22,7 +26,8 @@ export const routes = {
       exercises: `${student}/exercicios`,
       exercise: (id: string) => `${student}/exercicios/${id}`,
       materials: `${student}/materiais`,
-      explore: `${student}/explorar`,
+      // MVP futuro: a página Explorar está preservada, mas fica fora da primeira entrega.
+      // explore: `${student}/explorar`,
       conversations: `${student}/conversas`,
       conversation: (slug: string) => `${student}/conversas/${slug}`,
       courses: `${student}/cursos`,
@@ -34,6 +39,16 @@ export const routes = {
       purchases: `${student}/compras`,
       settings: `${student}/configuracoes`,
     },
+    /** administração técnica e métricas (papel `admin`: conta técnica separada) */
+    admin: {
+      home: admin,
+      students: `${admin}/alunos`,
+      student: (id: string) => `${admin}/alunos/${id}`,
+      users: `${admin}/acessos`,
+      content: `${admin}/conteudo`,
+      activity: `${admin}/atividade`,
+      system: `${admin}/sistema`,
+    },
     teacher: {
       home: teacher,
       contents: `${teacher}/conteudos`,
@@ -43,6 +58,7 @@ export const routes = {
       course: (slug: string) => `${teacher}/cursos/${slug}`,
       students: `${teacher}/alunos`,
       mentoring: `${teacher}/mentoria`,
+      student: (id: string) => `${teacher}/alunos/${id}`,
     },
   },
   planned: {
@@ -51,8 +67,7 @@ export const routes = {
   },
 } as const;
 
-/** Âncoras da home usadas fora dela (ex.: o login manda "Criar conta" para os planos). */
+/** Âncoras da home usadas fora dela. */
 export const homeAnchors = {
-  planos: `${routes.home}#planos`,
   contato: `${routes.home}#contato`,
 } as const;

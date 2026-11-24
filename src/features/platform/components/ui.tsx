@@ -11,6 +11,7 @@ import {
   PenLine,
   type LucideIcon,
 } from "lucide-react";
+import { Spinner } from "@/components/feedback";
 import type { EditorialStatus } from "../content/catalog";
 import { cn } from "@/lib/cn";
 
@@ -133,9 +134,17 @@ export function Btn({
   size,
   className,
   type = "button",
+  loading = false,
+  children,
+  disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize }) {
-  return <button type={type} className={btnClass(variant, size, className)} {...rest} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize; /** mostra o carregando e bloqueia o clique */ loading?: boolean }) {
+  return (
+    <button type={type} className={btnClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading && <Spinner />}
+      {children}
+    </button>
+  );
 }
 
 export function BtnLink({

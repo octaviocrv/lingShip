@@ -14,3 +14,32 @@ export const brlShort = (value: number) => brlShortFormat.format(value);
 export const int = (value: number) => intFormat.format(value);
 /** +12,4% / -3,1% */
 export const pct = (value: number) => `${value > 0 ? "+" : ""}${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+
+const dateTimeFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+/** Instante ISO -> "23/11/2026 11:05" (horário de Brasília). */
+export const dateTimeBR = (iso: string | null | undefined) => (iso ? dateTimeFormat.format(new Date(iso)) : "Nunca");
+
+/** "hoje", "ontem", "há 3 dias". Aceita data (aaaa-mm-dd) ou instante ISO. */
+export function ago(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "Nunca";
+  const days = Math.floor((now - new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).getTime()) / 86_400_000);
+  if (days <= 0) return "hoje";
+  if (days === 1) return "ontem";
+  if (days < 30) return `há ${days} dias`;
+  const months = Math.floor(days / 30);
+  return months === 1 ? "há 1 mês" : `há ${months} meses`;
+}
+
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+/** "2026-11" -> "nov/26" */
+export const monthLabel = (ym: string) => {
+  const [y, m] = ym.split("-");
+  return `${MONTHS[Number(m) - 1] ?? m}/${y?.slice(2)}`;
+};
+
+/** "2026-11-14" -> "14/11/2026" (sem converter fuso: a data é a do calendário). */
+export const dateBR = (iso: string | null | undefined) => {
+  if (!iso) return "Sem data";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return y && m && d ? `${d}/${m}/${y}` : "Sem data";
+};

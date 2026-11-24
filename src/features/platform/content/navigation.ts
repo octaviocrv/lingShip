@@ -1,8 +1,10 @@
 import {
   BookOpen,
   ClipboardList,
+  Activity,
   CircleUserRound,
-  Compass,
+  KeyRound,
+  ShieldCheck,
   Globe,
   GraduationCap,
   FolderOpen,
@@ -30,6 +32,7 @@ export type NavItem = {
 
 const s = routes.platform.student;
 const t = routes.platform.teacher;
+const ad = routes.platform.admin;
 
 /**
  * Aluno, em dois grupos:
@@ -41,7 +44,8 @@ export const studentNav: NavItem[] = [
   { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
   { label: "Exercícios", short: "Práticas", href: s.exercises, icon: ClipboardList },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
-  { label: "Explorar", short: "Explorar", href: s.explore, icon: Compass },
+  // MVP futuro: reativar a aba Explorar junto da curadoria de conteúdos externos.
+  // { label: "Explorar", short: "Explorar", href: s.explore, icon: Compass },
   { label: "Meus cursos", short: "Cursos", href: s.courses, icon: BookOpen },
   { label: "Conversas", href: s.conversations, icon: MessagesSquare },
   { label: "Meu percurso", short: "Percurso", href: s.journey, icon: Route },
@@ -66,3 +70,15 @@ export const teacherNavSecondary: NavItem[] = [
   { label: "Ver o site", href: routes.home, icon: Globe },
   { label: "Ver como aluno", href: s.home, icon: CircleUserRound },
 ];
+
+/** Administração técnica e métricas (papel admin). */
+export const adminNav: NavItem[] = [
+  { label: "Visão geral", href: ad.home, icon: LayoutDashboard, exact: true },
+  { label: "Alunos", href: ad.students, icon: Users },
+  { label: "Acessos", href: ad.users, icon: KeyRound },
+  { label: "Conteúdo e uso", short: "Conteúdo", href: ad.content, icon: Library },
+  { label: "Atividade", href: ad.activity, icon: Activity },
+  { label: "Sistema", href: ad.system, icon: ShieldCheck },
+];
+
+export const adminNavSecondary: NavItem[] = [];

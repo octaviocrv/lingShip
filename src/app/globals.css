@@ -264,6 +264,22 @@
     opacity: 0;
   }
 }
+/* Entrada discreta dos avisos (components/feedback): sobe 4px e aparece. */
+@keyframes fb-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.fb-in {
+  animation: fb-in 0.28s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-in {
+    animation: none;
+  }
+}
+
 .auth-in {
   animation: auth-rise 0.95s var(--ease-out-expo) var(--d, 0ms) both;
 }

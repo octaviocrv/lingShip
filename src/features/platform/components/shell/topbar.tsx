@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Bell, ChevronDown, Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { Avatar } from "../ui";
+import { UserMenu } from "./user-menu";
 
 /**
  * Barra superior: busca, avisos e perfil. A busca é um formulário GET de verdade: leva
@@ -13,13 +13,15 @@ export function Topbar({
   searchPlaceholder,
   showSearch = true,
   user,
-  hasNotifications = true,
+  menuLinks,
+  hasNotifications = false,
 }: {
   homeHref: string;
   searchAction: string;
   searchPlaceholder: string;
   showSearch?: boolean;
   user: { name: string; role: string; initials?: string; photo?: string };
+  menuLinks?: { label: string; href: string }[];
   hasNotifications?: boolean;
 }) {
   return (
@@ -52,17 +54,7 @@ export function Topbar({
           {hasNotifications && <span aria-hidden className="absolute right-3 top-2.5 size-2 rounded-full bg-orange ring-2 ring-card" />}
         </button>
 
-        <button
-          type="button"
-          className="flex cursor-pointer items-center gap-3 rounded-full py-1 pl-1 pr-2 transition hover:bg-card sm:pr-3"
-        >
-          <Avatar src={user.photo} initials={user.initials} alt={user.photo ? user.name : undefined} />
-          <span className="hidden text-left sm:block">
-            <span className="block text-[0.88rem] font-semibold leading-tight text-midnight">{user.name}</span>
-            <span className="block text-[0.74rem] leading-tight text-muted">{user.role}</span>
-          </span>
-          <ChevronDown aria-hidden className="hidden size-4 text-muted sm:block" />
-        </button>
+        <UserMenu user={user} links={menuLinks} />
       </div>
     </header>
   );

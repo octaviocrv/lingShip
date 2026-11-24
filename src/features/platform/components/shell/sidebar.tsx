@@ -10,12 +10,14 @@ import {
   studentNav,
   studentNavLabels,
   studentNavSecondary,
+  adminNav,
+  adminNavSecondary,
   teacherNav,
   teacherNavSecondary,
   type NavItem,
 } from "../../content/navigation";
 
-export type PlatformArea = "student" | "teacher";
+export type PlatformArea = "student" | "teacher" | "admin";
 
 /**
  * Os menus são escolhidos aqui (componente do navegador) pela área, em vez de chegarem
@@ -24,6 +26,7 @@ export type PlatformArea = "student" | "teacher";
 const menus: Record<PlatformArea, { nav: NavItem[]; secondary: NavItem[]; labels?: { nav: string; secondary: string } }> = {
   student: { nav: studentNav, secondary: studentNavSecondary, labels: studentNavLabels },
   teacher: { nav: teacherNav, secondary: teacherNavSecondary },
+  admin: { nav: adminNav, secondary: adminNavSecondary },
 };
 
 const isActive = (pathname: string, item: NavItem) =>

@@ -40,6 +40,8 @@ export const routes = {
       mentoring: `${student}/mentoria`,
       purchases: `${student}/compras`,
       settings: `${student}/configuracoes`,
+      /** cópia dos dados do aluno (JSON, LGPD) */
+      myData: `${student}/configuracoes/meus-dados`,
     },
     /** administração técnica e métricas (papel `admin`: conta técnica separada) */
     admin: {

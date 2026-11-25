@@ -14,14 +14,13 @@ export const dependencyLabel: Record<Dependency, string> = {
   ai: "Transcrição e resumo por IA (etapa posterior)",
 };
 
-// Já conectados ao banco (fora desta lista): login, alunos, ficha do aluno, início, meu percurso, cursos, conteúdos (materiais e exercícios).
+// Já conectados ao banco (fora desta lista): login, alunos, ficha do aluno, início, meu percurso, cursos, conteúdos (materiais e exercícios), configurações do aluno.
 // Painel financeiro da professora (receita, vendas) depende de pagamentos e não existe no modo real.
 export const pendingModules = {
   conversations: { title: "Conversas", dependsOn: ["database", "content"] },
   explore: { title: "Explorar", dependsOn: ["content"] },
   purchases: { title: "Compras e assinatura", dependsOn: ["payments"] },
   mentoring: { title: "Mentoria", dependsOn: ["database"] },
-  settings: { title: "Configurações", dependsOn: ["database"] },
   "teacher-mentoring": { title: "Mentoria", dependsOn: ["database"] },
 } as const satisfies Record<string, { title: string; dependsOn: readonly Dependency[] }>;
 

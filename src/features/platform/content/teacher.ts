@@ -6,7 +6,7 @@
 export const teacher = {
   name: "Vanessa Mendes",
   firstName: "Vanessa",
-  role: "Professora · administradora",
+  role: "Professora",
   photo: "/images/platform/vanessa-avatar.webp",
 };
 

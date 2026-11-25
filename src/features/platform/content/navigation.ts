@@ -1,12 +1,10 @@
 import {
   BookOpen,
   ClipboardList,
-  Activity,
   CircleUserRound,
-  KeyRound,
   ShieldCheck,
   Globe,
-  GraduationCap,
+  // GraduationCap, // Reativar junto da Mentoria.
   FolderOpen,
   House,
   LayoutDashboard,
@@ -16,6 +14,8 @@ import {
   Settings,
   Users,
   Video,
+  ReceiptText,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -62,8 +62,9 @@ export const teacherNav: NavItem[] = [
   { label: "Visão geral", href: t.home, icon: LayoutDashboard, exact: true },
   { label: "Conteúdos", href: t.contents, icon: Library },
   { label: "Cursos", href: t.courses, icon: BookOpen },
-  { label: "Alunos e vendas", href: t.students, icon: Users },
-  { label: "Mentoria", href: t.mentoring, icon: GraduationCap, badge: "3" },
+  { label: "Alunos", href: t.students, icon: Users },
+  // Futuro: reativar quando a Mentoria entrar no escopo.
+  // { label: "Mentoria", href: t.mentoring, icon: GraduationCap },
 ];
 
 export const teacherNavSecondary: NavItem[] = [
@@ -75,9 +76,8 @@ export const teacherNavSecondary: NavItem[] = [
 export const adminNav: NavItem[] = [
   { label: "Visão geral", href: ad.home, icon: LayoutDashboard, exact: true },
   { label: "Alunos", href: ad.students, icon: Users },
-  { label: "Acessos", href: ad.users, icon: KeyRound },
-  { label: "Conteúdo e uso", short: "Conteúdo", href: ad.content, icon: Library },
-  { label: "Atividade", href: ad.activity, icon: Activity },
+  { label: "Mensalidades", short: "Pagamentos", href: ad.billing, icon: ReceiptText },
+  { label: "Financeiro", href: ad.finance, icon: Wallet },
   { label: "Sistema", href: ad.system, icon: ShieldCheck },
 ];
 

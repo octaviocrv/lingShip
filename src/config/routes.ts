@@ -17,6 +17,8 @@ export const routes = {
     /** rota que troca o link do e-mail (convite/recuperação) por uma sessão */
     confirm: "/auth/confirm",
   },
+  /** Entrada na aula particular: exige login e redireciona para o Meet do próprio aluno. */
+  lesson: (slug: string) => `/aula/${slug}`,
   /** Plataforma (protótipo de demonstração, dados fictícios). */
   platform: {
     root: "/plataforma",
@@ -32,8 +34,8 @@ export const routes = {
       conversation: (slug: string) => `${student}/conversas/${slug}`,
       courses: `${student}/cursos`,
       course: (slug: string) => `${student}/cursos/${slug}`,
-      /** aula do curso; `number` começa em 1 ("Aula 4") */
-      lesson: (slug: string, number: number) => `${student}/cursos/${slug}/aulas/${number}`,
+      /** aula do curso; no modo demonstração `aula` é o número ("Aula 4"), no real é o id da aula */
+      lesson: (slug: string, aula: string | number) => `${student}/cursos/${slug}/aulas/${aula}`,
       journey: `${student}/percurso`,
       mentoring: `${student}/mentoria`,
       purchases: `${student}/compras`,
@@ -47,16 +49,26 @@ export const routes = {
       users: `${admin}/acessos`,
       content: `${admin}/conteudo`,
       activity: `${admin}/atividade`,
+      finance: `${admin}/financeiro`,
+      /** mensalidades por aluno: planos, pagamentos, recessos e regras do contrato */
+      billing: `${admin}/mensalidades`,
+      billingStudent: (id: string) => `${admin}/mensalidades/${id}`,
       system: `${admin}/sistema`,
     },
     teacher: {
       home: teacher,
       contents: `${teacher}/conteudos`,
-      newContent: `${teacher}/conteudos/novo`,
-      content: (slug: string) => `${teacher}/conteudos/${slug}`,
+      /** edição de um material ou atividade */
+      content: (type: "material" | "activity", id: string) => `${teacher}/conteudos/${type === "material" ? "material" : "atividade"}/${id}`,
       courses: `${teacher}/cursos`,
       course: (slug: string) => `${teacher}/cursos/${slug}`,
       students: `${teacher}/alunos`,
+      studentDetails: (id: string, tab?: string, contentId?: string) => {
+        const query = new URLSearchParams({ aluno: id });
+        if (tab) query.set("aba", tab);
+        if (contentId) query.set("conteudo", contentId);
+        return `${teacher}/alunos?${query}`;
+      },
       mentoring: `${teacher}/mentoria`,
       student: (id: string) => `${teacher}/alunos/${id}`,
     },

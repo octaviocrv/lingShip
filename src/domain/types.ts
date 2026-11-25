@@ -138,3 +138,98 @@ export type ActionState =
   | { ok: true; message: string }
   | { ok: false; message: string; fieldErrors?: Record<string, string> }
   | null;
+
+/* ----------------------------------------------------------------------------------------- */
+/* Cursos                                                                                    */
+/* ----------------------------------------------------------------------------------------- */
+
+/** Arquivo anexado (aula, material ou atividade). `url` é assinada e temporária. */
+export type AttachmentFile = {
+  id: string;
+  name: string;
+  sizeBytes: number | null;
+  mimeType: string | null;
+  url: string | null;
+};
+
+export type CourseLesson = {
+  id: string;
+  moduleId: string;
+  title: string;
+  description: string | null;
+  position: number;
+  videoName: string | null;
+  /** URL assinada do vídeo (só quando há vídeo e a leitura é permitida) */
+  videoUrl: string | null;
+  attachments: AttachmentFile[];
+  /** aula concluída pelo aluno logado (sempre false na visão da professora) */
+  done: boolean;
+};
+
+export type CourseModule = { id: string; title: string; position: number; lessons: CourseLesson[] };
+
+/** Linha de curso nas listas (professora e aluno). */
+export type CourseSummary = {
+  id: string;
+  title: string;
+  description: string | null;
+  status: PublishStatus;
+  coverUrl: string | null;
+  modules: number;
+  lessons: number;
+  /** aulas concluídas pelo aluno logado */
+  done: number;
+  /** alunos com o curso liberado (visão da professora) */
+  students: number;
+};
+
+export type CourseDetail = Omit<CourseSummary, "modules" | "lessons" | "done" | "students"> & {
+  coverPath: string | null;
+  modules: CourseModule[];
+};
+
+/** Aluno na tela de liberação do curso. */
+export type CourseStudent = { id: string; name: string; hasAccess: boolean; done: number };
+
+/* ----------------------------------------------------------------------------------------- */
+/* Conteúdos: materiais e atividades para todos os alunos                                    */
+/* ----------------------------------------------------------------------------------------- */
+
+export type ContentType = "material" | "activity";
+
+export const contentTypeLabel: Record<ContentType, string> = { material: "Material", activity: "Atividade" };
+
+/** Entrega do aluno em uma atividade. `fileUrl` é assinada e temporária. */
+export type Submission = {
+  feedback?: string | null;
+  id: string;
+  body: string | null;
+  fileName: string | null;
+  fileUrl: string | null;
+  submittedAt: string;
+};
+
+/** Material ou atividade, no mesmo formato para listas e telas de edição. */
+export type ContentItem = {
+  studentId?: string | null;
+  sessionId?: string | null;
+  type: ContentType;
+  id: string;
+  title: string;
+  /** descrição do material ou enunciado da atividade */
+  description: string | null;
+  /** link externo (só material) */
+  url: string | null;
+  /** prazo aaaa-mm-dd (só atividade) */
+  dueOn: string | null;
+  status: PublishStatus;
+  createdAt: string;
+  attachments: AttachmentFile[];
+  /** entregas recebidas (visão da professora) */
+  deliveries: number;
+  /** entrega do aluno logado (visão do aluno) */
+  submission: Submission | null;
+};
+
+/** Entrega listada para a professora. */
+export type DeliveryRow = Submission & { studentId: string; studentName: string };

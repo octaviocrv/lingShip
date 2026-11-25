@@ -3,9 +3,9 @@ import { EmptyState } from "@/components/feedback";
 import { messages } from "@/config/messages";
 import { ago, dateTimeBR } from "@/lib/format";
 import type { AdminStudent, AdminUser } from "@/server/repositories/admin";
-import { Card, CardHeader, PageHeader, Pill, Table, Td, Th } from "../components/ui";
+import { Card, CardHeader, PageHeader, Pill, StatCard, Table, Td, Th } from "../components/ui";
 import { roleLabel } from "./labels";
-import { StatCard } from "./ui";
+
 
 /** Contas e acessos (somente leitura). Criação de contas e convites seguem pausados nesta etapa. */
 export function AdminUsersView({ users, students, signedIn30d }: { users: AdminUser[]; students: AdminStudent[]; signedIn30d: number }) {
@@ -15,7 +15,7 @@ export function AdminUsersView({ users, students, signedIn30d }: { users: AdminU
     <div className="space-y-6">
       <PageHeader
         title="Acessos"
-        description="Quem tem conta na plataforma, com qual papel e quando entrou pela última vez. As contas só são criadas por convite; nenhum convite foi enviado a alunos até agora."
+        description="Quem tem conta, com qual papel e o último acesso."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">

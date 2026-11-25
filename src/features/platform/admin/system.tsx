@@ -26,10 +26,10 @@ const cell = (v: boolean | string) => (v === true ? <Pill tone="success">Sim</Pi
 export function AdminSystemView({ security }: Props) {
   return (
     <div className="space-y-6">
-      <PageHeader title="Segurança e operação" description="Checklist das configurações que ainda precisam ser concluídas antes da abertura da plataforma." />
+      <PageHeader title="Segurança e operação" description="Configurações pendentes antes da abertura da plataforma." />
 
       <Card>
-        <CardHeader title="A configurar (manual)" icon={ListChecks} description="Itens dos documentos do projeto que ainda exigem uma decisão ou configuração manual." />
+        <CardHeader title="A configurar (manual)" icon={ListChecks} description="Itens que ainda pedem decisão ou configuração manual." />
           <ul className="space-y-3">
             <Check ok={false}>SMTP próprio para e-mails (convites e recuperação de senha). Sem ele, nenhum e-mail sai.</Check>
             <Check ok={false}>Backups automáticos e teste de restauração (depende do plano do Supabase).</Check>

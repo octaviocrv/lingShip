@@ -2,9 +2,9 @@ import { BookOpen, Boxes, ClipboardList, FolderOpen, Layers, PenLine } from "luc
 import { productionKindLabel, type ProductionKind } from "@/domain/types";
 import { int } from "@/lib/format";
 import type { AdminOverview } from "@/server/repositories/admin";
-import { Card, CardHeader, PageHeader, Pill } from "../components/ui";
+import { Card, CardHeader, PageHeader, Pill, StatCard } from "../components/ui";
 import { dependencyLabel, pendingModules } from "../pending/modules";
-import { BarList, MonthlyBars, PendingMetric, Split, StatCard } from "./ui";
+import { BarList, MonthlyBars, PendingMetric, Split } from "./ui";
 
 const sourceLabel = { import: "Importadas dos arquivos de acompanhamento", student: "Registradas pelo próprio aluno", teacher: "Registradas pela professora" } as const;
 
@@ -19,7 +19,7 @@ export function AdminContentView({ data }: { data: AdminOverview }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Conteúdo e uso" description="O que a plataforma já guarda, de onde veio e o que falta conectar. Sem ler o texto dos alunos." />
+      <PageHeader title="Conteúdo e uso" description="O que a plataforma guarda e de onde veio. Sem ler o texto dos alunos." />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo do conteúdo">
         <StatCard icon={PenLine} label="Produções" value={int(pr.total)} hint={`${pr.published} publicadas · ${pr.draft} em rascunho`} />

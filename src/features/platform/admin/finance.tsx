@@ -3,8 +3,8 @@ import { brl, dateBR, monthLabel } from "@/lib/format";
 import { planPeriodLabel, type PlanPeriod } from "@/lib/billing";
 import { weekdayNames } from "@/lib/lessons";
 import type { AdminFinance } from "@/server/repositories/admin";
-import { Card, CardHeader, PageHeader } from "../components/ui";
-import { BarList, PendingMetric, StatCard } from "./ui";
+import { Card, CardHeader, PageHeader, StatCard } from "../components/ui";
+import { BarList, PendingMetric } from "./ui";
 import { PricingSimulator } from "./pricing-simulator";
 
 /**
@@ -20,7 +20,7 @@ export function AdminFinanceView({ data }: { data: AdminFinance }) {
     <div className="space-y-6">
       <PageHeader
         title="Financeiro e comercial"
-        description="Receita das aulas particulares, ocupação da agenda e preço por aula. Números agregados: quem pagou e quanto, por aluno, fica na área da professora."
+        description="Receita, ocupação da agenda e preço por aula, em números agregados."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

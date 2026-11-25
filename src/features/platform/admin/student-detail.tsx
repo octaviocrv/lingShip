@@ -4,7 +4,7 @@ import { routes } from "@/config/routes";
 import { studentStatusLabel } from "@/domain/types";
 import { ago, dateBR, dateTimeBR } from "@/lib/format";
 import type { AdminStudent } from "@/server/repositories/admin";
-import { Card, CardHeader, PageHeader, Pill } from "../components/ui";
+import { Card, CardHeader, DetailRow, PageHeader, Pill } from "../components/ui";
 import { completeness } from "./completeness";
 import { Check } from "./ui";
 
@@ -18,7 +18,7 @@ export function AdminStudentDetail({ student: s }: { student: AdminStudent }) {
     <div className="space-y-6">
       <Link href={routes.platform.admin.students} className="inline-flex items-center gap-1.5 rounded-md text-[0.82rem] font-semibold text-purple hover:text-purple-deep">
         <ArrowLeft aria-hidden className="size-4" />
-        Todos os alunos
+        Voltar para cadastros e acessos
       </Link>
 
       <PageHeader
@@ -37,10 +37,10 @@ export function AdminStudentDetail({ student: s }: { student: AdminStudent }) {
         <Card>
           <CardHeader title="Acesso" icon={KeyRound} />
           <dl className="space-y-3 text-[0.88rem]">
-            <Row label="Conta" value={s.has_account ? "Criada" : "Ainda não criada"} />
-            <Row label="Conta criada em" value={s.account_created_at ? dateTimeBR(s.account_created_at) : "—"} />
-            <Row label="Último acesso" value={s.has_account ? `${dateTimeBR(s.last_sign_in_at)}${s.last_sign_in_at ? ` (${ago(s.last_sign_in_at)})` : ""}` : "—"} />
-            <Row label="Aluno desde" value={dateBR(s.started_on)} />
+            <DetailRow label="Conta" value={s.has_account ? "Criada" : "Ainda não criada"} />
+            <DetailRow label="Conta criada em" value={s.account_created_at ? dateTimeBR(s.account_created_at) : "—"} />
+            <DetailRow label="Último acesso" value={s.has_account ? `${dateTimeBR(s.last_sign_in_at)}${s.last_sign_in_at ? ` (${ago(s.last_sign_in_at)})` : ""}` : "—"} />
+            <DetailRow label="Aluno desde" value={dateBR(s.started_on)} />
           </dl>
         </Card>
 
@@ -62,15 +62,6 @@ export function AdminStudentDetail({ student: s }: { student: AdminStudent }) {
           As informações de acompanhamento pedagógico deste aluno ficam somente na área da professora. O conteúdo das observações e das produções não aparece nesta área técnica.
         </p>
       </Card>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt>
-      <dd className="mt-0.5 text-ink">{value}</dd>
     </div>
   );
 }

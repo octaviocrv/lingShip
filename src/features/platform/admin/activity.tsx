@@ -14,7 +14,7 @@ export function AdminActivityView({ events, limit }: { events: AuditEvent[]; lim
     <div className="space-y-6">
       <PageHeader
         title="Histórico de auditoria"
-        description="Registro técnico de alterações feitas pela professora ou pelo sistema. Não é um histórico do que o aluno estudou, assistiu ou fez na plataforma."
+        description="Alterações feitas pela professora ou pelo sistema. Não mostra o que o aluno estudou."
       />
       <Card>
         <CardHeader title={`Últimos ${events.length} eventos`} icon={Activity} description={events.length >= limit ? `Mostrando os ${limit} mais recentes.` : undefined} />

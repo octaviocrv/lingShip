@@ -11,17 +11,19 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/feedback";
 import { routes } from "@/config/routes";
-import { dateTimeBR, int, monthLabel } from "@/lib/format";
+import { monthName } from "@/lib/billing";
+import { brl, dateTimeBR, int, monthLabel } from "@/lib/format";
 import { addDays, dayLabel, hourLabel, localDate, localTime } from "@/lib/lessons";
 import type { AdminOverview, AdminReviewUsage, ActivityTrend } from "@/server/repositories/admin";
 import type { AgendaItem } from "@/server/repositories/lessons";
-import { Card, CardHeader, CardLink, PageHeader } from "../components/ui";
+import { Card, CardHeader, CardLink, PageHeader, StatCard } from "../components/ui";
 import { MultiLine } from "../student/journey/viz";
-import { Check, StatCard } from "./ui";
+import { Check } from "./ui";
 
 const a = routes.platform.admin;
 
 export type OverviewLive = {
+  finance: { month: string; expected: number | null; received: number } | null;
   canManageFinance: boolean;
   agenda: { now: number; items: AgendaItem[] };
   pendingReviews: number;
@@ -54,10 +56,17 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Administração" description="Visão técnica e operacional da plataforma." eyebrow={`Atualizado em ${dateTimeBR(data.generated_at)}`} actions={live.canManageFinance && <CardLink href={a.finance}>Inteligência financeira para a Vanessa</CardLink>} />
+      <PageHeader title="Métricas" description="Administração da LingShip" eyebrow={`Atualizado em ${dateTimeBR(data.generated_at)}`} actions={live.canManageFinance && <CardLink href={a.finance}>Inteligência financeira para a Vanessa</CardLink>} />
 
+      {live.finance && <Card>
+        <CardHeader title="Resumo financeiro" description={monthName(live.finance.month)} />
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <div><dt className="text-sm text-muted">Previsto no mês</dt><dd className="text-xl font-semibold tabular-nums text-midnight">{live.finance.expected === null ? "A conferir" : brl(live.finance.expected)}</dd></div>
+          <div><dt className="text-sm text-muted">Recebido no mês</dt><dd className="text-xl font-semibold tabular-nums text-midnight">{brl(live.finance.received)}</dd></div>
+        </dl>
+      </Card>}
       <section aria-label="Resumo" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        <StatCard icon={Users} label="Alunos ativos" value={int(st.active)} hint={`${st.total} cadastrados · ${st.paused} pausados`} action={<Link href={a.students} className="rounded text-[0.72rem] font-semibold text-purple hover:underline">Ver alunos</Link>} />
+        <StatCard icon={Users} label="Alunos ativos" value={int(st.active)} hint={`${st.total} cadastrados · ${st.paused} pausados`} action={<Link href={a.students} className="rounded text-[0.72rem] font-semibold text-purple hover:underline">Ver cadastros</Link>} />
         <StatCard icon={CalendarDays} tone="success" label="Aulas hoje" value={int(todayCount)} hint={`${happening.length} aula(s) nos próximos 7 dias`} />
         <StatCard icon={BookOpenCheck} tone="orange" label="Tarefas pendentes" value={int(live.pendingReviews)} hint={live.pendingReviews ? "Entregas esperando devolutiva da professora." : "Nenhuma entrega esperando devolutiva."} />
         <StatCard icon={KeyRound} tone="success" label="Com acesso à plataforma" value={`${st.with_account} de ${st.total}`} hint={`${us.total} contas no total · ${us.signed_in_30d} entraram nos últimos 30 dias`} />
@@ -99,7 +108,7 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
       </div>
 
       <Card>
-        <CardHeader title="Pontos de atenção" icon={CircleAlert} description="O que precisa de uma decisão ou de um dado antes de abrir para os alunos." action={<CardLink href={a.students}>Ver alunos</CardLink>} />
+        <CardHeader title="Pontos de atenção" icon={CircleAlert} description="O que precisa de uma decisão ou de um dado antes de abrir para os alunos." action={<CardLink href={a.students}>Ver cadastros</CardLink>} />
         <ul className="space-y-3">
           {attention.map((item) => (
             <Check key={item.text} ok={item.ok}>

@@ -7,7 +7,10 @@ import { messages } from "@/config/messages";
 import { studentStatusLabel } from "@/domain/types";
 import { ago, dateBR } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import type { PlanTier } from "@/config/plan-tiers";
 import type { AdminStudent } from "@/server/repositories/admin";
+import type { StudentTiers } from "@/server/repositories/tiers";
+import { TierPill } from "../components/tier-pill";
 import { Modal } from "../components/modal";
 import { Btn, Card, DetailsButton, PageHeader, Pill, SearchField, Table, Td, Th } from "../components/ui";
 import { completeness } from "./completeness";
@@ -23,7 +26,7 @@ const filters = [
 type Filter = (typeof filters)[number]["id"];
 
 /** Visão dos alunos para a administração: contagens e estado do cadastro, sem conteúdo. */
-export function AdminStudentsView({ students }: { students: AdminStudent[] }) {
+export function AdminStudentsView({ students, tiers = {} }: { students: AdminStudent[]; tiers?: StudentTiers }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<AdminStudent | null>(null);
@@ -64,6 +67,7 @@ export function AdminStudentsView({ students }: { students: AdminStudent[] }) {
           <thead>
             <tr>
               <Th>Aluno</Th>
+              <Th>Categoria</Th>
               <Th>Acesso</Th>
               <Th>Último acesso</Th>
               <Th><span className="sr-only">Detalhes</span></Th>
@@ -80,6 +84,7 @@ export function AdminStudentsView({ students }: { students: AdminStudent[] }) {
                       {s.is_minor ? " · menor de idade" : ""}
                     </span>
                   </Td>
+                  <Td>{tiers[s.id] ? <TierPill tier={tiers[s.id]} /> : <span className="text-muted">Sem categoria</span>}</Td>
                   <Td>
                     {s.has_account ? <Pill tone="success">Tem conta</Pill> : <Pill>Sem conta</Pill>}
                   </Td>
@@ -95,12 +100,12 @@ export function AdminStudentsView({ students }: { students: AdminStudent[] }) {
         {rows.length === 0 && <EmptyState size="inline" icon={Search} title={messages.empty.studentsFilter.title} description={messages.empty.studentsFilter.description} />}
         <p className="mt-4 text-[0.76rem] text-muted">{rows.length} de {students.length} alunos.</p>
       </Card>
-      {selected && <StudentAccessPanel student={selected} onClose={() => setSelected(null)} />}
+      {selected && <StudentAccessPanel student={selected} tier={tiers[selected.id] ?? null} onClose={() => setSelected(null)} />}
     </>
   );
 }
 
-function StudentAccessPanel({ student, onClose }: { student: AdminStudent; onClose: () => void }) {
+function StudentAccessPanel({ student, tier, onClose }: { student: AdminStudent; tier: PlanTier | null; onClose: () => void }) {
   const access = student.has_account ? "Conta ativa" : "Sem conta criada";
   const profile = completeness(student);
   const accountTone = student.has_account ? "border-success/25 bg-success-soft/70" : "border-warning/25 bg-warning-soft/65";
@@ -110,6 +115,7 @@ function StudentAccessPanel({ student, onClose }: { student: AdminStudent; onClo
   return (
     <Modal key={student.id} size="md" eyebrow="Acesso do aluno" title={student.full_name} description={student.email ?? "Sem e-mail cadastrado"} onClose={onClose}>
       <div className="space-y-5">
+        {tier && <div><TierPill tier={tier} withFrequency /></div>}
         <section className={`rounded-tile border p-4 ${accountTone}`}>
           <div className="flex items-center gap-2 text-midnight"><KeyRound aria-hidden className="size-4 text-warning" /><h3 className="font-semibold">Status da conta</h3></div>
           <p className="mt-3 text-[0.9rem] font-semibold text-ink">{access}</p>

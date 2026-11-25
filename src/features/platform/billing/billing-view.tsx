@@ -10,7 +10,9 @@ import { cn } from "@/lib/cn";
 import { brl, dateBR } from "@/lib/format";
 import { monthName, paymentStatusLabel, planPeriodLabel, shiftMonth, type PaymentStatus } from "@/lib/billing";
 import type { BillingRow, BillingOverview } from "@/server/repositories/billing";
+import { tierFor } from "@/config/plan-tiers";
 import { Btn, Card, CardHeader, DetailsLink, PageHeader, Pill, StatCard, Table, Td, Th } from "../components/ui";
+import { TierPill } from "../components/tier-pill";
 import { ConfirmButton } from "../courses/confirm-button";
 import { inputClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
@@ -145,6 +147,7 @@ function PaymentRow({ row, month, today }: { row: BillingRow; month: string; tod
         <Td>
           {row.plan ? (
             <span className="text-[0.82rem]">
+              <span className="mb-1 block"><TierPill tier={tierFor(row.plan.weeklyLessons)} /></span>
               {row.plan.weeklyLessons}x/semana · {row.plan.label || (row.plan.period ? planPeriodLabel[row.plan.period] : "Modalidade a conferir")}
               <span className="block text-[0.74rem] text-muted">{row.plan.lessonsPerMonth} aulas/mês · {brl(row.lessonPrice ?? 0)} por aula</span>
             </span>

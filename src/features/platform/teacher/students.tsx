@@ -9,11 +9,13 @@ import { dateBR, initialsOf, weekdayTimeBR } from "@/lib/format";
 import { routes } from "@/config/routes";
 import { studentStatusLabel, type StudentSummary } from "@/domain/types";
 import { Avatar, Btn, Card, DetailsButton, IconTile, PageHeader, Pill, SearchField, Table, Td, Th } from "../components/ui";
+import { TierPill } from "../components/tier-pill";
+import type { StudentTiers } from "@/server/repositories/tiers";
 import { NewStudentForm } from "./new-student-form";
 
-function exportStudents(students: StudentSummary[]) {
-  const header = ["Nome", "Status", "Encontros", "Produções", "Último encontro"];
-  const lines = students.map((s) => [s.fullName, studentStatusLabel[s.status], s.sessions, s.productions, dateBR(s.lastSessionOn)].map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(";"));
+function exportStudents(students: StudentSummary[], tiers: StudentTiers) {
+  const header = ["Nome", "Categoria", "Status", "Encontros", "Produções", "Último encontro"];
+  const lines = students.map((s) => [s.fullName, tiers[s.id]?.name ?? "", studentStatusLabel[s.status], s.sessions, s.productions, dateBR(s.lastSessionOn)].map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(";"));
   const blob = new Blob([`﻿${[header.join(";"), ...lines].join("\n")}`], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -29,7 +31,7 @@ export type StudentFollowUp = { nextLessonAt: string | null; pendingReviews: num
 const nextLessonLabel = (iso: string | null) => (iso ? weekdayTimeBR(iso) : "Sem aula marcada");
 
 /** Lista da professora: somente acompanhamento pedagógico; acesso e comercial ficam no admin. */
-export function StudentsAndSales({ students, followUp = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp> }) {
+export function StudentsAndSales({ students, followUp = {}, tiers = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
@@ -40,7 +42,7 @@ export function StudentsAndSales({ students, followUp = {} }: { students: Studen
 
   return (
     <>
-      <PageHeader title="Alunos" description="Encontros, produções, evolução e o que falta publicar." actions={<><Btn variant="secondary" onClick={() => exportStudents(students)} disabled={students.length === 0}><Download aria-hidden />Exportar acompanhamento</Btn><Btn onClick={() => setAdding(true)}><UserPlus aria-hidden />Novo aluno</Btn></>} />
+      <PageHeader title="Alunos" description="Encontros, produções, evolução e o que falta publicar." actions={<><Btn variant="secondary" onClick={() => exportStudents(students, tiers)} disabled={students.length === 0}><Download aria-hidden />Exportar acompanhamento</Btn><Btn onClick={() => setAdding(true)}><UserPlus aria-hidden />Novo aluno</Btn></>} />
       {adding && <NewStudentForm onDone={closeForm} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Mini icon={Users} tone="purple" label="Alunos ativos" value={String(active)} />
@@ -56,12 +58,13 @@ export function StudentsAndSales({ students, followUp = {} }: { students: Studen
         ) : (
           <Table>
             <thead><tr>
-              <Th>Aluno</Th><Th className="text-right">Encontros</Th><Th className="text-right">Produções</Th>
+              <Th>Aluno</Th><Th>Categoria</Th><Th className="text-right">Encontros</Th><Th className="text-right">Produções</Th>
               <Th>Último encontro</Th><Th>Próxima aula</Th><Th>Pendências</Th><Th>Status</Th><Th><span className="sr-only">Detalhes</span></Th>
             </tr></thead>
             <tbody>{filtered.map((s) => (
               <tr key={s.id} className="transition-colors hover:bg-snow/60">
                 <Td><span className="flex items-center gap-3"><Avatar initials={initialsOf(s.fullName)} size="sm" /><strong className="font-semibold text-midnight">{s.fullName}</strong></span></Td>
+                <Td>{tiers[s.id] ? <TierPill tier={tiers[s.id]} /> : <span className="text-muted">Sem categoria</span>}</Td>
                 <Td className="text-right tabular-nums">{s.sessions}</Td>
                 <Td className="text-right tabular-nums">{s.productions}</Td>
                 <Td className="text-muted">{dateBR(s.lastSessionOn)}</Td>

@@ -11,6 +11,7 @@ import { getStudentFlashcards } from "@/server/repositories/flashcards";
 import { StudentsAndSales, type StudentFollowUp } from "@/features/platform/teacher/students";
 import { requireRole } from "@/server/auth/session";
 import { listStudents } from "@/server/repositories/students";
+import { getStudentTiers } from "@/server/repositories/tiers";
 
 export const metadata: Metadata = { title: "Alunos" };
 
@@ -18,7 +19,7 @@ type Selection = { aluno?: string; aba?: string; conteudo?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Selection> }) {
   await requireRole("teacher");
-  const [students, selection, agenda, reviews] = await Promise.all([listStudents(), searchParams, getTeacherAgenda(60), pendingReviewsByStudent()]);
+  const [students, selection, agenda, reviews, tiers] = await Promise.all([listStudents(), searchParams, getTeacherAgenda(60), pendingReviewsByStudent(), getStudentTiers()]);
   // próxima aula (não cancelada) de cada aluno nos próximos 60 dias + entregas sem devolutiva
   const followUp: Record<string, StudentFollowUp> = {};
   for (const s of students) followUp[s.id] = { nextLessonAt: null, pendingReviews: reviews[s.id] ?? 0 };
@@ -30,9 +31,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sel
   if (selection.aluno && !student) notFound();
   return (
     <>
-      <StudentsAndSales students={students} followUp={followUp} />
+      <StudentsAndSales students={students} followUp={followUp} tiers={tiers} />
       {student && (
-        <StudentDialog key={student.id} student={student}>
+        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null}>
           <Suspense key={selection.conteudo ?? student.id} fallback={<p role="status">Carregando ficha…</p>}>
             <StudentWorkspace studentId={student.id} selection={selection} />
           </Suspense>

@@ -8,7 +8,9 @@ import type { Journey } from "@/server/repositories/journey";
 import type { StudentLessons } from "@/server/repositories/lessons";
 import type { ContentItem } from "@/domain/types";
 import { whenText } from "../lessons/lesson-card";
+import type { PlanTier } from "@/config/plan-tiers";
 import { BtnLink, Card, CardHeader, CardLink, PageHeader, Pill } from "../components/ui";
+import { TierBadge } from "../components/tier-badge";
 import { durationLabel, formOf, splitRevisions } from "./journey/insights";
 import { PhotoGallery } from "./journey/photo-gallery";
 import { journeyHref, VoiceQuote } from "./journey/sections";
@@ -18,7 +20,7 @@ import { journeyHref, VoiceQuote } from "./journey/sections";
  * leitura em andamento, momento recente, caderno), não por uma lista de registros.
  * Só mostra blocos que têm dado por trás.
  */
-export function StudentHomeLive({ name, journey, lessons, activities = [] }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[] }) {
+export function StudentHomeLive({ name, journey, lessons, activities = [], tier = null }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[]; tier?: PlanTier | null }) {
   const firstName = journey?.firstName ?? name.split(" ")[0];
 
   if (!journey) {
@@ -44,6 +46,7 @@ export function StudentHomeLive({ name, journey, lessons, activities = [] }: { n
       <PageHeader
         title={`Olá, ${firstName}!`}
         description="Veja um resumo das suas atividades."
+        below={tier ? <TierBadge tier={tier} studentName={name} href={`${routes.platform.student.settings}#planos`} /> : undefined}
       />
 
       <HomeNotices lessons={lessons} activities={activities} />

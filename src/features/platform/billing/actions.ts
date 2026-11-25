@@ -26,6 +26,8 @@ function refresh() {
   revalidatePath(routes.platform.admin.billing, "layout");
   revalidatePath(routes.platform.admin.finance);
   revalidatePath(routes.platform.teacher.home);
+  // o aluno vê o status da fatura em Configurações > Pagamentos
+  revalidatePath(routes.platform.student.settings);
 }
 
 /* ----------------------------------------------------------------------------------------- */

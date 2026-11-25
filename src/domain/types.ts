@@ -233,3 +233,43 @@ export type ContentItem = {
 
 /** Entrega listada para a professora. */
 export type DeliveryRow = Submission & { studentId: string; studentName: string };
+
+/* ----------------------------------------------------------------------------------------- */
+/* Revisão espaçada (flashcards)                                                             */
+/* ----------------------------------------------------------------------------------------- */
+
+export type FlashcardCategory = "vocabulary" | "expression" | "structure";
+export type FlashcardStatus = "active" | "paused";
+export type ReviewResult = "again" | "good";
+
+export const flashcardCategoryLabel: Record<FlashcardCategory, string> = {
+  vocabulary: "Vocabulário",
+  expression: "Expressão",
+  structure: "Estrutura",
+};
+
+/** Intervalo de cada etapa (dias), igual à função review_flashcard() do banco. Etapa 0 = novo. */
+export const reviewIntervals = [0, 1, 3, 7, 14, 30] as const;
+
+export const reviewStepLabel = (step: number) =>
+  step <= 0 ? "Novo" : step >= reviewIntervals.length - 1 ? "Revisar depois (30 dias)" : `${reviewIntervals[step]} dia${reviewIntervals[step] > 1 ? "s" : ""}`;
+
+export type Flashcard = {
+  id: string;
+  studentId: string;
+  sessionId: string | null;
+  front: string;
+  back: string;
+  example: string | null;
+  category: FlashcardCategory;
+  status: FlashcardStatus;
+  /** etapa da agenda (0 = novo ... 5 = 30 dias) */
+  step: number;
+  /** aaaa-mm-dd da próxima revisão */
+  dueOn: string;
+  lastReviewedAt: string | null;
+  createdAt: string;
+};
+
+/** Resumo das respostas (últimos 30 dias). */
+export type ReviewStats = { attempts: number; good: number; again: number };

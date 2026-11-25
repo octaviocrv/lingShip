@@ -7,6 +7,7 @@ import { TeacherContentPage } from "@/features/platform/contents/teacher-content
 import { getPedagogy } from "@/server/repositories/pedagogy";
 import { listContents } from "@/server/repositories/contents";
 import { getLessonConfig } from "@/server/repositories/lessons";
+import { getStudentFlashcards } from "@/server/repositories/flashcards";
 import { StudentsAndSales } from "@/features/platform/teacher/students";
 import { requireRole } from "@/server/auth/session";
 import { listStudents } from "@/server/repositories/students";
@@ -41,8 +42,8 @@ async function StudentWorkspace({ studentId, selection }: { studentId: string; s
     if (item) return <TeacherContentPage type={item.type} contentId={item.id} inStudentDialog />;
     return <p role="status">Este conteúdo não está disponível na ficha deste aluno.</p>;
   }
-  const loaded = await Promise.all([getPedagogy(studentId), listContents(studentId), getLessonConfig(studentId)]).catch(() => null);
+  const loaded = await Promise.all([getPedagogy(studentId), listContents(studentId), getLessonConfig(studentId), getStudentFlashcards(studentId)]).catch(() => null);
   if (!loaded) return <p role="alert">Não foi possível carregar a ficha. Feche o painel e tente abrir novamente.</p>;
-  const [data, contents, lessons] = loaded;
-  return <PedagogyPanel key={selection.aba} studentId={studentId} data={data} contents={contents} lessons={lessons} tab={selection.aba} />;
+  const [data, contents, lessons, flashcards] = loaded;
+  return <PedagogyPanel key={selection.aba} studentId={studentId} data={data} contents={contents} lessons={lessons} flashcards={flashcards} tab={selection.aba} />;
 }

@@ -14,6 +14,8 @@ import { FileUpload } from '../courses/file-upload';
 import { NewContent } from '../contents/new-content-form';
 import { LessonsTab } from '../lessons/teacher-lessons';
 import type { LessonConfig } from '@/server/repositories/lessons';
+import type { StudentFlashcards } from '@/server/repositories/flashcards';
+import { FlashcardsTab } from '../flashcards/teacher-flashcards';
 import { pedagogyFields, pedagogyLabel, type PedagogyData, type PedagogyKind, type PedagogyRow } from './pedagogy-model';
 import { deletePedagogy, prepareStudentPhoto, publishPedagogy, registerStudentPhoto, saveLearningProfile, savePedagogy } from './pedagogy-actions';
 import { ProductionCard } from '../student/journey/production-card';
@@ -25,9 +27,9 @@ import type { ProductionRow } from '@/server/repositories/students';
 function production(row: PedagogyRow) {
   return {id:row.id,kind:row.kind as ProductionRow['kind'],title:row.title as string|null,content:String(row.content),occurredOn:row.occurred_on as string|null,status:row.status as 'draft'|'published'|'archived',source:row.source as 'teacher'|'student'|'import',sessionId:row.session_id as string|null,revisionOf:row.revision_of as string|null,revisionNote:row.revision_note as string|null,tags:(row.tags ?? []) as string[],referenceId:row.reference_id as string|null,position:Number(row.position ?? 0)};
 }
-const tabs = [['visao','Visão geral'],['aulas','Aulas'],['encontros','Encontros'],['materiais','Materiais e atividades'],['evolucao','Evolução']] as const;
+const tabs = [['visao','Visão geral'],['aulas','Aulas'],['encontros','Encontros'],['materiais','Materiais e atividades'],['revisao','Revisão'],['evolucao','Evolução']] as const;
 
-export function PedagogyPanel({studentId,data,contents,lessons,tab='visao'}: {studentId:string;data:PedagogyData & {goal:string;focus:string};contents:ContentItem[];lessons:LessonConfig;tab?:string}) {
+export function PedagogyPanel({studentId,data,contents,lessons,flashcards,tab='visao'}: {studentId:string;data:PedagogyData & {goal:string;focus:string};contents:ContentItem[];lessons:LessonConfig;flashcards:StudentFlashcards;tab?:string}) {
   const [active, setActive] = useState(tabs.find(([key]) => key === tab)?.[0] ?? 'visao');
   const {run,pending,result,setResult} = useAction();
   const [goal,setGoal] = useState(data.goal);
@@ -55,6 +57,7 @@ export function PedagogyPanel({studentId,data,contents,lessons,tab='visao'}: {st
       <Card><CardHeader title="Fotos sem encontro" />{photoUpload(null)}{records('photo',data.photo.filter(p=>!p.session_id))}</Card>
     </>}
     {active==='materiais' && <Card><CardHeader title="Materiais e atividades individuais" description="Exclusivos deste aluno. Use o editor para adicionar arquivos, links, prazos e consultar entregas." /><NewContent studentId={studentId} /><ul className="mt-5 space-y-3">{contents.map(item=><li key={item.id} className="rounded-tile border border-hairline p-4"><Link className="font-semibold text-purple" replace scroll={false} href={routes.platform.teacher.studentDetails(studentId, 'materiais', item.id)}>{item.title}</Link><p className="mt-1 text-sm text-muted">{item.type==='material'?'Material':'Atividade'} · {item.status==='published'?'Publicado':'Rascunho'} · {item.attachments.length} arquivos{item.type==='activity'?` · ${item.deliveries} entregas`:''}</p></li>)}</ul>{!contents.length && <p className="mt-4 text-sm text-muted">Nenhum conteúdo individual cadastrado.</p>}</Card>}
+    {active==='revisao' && <FlashcardsTab studentId={studentId} data={flashcards} sessions={[...data.session].sort((a,b)=>String(b.held_on).localeCompare(String(a.held_on))).map(row=>({id:row.id,label:`${dateBR(String(row.held_on))}${row.title?' · '+row.title:''}`}))} />}
     {active==='evolucao' && <>
       <LearningStats data={data} />
       <Card><CardHeader title="Marcos de evolução" /><NewRecord kind="milestone" studentId={studentId} data={data} />{records('milestone')}</Card>

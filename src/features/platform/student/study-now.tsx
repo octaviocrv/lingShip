@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { ClipboardList, FolderOpen, MessageSquareText } from "lucide-react";
+import { ClipboardList, FolderOpen, Layers, MessageSquareText } from "lucide-react";
 import { routes } from "@/config/routes";
 import type { ContentItem } from "@/domain/types";
 import { dateBR } from "@/lib/format";
 import { localDate } from "@/lib/lessons";
-import { Card, CardHeader, CardLink, Pill } from "../components/ui";
+import { BtnLink, Card, CardHeader, CardLink, Pill } from "../components/ui";
 
 /**
  * "Para estudar agora" no início do aluno: o que ele tem para fazer (atividades sem entrega,
  * prazo mais próximo primeiro), as devolutivas que a Vanessa deixou e o material mais recente.
  * Só aparece quando há algo de verdade por trás.
  */
-export function StudyNow({ activities, materials, now }: { activities: ContentItem[]; materials: ContentItem[]; /** instante (ms) montado no servidor */ now: number }) {
+export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activities: ContentItem[]; materials: ContentItem[]; /** instante (ms) montado no servidor */ now: number; /** cartões de revisão para hoje */ reviewDue?: number }) {
   const today = localDate(now);
   const todo = activities
     .filter((a) => !a.submission)
@@ -23,7 +23,7 @@ export function StudyNow({ activities, materials, now }: { activities: ContentIt
     .slice(0, 2);
   const material = materials[0];
 
-  if (!todo.length && !feedback.length && !material) return null;
+  if (!todo.length && !feedback.length && !material && !reviewDue) return null;
 
   return (
     <section className="mb-6 grid gap-6 lg:grid-cols-2">
@@ -65,6 +65,16 @@ export function StudyNow({ activities, materials, now }: { activities: ContentIt
               </ul>
             </>
           )}
+        </Card>
+      )}
+      {reviewDue > 0 && (
+        <Card className="bg-surface">
+          <CardHeader title="Revisão do dia" icon={Layers} />
+          <p className="font-serif text-[1.12rem] font-semibold leading-snug text-midnight">
+            {reviewDue} cartão{reviewDue > 1 ? "ões" : ""} para revisar hoje
+          </p>
+          <p className="mt-2 text-[0.86rem] text-muted">Leva poucos minutos e ajuda a fixar o que vocês trabalharam nos encontros.</p>
+          <BtnLink href={routes.platform.student.review} size="sm" className="mt-4">Começar revisão</BtnLink>
         </Card>
       )}
       {material && (

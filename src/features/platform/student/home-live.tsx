@@ -17,7 +17,7 @@ import { journeyHref, sessionAnchor, VoiceQuote } from "./journey/sections";
  * leitura em andamento, momento recente, caderno), não por uma lista de registros.
  * Só mostra blocos que têm dado por trás.
  */
-export function StudentHomeLive({ name, journey, lessons, activities = [], materials = [] }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[]; materials?: ContentItem[] }) {
+export function StudentHomeLive({ name, journey, lessons, activities = [], materials = [], reviewDue = 0 }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[]; materials?: ContentItem[]; reviewDue?: number }) {
   const firstName = journey?.firstName ?? name.split(" ")[0];
 
   if (!journey) {
@@ -52,7 +52,7 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
 
       <NextLessonCard lessons={lessons} hideWhenEmpty />
 
-      <StudyNow activities={activities} materials={materials} now={lessons.now} />
+      <StudyNow activities={activities} materials={materials} now={lessons.now} reviewDue={reviewDue} />
 
       <section className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="relative overflow-hidden bg-midnight text-snow">

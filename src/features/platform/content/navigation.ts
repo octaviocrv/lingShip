@@ -7,6 +7,7 @@ import {
   // GraduationCap, // Reativar junto da Mentoria.
   FolderOpen,
   House,
+  Layers,
   LayoutDashboard,
   Library,
   MessagesSquare,
@@ -44,6 +45,7 @@ export const studentNav: NavItem[] = [
   { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
   { label: "Exercícios", short: "Práticas", href: s.exercises, icon: ClipboardList },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
+  { label: "Revisão", short: "Revisão", href: s.review, icon: Layers },
   // MVP futuro: reativar a aba Explorar junto da curadoria de conteúdos externos.
   // { label: "Explorar", short: "Explorar", href: s.explore, icon: Compass },
   { label: "Meus cursos", short: "Cursos", href: s.courses, icon: BookOpen },

@@ -37,6 +37,8 @@ export const routes = {
       /** aula do curso; no modo demonstração `aula` é o número ("Aula 4"), no real é o id da aula */
       lesson: (slug: string, aula: string | number) => `${student}/cursos/${slug}/aulas/${aula}`,
       journey: `${student}/percurso`,
+      /** revisão espaçada (flashcards do dia) */
+      review: `${student}/revisao`,
       mentoring: `${student}/mentoria`,
       purchases: `${student}/compras`,
       settings: `${student}/configuracoes`,

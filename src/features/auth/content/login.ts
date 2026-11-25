@@ -26,8 +26,6 @@ export const loginContent = {
     forgotPassword: "Esqueceu sua senha?",
     submit: "Entrar",
     submitting: "Entrando...",
-    divider: "Ou entre com",
-    providers: { google: "Google", apple: "Apple" },
     signUpQuestion: "Não tem uma conta?",
     signUpCta: "Criar conta",
   },
@@ -55,8 +53,6 @@ export const loginContent = {
     resetTitle: "Confira seu e-mail",
     resetSent: "Se esse e-mail tiver acesso à plataforma, enviamos um link para criar uma nova senha. Pode demorar alguns minutos; olhe também a caixa de spam.",
     emailForReset: "Digite o seu e-mail no campo acima e clique em “Esqueceu sua senha?” de novo, para sabermos onde enviar o link.",
-    providerTitle: "Em breve",
-    provider: "Entrar com Google ou Apple ainda não está disponível. Por enquanto, use seu e-mail e senha.",
     demo: "Modo demonstração: dados fictícios, sem conta real.",
   },
   setPassword: {

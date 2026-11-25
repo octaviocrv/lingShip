@@ -48,6 +48,7 @@ function refresh(type?: ContentType, contentId?: string) {
   if (type && contentId) revalidatePath(editorPath(type, contentId));
   revalidatePath(S.materials);
   revalidatePath(S.exercises);
+  revalidatePath(S.home);
 }
 
 const fieldErrorsOf = (error: z.ZodError) => {

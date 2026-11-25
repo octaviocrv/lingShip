@@ -4,7 +4,9 @@ import { routes } from "@/config/routes";
 import { dateBR } from "@/lib/format";
 import type { Journey } from "@/server/repositories/journey";
 import type { StudentLessons } from "@/server/repositories/lessons";
+import type { ContentItem } from "@/domain/types";
 import { NextLessonCard } from "../lessons/lesson-card";
+import { StudyNow } from "./study-now";
 import { BtnLink, Card, CardHeader, CardLink, PageHeader, Pill } from "../components/ui";
 import { durationLabel, formOf, referenceThreads, splitRevisions } from "./journey/insights";
 import { PhotoGallery } from "./journey/photo-gallery";
@@ -15,7 +17,7 @@ import { journeyHref, sessionAnchor, VoiceQuote } from "./journey/sections";
  * leitura em andamento, momento recente, caderno), não por uma lista de registros.
  * Só mostra blocos que têm dado por trás.
  */
-export function StudentHomeLive({ name, journey, lessons }: { name: string; journey: Journey | null; lessons: StudentLessons }) {
+export function StudentHomeLive({ name, journey, lessons, activities = [], materials = [] }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[]; materials?: ContentItem[] }) {
   const firstName = journey?.firstName ?? name.split(" ")[0];
 
   if (!journey) {
@@ -49,6 +51,8 @@ export function StudentHomeLive({ name, journey, lessons }: { name: string; jour
       />
 
       <NextLessonCard lessons={lessons} hideWhenEmpty />
+
+      <StudyNow activities={activities} materials={materials} now={lessons.now} />
 
       <section className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="relative overflow-hidden bg-midnight text-snow">

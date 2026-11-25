@@ -12,7 +12,7 @@ import { ProductionCard, ReferenceChip, referenceIcon } from "./production-card"
 
 /* Endereços das abas -------------------------------------------------------------------------- */
 
-export type JourneyView = "visao" | "encontros" | "producoes" | "caderno" | "leituras";
+export type JourneyView = "visao" | "linguagem" | "antes" | "encontros" | "producoes" | "caderno" | "leituras";
 
 export function journeyHref(view: JourneyView, params: Record<string, string | undefined> = {}, hash?: string) {
   const qs = new URLSearchParams();

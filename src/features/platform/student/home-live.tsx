@@ -3,6 +3,8 @@ import { ArrowRight, BookOpen, CalendarDays, Camera, Sparkles } from "lucide-rea
 import { routes } from "@/config/routes";
 import { dateBR } from "@/lib/format";
 import type { Journey } from "@/server/repositories/journey";
+import type { StudentLessons } from "@/server/repositories/lessons";
+import { NextLessonCard } from "../lessons/lesson-card";
 import { BtnLink, Card, CardHeader, CardLink, PageHeader, Pill } from "../components/ui";
 import { durationLabel, formOf, referenceThreads, splitRevisions } from "./journey/insights";
 import { PhotoGallery } from "./journey/photo-gallery";
@@ -13,7 +15,7 @@ import { journeyHref, sessionAnchor, VoiceQuote } from "./journey/sections";
  * leitura em andamento, momento recente, caderno), não por uma lista de registros.
  * Só mostra blocos que têm dado por trás.
  */
-export function StudentHomeLive({ name, journey }: { name: string; journey: Journey | null }) {
+export function StudentHomeLive({ name, journey, lessons }: { name: string; journey: Journey | null; lessons: StudentLessons }) {
   const firstName = journey?.firstName ?? name.split(" ")[0];
 
   if (!journey) {
@@ -45,6 +47,8 @@ export function StudentHomeLive({ name, journey }: { name: string; journey: Jour
         title={`Olá, ${firstName}.`}
         description={journey.startedOn ? `Seu percurso na LingShip começou em ${dateBR(journey.startedOn)}.` : "Seu espaço de estudo na LingShip."}
       />
+
+      <NextLessonCard lessons={lessons} hideWhenEmpty />
 
       <section className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="relative overflow-hidden bg-midnight text-snow">

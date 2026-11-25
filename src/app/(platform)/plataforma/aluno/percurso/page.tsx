@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     <JourneyLive
       journey={await getMyJourney(session.studentId)}
       view={isJourneyView(ver) ? ver : "visao"}
-      filters={{ tipo: one(params.tipo), tema: one(params.tema) }}
+      filters={{ tipo: one(params.tipo), tema: one(params.tema), a: one(params.a), b: one(params.b) }}
     />
   );
 }

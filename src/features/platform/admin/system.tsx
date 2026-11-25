@@ -14,6 +14,8 @@ const matrix: { what: string; student: boolean | string; teacher: boolean | stri
   { what: "Observações privadas da professora", student: false, teacher: true, admin: "Só a quantidade" },
   { what: "Cadastrar e acompanhar alunos", student: false, teacher: true, admin: "Cadastro e acesso" },
   { what: "Publicar aulas, materiais e produções", student: false, teacher: true, admin: false },
+  { what: "Cartões de revisão (criar, pausar e ver respostas)", student: "Só revisar os próprios", teacher: true, admin: false },
+  { what: "Cópia dos próprios dados (LGPD)", student: true, teacher: false, admin: false },
   { what: "Contas, convites e permissões", student: false, teacher: false, admin: true },
   { what: "Financeiro, vendas e faturamento", student: false, teacher: false, admin: true },
   { what: "Saúde e segurança da plataforma", student: false, teacher: false, admin: true },

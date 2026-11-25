@@ -6,11 +6,14 @@ import { EmptyState } from "@/components/feedback";
 import type { AttachmentFile, ContentItem } from "@/domain/types";
 import { requireRole } from "@/server/auth/session";
 import { getContent, listMyActivities, listMyMaterials } from "@/server/repositories/contents";
-import { Card, CardHeader, IconTile, PageHeader, Pill } from "../components/ui";
+import { btnClass, Card, CardHeader, IconTile, PageHeader, Pill } from "../components/ui";
 import { fileSize } from "../courses/limits";
 import { SubmissionForm } from "./submission-form";
 
 const S = routes.platform.student;
+// mesmo visual do inputClass dos formulários (aquele arquivo é "use client": não dá para importar a constante aqui)
+const searchInput =
+  "mt-1.5 h-11 w-full rounded-tile border border-hairline bg-snow/60 px-4 text-[0.9rem] font-normal text-ink outline-none transition focus:border-purple/40 focus:bg-card focus:shadow-[0_0_0_4px_rgb(109_63_192/0.1)]";
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
 
@@ -43,13 +46,58 @@ function Files({ files }: { files: AttachmentFile[] }) {
 /* Materiais                                                                                 */
 /* ----------------------------------------------------------------------------------------- */
 
-export async function StudentMaterials() {
-  const materials = await listMyMaterials();
+const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export type MaterialFilter = { q?: string; tipo?: string };
+const materialTypes = [
+  ["", "Todos"],
+  ["arquivo", "Com arquivo"],
+  ["link", "Com link"],
+] as const;
+
+/** Filtra por texto (título e descrição, sem diferenciar acentos) e por tipo (arquivo ou link). */
+function filterMaterials(items: ContentItem[], { q, tipo }: MaterialFilter) {
+  const term = fold(q?.trim() ?? "");
+  return items.filter((m) => {
+    if (tipo === "arquivo" && m.attachments.length === 0) return false;
+    if (tipo === "link" && !m.url) return false;
+    if (!term) return true;
+    return fold(`${m.title} ${m.description ?? ""} ${m.attachments.map((a) => a.name).join(" ")}`).includes(term);
+  });
+}
+
+export async function StudentMaterials({ filter = {} }: { filter?: MaterialFilter } = {}) {
+  const all = await listMyMaterials();
+  const materials = filterMaterials(all, filter);
+  const filtering = Boolean(filter.q?.trim() || filter.tipo);
   return (
     <>
       <PageHeader title="Materiais" description="Arquivos, leituras e indicações da Vanessa para você consultar quando precisar." />
+      {all.length > 0 && (
+        <form method="get" role="search" aria-label="Buscar nos materiais" className="mb-6 flex flex-wrap items-end gap-3">
+          <label htmlFor="materiais-busca" className="min-w-56 flex-1 text-[0.8rem] font-semibold text-midnight">
+            Buscar
+            <input id="materiais-busca" name="q" type="search" defaultValue={filter.q ?? ""} placeholder="Título, assunto ou nome do arquivo" className={searchInput} />
+          </label>
+          <label htmlFor="materiais-tipo" className="text-[0.8rem] font-semibold text-midnight">
+            Tipo
+            <select id="materiais-tipo" name="tipo" defaultValue={filter.tipo ?? ""} className={searchInput}>
+              {materialTypes.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className={btnClass("secondary", "md")}>Filtrar</button>
+          {filtering && <Link href={S.materials} className="pb-3 text-[0.84rem] font-semibold text-purple hover:text-purple-deep">Limpar</Link>}
+        </form>
+      )}
+      {filtering && all.length > 0 && <p className="mb-4 text-[0.84rem] text-muted" aria-live="polite">{materials.length} de {all.length} materiais</p>}
       {materials.length === 0 ? (
-        <EmptyState icon={FolderOpen} title="Nenhum material por aqui ainda" description="Quando a Vanessa publicar um material, ele aparece aqui." />
+        filtering && all.length > 0 ? (
+          <EmptyState icon={FolderOpen} title="Nenhum material encontrado" description="Tente outra palavra ou limpe o filtro." />
+        ) : (
+          <EmptyState icon={FolderOpen} title="Nenhum material por aqui ainda" description="Quando a Vanessa publicar um material, ele aparece aqui." />
+        )
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {materials.map((m) => (

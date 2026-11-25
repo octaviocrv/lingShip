@@ -39,6 +39,8 @@ Formulário (client)      ->  Server Action (features/*/actions)  ->  requireRol
 | `…20261124000000_area_administrativa` | Funções `admin_*` que devolvem agregados e metadados, nunca conteúdo. |
 | `…20261125000000` e `…000100` | `admin` vira **papel** (`profiles.role`), em conta técnica separada; a flag `is_admin` foi removida. |
 | `…20261126000000_percurso_do_aluno` | Correção ligada ao original (`productions.revision_of`, o original nunca muda), `tags` (temas), tipo `argument`, `study_references` (livros, vídeos, filmes), `student_media` (fotos no bucket privado `student-media`, pasta `<student_id>/`) e `learning_milestones` (momentos marcantes). RLS igual ao resto: aluno lê só o que é dele e publicado; no Storage só assina URL de foto com linha publicada dele. |
+| `…20261127000000_cursos` | Cursos: `courses`, `course_modules`, `lessons`, `attachments` (anexos reaproveitáveis), `course_access` (a professora libera cada curso para alunos específicos) e `lesson_progress`. O aluno só vê curso **publicado e liberado**; o mesmo vale para vídeo e anexos no bucket privado `course-files` (pasta = id do curso). Limite de 50 MB por arquivo (plano gratuito): ao assinar o Pro, subir o limite do bucket e `MAX_UPLOAD_BYTES` em `features/platform/courses/limits.ts`. |
+| `…20261127000100_conteudos` | Conteúdos para todos os alunos: `assignments.student_id` passa a aceitar nulo (= todos), uma entrega por aluno (`submissions`), anexos também em materiais e atividades, buckets `content-files` (anexos) e `submission-files` (entregas; o aluno só mexe na própria pasta). |
 
 Decisões que valem lembrar:
 
@@ -111,9 +113,7 @@ Registrado em código em `src/features/platform/pending/modules.ts`. Com dados r
 | Módulo | Depende de |
 | --- | --- |
 | Minhas aulas (gravações) | Integração Google Meet/Drive (permissões da conta da Vanessa) e Storage |
-| Exercícios e entregas | Telas ligadas às tabelas `assignments`/`submissions` (já modeladas e com RLS testado) e Storage para anexos |
-| Materiais | Tabela `materials` (já modelada) ligada à tela e Storage para PDFs |
-| Cursos, conversas, explorar, conteúdos e cursos da professora | Migração de cursos/módulos/aulas/matrículas e o conteúdo pedagógico da Vanessa |
+| Conversas e Explorar | Conteúdo pedagógico da Vanessa (cursos, materiais e exercícios já estão ligados ao banco) |
 | Mentoria | Modelagem das candidaturas e ciclos |
 | Compras, assinatura, vendas, cupons | Pagamentos (fora do MVP) |
 | Configurações do aluno | Edição de perfil e fluxo de exclusão de dados (LGPD) |

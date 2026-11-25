@@ -132,3 +132,27 @@ create policy review_attempts_teacher_read on public.review_attempts for select 
   using (public.is_teacher());
 create policy review_attempts_student_read on public.review_attempts for select to authenticated
   using (student_id = public.my_student_id());
+
+-- ---------------------------------------------------------------------------------------------
+-- área administrativa: só agregados (nenhum texto de cartão, nenhum nome de aluno)
+-- ---------------------------------------------------------------------------------------------
+create function public.admin_review_usage()
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  perform public.assert_admin();
+  return jsonb_build_object(
+    'cards', (select count(*) from public.flashcards),
+    'active_cards', (select count(*) from public.flashcards where status = 'active'),
+    'due_today', (select count(*) from public.flashcards where status = 'active' and due_on <= v_today),
+    'students_with_cards', (select count(distinct student_id) from public.flashcards where status = 'active'),
+    'attempts_30d', (select count(*) from public.review_attempts where reviewed_at >= now() - interval '30 days'),
+    'good_30d', (select count(*) from public.review_attempts where reviewed_at >= now() - interval '30 days' and result = 'good'),
+    'students_reviewing_30d', (select count(distinct student_id) from public.review_attempts where reviewed_at >= now() - interval '30 days')
+  );
+end $$;
+revoke all on function public.admin_review_usage() from public;
+grant execute on function public.admin_review_usage() to authenticated;

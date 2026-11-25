@@ -536,5 +536,14 @@ await test("revisão espaçada: ninguém revisa cartão alheio ou pausado", asyn
   const [session] = await q(`select id from public.sessions where student_id = $1 limit 1`, [beto.id]);
   await fails(() => as(teacher.id, () => q(`insert into public.flashcards (student_id, session_id, front, back) values ($1,$2,'x','y')`, [ana.id, session.id])), "encontro de outro aluno");
 });
+await test("revisão espaçada: admin_review_usage só para admin, com agregados e sem texto dos cartões", async () => {
+  await fails(() => as(teacher.id, () => q(`select public.admin_review_usage()`)), "professora");
+  await fails(() => as(anaUser.id, () => q(`select public.admin_review_usage()`)), "aluno");
+  const [{ admin_review_usage: u }] = await as(adminUser.id, () => q(`select public.admin_review_usage()`));
+  assert.ok(Number(u.cards) >= 3);
+  assert.equal(Number(u.attempts_30d), 2);
+  assert.ok(!JSON.stringify(u).includes("look forward"), "sem texto de cartão");
+});
+
 console.log(`\n${passed} testes passaram.`);
 await db.close();

@@ -188,6 +188,33 @@ export async function listDeliveries(assignmentId: string): Promise<DeliveryRow[
   }));
 }
 
+/** Entrega que ainda espera a devolutiva da professora (visão geral). */
+export type PendingReview = { id: string; assignmentId: string; assignmentTitle: string; studentName: string; submittedAt: string };
+
+/** Entregas sem devolutiva, das mais antigas para as mais novas (RLS: só a professora vê todas). */
+export async function listPendingReviews(limit = 8): Promise<{ total: number; items: PendingReview[] }> {
+  if (backendMode !== "supabase") return { total: 0, items: [] };
+  const supabase = await createClient();
+  const { data, count, error } = await supabase
+    .from("submissions")
+    .select("id, assignment_id, submitted_at, assignments(title), students(full_name)", { count: "exact" })
+    .eq("status", "sent")
+    .order("submitted_at", { ascending: true })
+    .limit(limit);
+  if (error) return { total: 0, items: [] };
+  const rows = (data ?? []) as unknown as { id: string; assignment_id: string; submitted_at: string; assignments: { title: string } | null; students: { full_name: string } | null }[];
+  return {
+    total: count ?? rows.length,
+    items: rows.map((r) => ({
+      id: r.id,
+      assignmentId: r.assignment_id,
+      assignmentTitle: r.assignments?.title ?? "Atividade",
+      studentName: r.students?.full_name ?? "Aluno",
+      submittedAt: r.submitted_at,
+    })),
+  };
+}
+
 /** Materiais visíveis ao aluno (biblioteca geral + os pessoais dele), só publicados (RLS). */
 export async function listMyMaterials(): Promise<ContentItem[]> {
   if (backendMode !== "supabase") return [];

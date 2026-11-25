@@ -42,6 +42,7 @@ async function teacher() {
 }
 
 function refresh(type?: ContentType, contentId?: string) {
+  revalidatePath(T.home);
   revalidatePath(T.students, 'layout');
   revalidatePath(T.contents);
   if (type && contentId) revalidatePath(editorPath(type, contentId));
@@ -340,6 +341,7 @@ export async function saveSubmissionAction(
   revalidatePath(S.exercise(assignmentId));
   revalidatePath(S.exercises);
   revalidatePath(T.content("activity", assignmentId));
+  revalidatePath(T.home);
   return ok(current ? "Entrega atualizada." : "Entrega enviada. A Vanessa vai receber.");
 }
 

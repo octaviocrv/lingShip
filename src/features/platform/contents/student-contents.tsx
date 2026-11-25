@@ -10,6 +10,7 @@ import { requireRole } from "@/server/auth/session";
 import { getContent, listMyActivities, listMyMaterials } from "@/server/repositories/contents";
 import { btnClass, Card, CardHeader, IconTile, OpenCue, PageHeader, Pill } from "../components/ui";
 import { fileSize } from "../courses/limits";
+import { BookCard } from "./book-card";
 import { SubmissionForm } from "./submission-form";
 
 const S = routes.platform.student;
@@ -25,7 +26,9 @@ function Files({ files }: { files: AttachmentFile[] }) {
     <ul className="space-y-2">
       {files.map((a) => (
         <li key={a.id}>
-          {a.url ? (
+          {a.url && a.mimeType === "application/pdf" ? (
+            <BookCard id={a.id} name={a.name} size={fileSize(a.sizeBytes)} />
+          ) : a.url ? (
             <a href={a.url} className="flex items-center gap-3 rounded-tile bg-canvas px-3.5 py-2.5 transition-colors hover:bg-surface">
               <FileText aria-hidden className="size-4 shrink-0 text-purple" />
               <span className="min-w-0 flex-1">
@@ -193,7 +196,7 @@ export async function StudentActivities({ filter }: { filter?: string }) {
 
   return (
     <>
-      <PageHeader title="Minhas tarefas" description="Veja e conclua suas tarefas." />
+      <PageHeader title="Minhas tarefas" description="Visualize e conclua suas tarefas." />
       <nav aria-label="Filtrar tarefas" className="no-scrollbar mb-7 flex gap-1.5 overflow-x-auto pb-1">
         {taskTabs.map((t) => (
           <Link

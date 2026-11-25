@@ -30,6 +30,8 @@ export const routes = {
       practice: `${student}/praticar`,
       task: (id: string) => `${student}/tarefas/${id}`,
       materials: `${student}/materiais`,
+      /** leitor imersivo de livros (tela cheia, fora da moldura da plataforma) */
+      reader: (attachmentId: string) => `/plataforma/leitor/${attachmentId}`,
       // MVP futuro: a página Explorar está preservada, mas fica fora da primeira entrega.
       // explore: `${student}/explorar`,
       conversations: `${student}/conversas`,
@@ -78,6 +80,7 @@ export const routes = {
         return `${teacher}/alunos?${query}`;
       },
       mentoring: `${teacher}/mentoria`,
+      settings: `${teacher}/configuracoes`,
       student: (id: string) => `${teacher}/alunos/${id}`,
     },
   },

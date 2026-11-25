@@ -345,6 +345,21 @@ await test("conteúdos: material e atividade para TODOS (publicados), anexos e e
   assert.equal((await q(`select count(*)::int n from public.attachments where material_id = $1`, [mat.id]))[0].n, 0);
 });
 
+await test("leitor: progresso e marcadores são privados de cada pessoa e só de arquivos que ela enxerga", async () => {
+  const [mat] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Livro do leitor','link','https://x.test','published') returning id`);
+  const [draft] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Livro oculto','link','https://x.test','draft') returning id`);
+  const [book] = await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'livro.pdf',$2) returning id`, [mat.id, `${mat.id}/livro.pdf`]);
+  const [hidden] = await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'oculto.pdf',$2) returning id`, [draft.id, `${draft.id}/oculto.pdf`]);
+
+  await as(anaUser.id, () => q(`insert into public.reading_progress (user_id, attachment_id, last_page, total_pages, bookmarks) values ($1,$2,12,80,'{3,12}')`, [anaUser.id, book.id]));
+  await as(anaUser.id, () => q(`update public.reading_progress set last_page = 20 where attachment_id = $1`, [book.id]));
+  assert.equal((await as(anaUser.id, () => q(`select last_page from public.reading_progress`)))[0].last_page, 20);
+  assert.equal((await as(betoUser.id, () => q(`select * from public.reading_progress`))).length, 0);
+  await fails(() => as(betoUser.id, () => q(`insert into public.reading_progress (user_id, attachment_id) values ($1,$2)`, [anaUser.id, book.id])), "progresso no nome de outra pessoa");
+  await fails(() => as(anaUser.id, () => q(`insert into public.reading_progress (user_id, attachment_id) values ($1,$2)`, [anaUser.id, hidden.id])), "progresso de arquivo que ela não enxerga");
+  await fails(() => as(anaUser.id, () => q(`update public.reading_progress set last_page = 0 where attachment_id = $1`, [book.id])), "página inválida");
+});
+
 await test("aulas particulares: aluno só lê as próprias; regras do link, horários e mudanças", async () => {
   await q(`insert into public.lesson_links (student_id, slug, meet_url) values ($1,'ana','https://meet.google.com/abc-defg-hij'), ($2,'beto',null)`, [ana.id, beto.id]);
   const [slotA] = await q(`insert into public.lesson_slots (student_id, weekday, start_time, duration_min) values ($1,3,'18:00',60) returning id`, [ana.id]);

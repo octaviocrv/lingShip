@@ -223,7 +223,7 @@ export const transferred = (u: MarkUse) => u.forms.length >= 2;
 export type DayEventKind = "encontro" | "producao" | "entrega" | "curso";
 export const dayEventLabel: Record<DayEventKind, string> = {
   encontro: "Encontro com a Vanessa",
-  producao: "Produção registrada por você",
+  producao: "Prática registrada por você",
   entrega: "Atividade entregue",
   curso: "Aula de curso concluída",
 };
@@ -428,7 +428,7 @@ export function moments(data: PathData, originals: PathProduction[]): Moment[] {
     out.push({
       id: `forma-${p.form}`,
       date: p.date!,
-      title: `Primeira produção em ${p.form.toLowerCase()}`,
+      title: `Primeira prática de ${p.form.toLowerCase()}`,
       body: p.title && p.title.toLowerCase() !== p.form.toLowerCase() ? p.title : null,
       quote: null,
       photo: null,
@@ -438,10 +438,10 @@ export function moments(data: PathData, originals: PathProduction[]): Moment[] {
   }
   const firstOwn = dated.find((p) => p.source === "student");
   if (firstOwn)
-    out.push({ id: "propria", date: firstOwn.date!, title: "Primeira produção registrada por você", body: null, quote: null, photo: null, origin: "registro", href: { view: "producoes" } });
+    out.push({ id: "propria", date: firstOwn.date!, title: "Primeira prática registrada por você", body: null, quote: null, photo: null, origin: "registro", href: { view: "producoes" } });
   const firstRev = dated.find((p) => p.revisions.length);
   if (firstRev)
-    out.push({ id: "revisao", date: firstRev.date!, title: "Primeira versão revisada ao lado da sua", body: firstRev.title, quote: null, photo: null, origin: "registro", href: { view: "producoes" } });
+    out.push({ id: "revisao", date: firstRev.date!, title: "Primeira vez que sua prática foi revisada", body: firstRev.title, quote: null, photo: null, origin: "registro", href: { view: "producoes" } });
   const firstDelivery = data.activities.map((a) => a.submittedOn).filter((d): d is string => !!d).sort()[0];
   if (firstDelivery) out.push({ id: "entrega", date: firstDelivery, title: "Primeira atividade entregue", body: null, quote: null, photo: null, origin: "registro" });
   const firstLesson = data.courseLessons.map((l) => l.completedOn).sort()[0];

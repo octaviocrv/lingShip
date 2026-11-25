@@ -5,7 +5,7 @@ import { routes } from "@/config/routes";
 import { dateBR, monthLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { JourneySession } from "@/server/repositories/journey";
-import { Pill } from "../../components/ui";
+import { OpenCue, Pill } from "../../components/ui";
 import { formOf, type ReferenceThread, type Theme, type RepertoireRow, HANDWRITTEN } from "./insights";
 import { PhotoGallery } from "./photo-gallery";
 import { ProductionCard, ReferenceChip, referenceIcon } from "./production-card";
@@ -37,11 +37,11 @@ export function RepertoireMap({ months, rows }: { months: string[]; rows: Repert
   return (
     <div className="-mx-5 overflow-x-auto px-5 lg:-mx-6 lg:px-6">
       <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[0.78rem]">
-        <caption className="sr-only">Formas de produção por mês</caption>
+        <caption className="sr-only">Tipos de prática por mês</caption>
         <thead>
           <tr>
             <th scope="col" className="w-44 pb-2 text-left font-semibold text-muted">
-              Forma
+              Tipo
             </th>
             {months.map((m) => (
               <th key={m} scope="col" className="pb-2 text-center font-medium text-muted">
@@ -244,7 +244,7 @@ export function ReferenceThreads({ threads }: { threads: ReferenceThread[] }) {
                 <li key={i}>
                   <Link
                     href={journeyHref("encontros", {}, item.date ? sessionAnchor(item.date) : undefined)}
-                    className="flex h-full gap-3 rounded-tile bg-canvas/70 p-3 transition hover:bg-surface"
+                    className="group flex h-full gap-3 rounded-tile bg-canvas/70 p-3 transition hover:bg-surface"
                   >
                     {item.type === "media" && item.media.url && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -256,6 +256,9 @@ export function ReferenceThreads({ threads }: { threads: ReferenceThread[] }) {
                       </span>
                       <span className="mt-1 line-clamp-3 block text-[0.82rem] leading-snug text-ink">
                         {item.type === "media" ? item.media.caption : item.production.content}
+                      </span>
+                      <span className="mt-2 block">
+                        <OpenCue label="Ver encontro" />
                       </span>
                     </span>
                   </Link>

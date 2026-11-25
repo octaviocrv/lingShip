@@ -11,15 +11,15 @@
 export type MarkGroup = "organizacao" | "frases" | "interacao";
 
 export const markGroupLabel: Record<MarkGroup, string> = {
-  organizacao: "Organização das ideias",
-  frases: "Construção das frases",
-  interacao: "Opinião e interação",
+  organizacao: "Como você liga as ideias",
+  frases: "Como você monta as frases",
+  interacao: "Opinar e conversar",
 };
 
 export const markGroupHint: Record<MarkGroup, string> = {
-  organizacao: "Palavras que ligam uma ideia à outra: somar, contrastar, explicar a causa, pôr em ordem.",
-  frases: "Tempos e formas verbais que aparecem nas suas frases.",
-  interacao: "Dar opinião, perguntar, levantar hipóteses.",
+  organizacao: "Palavras que ligam uma ideia à outra: somar, mostrar contraste, explicar o motivo, pôr em ordem.",
+  frases: "Os tempos do verbo que aparecem nas suas frases.",
+  interacao: "Dar opinião, perguntar, imaginar situações.",
 };
 
 export type MarkDef = {
@@ -57,11 +57,11 @@ const words = (re: RegExp) => (s: string) => [...s.matchAll(re)].map((m) => m[0]
 /** Ordem de exibição: dentro de cada grupo, do mais comum para o mais elaborado. */
 export const MARKS: MarkDef[] = [
   { id: "adicao", group: "organizacao", label: "Somar ideias", sample: "and, also, besides, moreover", find: words(/\b(and|also|besides|moreover|furthermore|in addition)\b/gi) },
-  { id: "contraste", group: "organizacao", label: "Contrastar", sample: "but, however, although, instead", find: words(/\b(but|however|although|even though|though|on the other hand|instead|despite|whereas)\b/gi) },
-  { id: "causa", group: "organizacao", label: "Causa e consequência", sample: "because, so, therefore, that's why", find: words(/\b(because|therefore|that['’]s why|as a result|due to|since|so)\b/gi) },
-  { id: "sequencia", group: "organizacao", label: "Ordenar no tempo", sample: "first, then, after that, finally", find: words(/\b(first|then|after that|afterwards|finally|later|next|meanwhile|in the end|at the end|before|after)\b/gi) },
-  { id: "condicao", group: "organizacao", label: "Condição", sample: "if, unless, in case", find: words(/\b(if|unless|in case)\b/gi) },
-  { id: "exemplo", group: "organizacao", label: "Exemplificar", sample: "for example, for instance, such as", find: words(/\b(for example|for instance|such as)\b/gi) },
+  { id: "contraste", group: "organizacao", label: "Mostrar contraste", sample: "but, however, although, instead", find: words(/\b(but|however|although|even though|though|on the other hand|instead|despite|whereas)\b/gi) },
+  { id: "causa", group: "organizacao", label: "Explicar o motivo", sample: "because, so, therefore, that's why", find: words(/\b(because|therefore|that['’]s why|as a result|due to|since|so)\b/gi) },
+  { id: "sequencia", group: "organizacao", label: "Contar em ordem", sample: "first, then, after that, finally", find: words(/\b(first|then|after that|afterwards|finally|later|next|meanwhile|in the end|at the end|before|after)\b/gi) },
+  { id: "condicao", group: "organizacao", label: "Dizer “se...”", sample: "if, unless, in case", find: words(/\b(if|unless|in case)\b/gi) },
+  { id: "exemplo", group: "organizacao", label: "Dar exemplos", sample: "for example, for instance, such as", find: words(/\b(for example|for instance|such as)\b/gi) },
 
   {
     id: "passado",
@@ -88,13 +88,13 @@ export const MARKS: MarkDef[] = [
         .map((m) => m[0]),
   },
   { id: "futuro", group: "frases", label: "Futuro", sample: "will, going to", find: words(/\b(will|won['’]t|going to|gonna|\p{L}+['’]ll)\b/giu) },
-  { id: "perfeito", group: "frases", label: "Experiência até agora (have + particípio)", sample: "I have been, she has seen", find: words(new RegExp(`\\b(have|has|['’]ve|haven['’]t|hasn['’]t)\\s+(never\\s+|ever\\s+|already\\s+|just\\s+|not\\s+)?(${PARTICIPLES})\\b`, "gi")) },
-  { id: "modais", group: "frases", label: "Possibilidade e obrigação", sample: "can, could, should, must, have to", find: words(/\b(can['’]t|cannot|can|couldn['’]t|could|shouldn['’]t|should|must|might|may|have to|has to|had to)\b/gi) },
+  { id: "perfeito", group: "frases", label: "O que já aconteceu até agora (have + verbo)", sample: "I have been, she has seen", find: words(new RegExp(`\\b(have|has|['’]ve|haven['’]t|hasn['’]t)\\s+(never\\s+|ever\\s+|already\\s+|just\\s+|not\\s+)?(${PARTICIPLES})\\b`, "gi")) },
+  { id: "modais", group: "frases", label: "Poder e ter que", sample: "can, could, should, must, have to", find: words(/\b(can['’]t|cannot|can|couldn['’]t|could|shouldn['’]t|should|must|might|may|have to|has to|had to)\b/gi) },
   { id: "comparacao", group: "frases", label: "Comparar", sample: "bigger than, more ... than, the best", find: words(/\b(\p{L}+er than|more \p{L}+ than|less \p{L}+ than|the most|the least|the best|the worst|as \p{L}+ as)\b/giu) },
   { id: "relativas", group: "frases", label: "Explicar quem ou qual (who, which)", sample: "the man who..., a book which...", find: words(/(?<=\p{L}\s)(who|which|whose)\b/giu) },
 
   { id: "opiniao", group: "interacao", label: "Dar opinião", sample: "I think, in my opinion, I believe", find: words(/\b(i think|i believe|in my opinion|i guess|i feel that|i agree|i disagree|for me)\b/gi) },
-  { id: "hipotese", group: "interacao", label: "Hipótese e desejo (would)", sample: "would, I'd like", find: words(/\b(would|wouldn['’]t|i['’]d like|i['’]d love)\b/gi) },
+  { id: "hipotese", group: "interacao", label: "Imaginar e desejar (would)", sample: "would, I'd like", find: words(/\b(would|wouldn['’]t|i['’]d like|i['’]d love)\b/gi) },
   { id: "perguntas", group: "interacao", label: "Fazer perguntas", sample: "frases que terminam com ?", find: (s) => (/\?\s*$/.test(s.trim()) ? ["?"] : []) },
 ];
 

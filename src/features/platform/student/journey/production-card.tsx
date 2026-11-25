@@ -82,7 +82,7 @@ function Collapsible({ long, preview, children }: { long: boolean; preview: stri
     <details className="group mt-3">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <p className="line-clamp-3 whitespace-pre-line text-[0.92rem] leading-relaxed text-ink group-open:hidden">{preview}</p>
-        <span className="mt-2 inline-flex text-[0.8rem] font-semibold text-purple group-open:hidden">Ler completo</span>
+        <span className="mt-2 inline-flex text-[0.8rem] font-semibold text-purple group-open:hidden">Ler tudo</span>
       </summary>
       {children}
     </details>
@@ -144,7 +144,7 @@ export function ProductionCard({
               </section>
             ))}
             <p className="text-[0.74rem] text-muted lg:col-span-2">
-              Em destaque, o que mudou na versão revisada. A sua versão fica guardada exatamente como você produziu.
+              Em destaque, o que mudou na versão revisada. A sua versão fica guardada exatamente como você fez.
             </p>
           </div>
         ) : (

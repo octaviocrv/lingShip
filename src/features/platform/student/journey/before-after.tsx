@@ -13,7 +13,7 @@ const selectClass =
 
 function gapLabel(a: string, b: string) {
   const d = Math.abs(daysBetween(a, b));
-  if (d < 31) return d <= 1 ? "Produzidas no mesmo dia ou em dias seguidos" : `${d} dias entre uma e outra`;
+  if (d < 31) return d <= 1 ? "Feitas no mesmo dia ou em dias seguidos" : `${d} dias entre uma e outra`;
   const m = Math.round(d / 30.44);
   return m < 12 ? `${m} ${m === 1 ? "mês" : "meses"} entre uma e outra` : `${Math.floor(m / 12)} ${m >= 24 ? "anos" : "ano"}${m % 12 ? ` e ${m % 12} ${m % 12 === 1 ? "mês" : "meses"}` : ""} entre uma e outra`;
 }
@@ -37,8 +37,8 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
   if (items.length < 2) {
     return (
       <Panel>
-        <PanelHead question="Antes e agora" title="Ainda não há produções suficientes para comparar" />
-        <p className="text-[0.86rem] text-muted">Com duas produções datadas, você poderá colocá-las lado a lado aqui.</p>
+        <PanelHead question="Antes e agora" title="Ainda não há práticas suficientes para comparar" />
+        <p className="text-[0.86rem] text-muted">Quando você tiver duas práticas com data, poderá ver as duas lado a lado aqui.</p>
       </Panel>
     );
   }
@@ -61,8 +61,8 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
     { label: "Palavras", v: (x) => x.s.words.toLocaleString("pt-BR") },
     { label: "Palavras diferentes", v: (x) => x.s.distinct.toLocaleString("pt-BR") },
     { label: "Frases", v: (x) => x.s.sentences.toLocaleString("pt-BR") },
-    { label: "Palavras por frase", v: (x) => (x.s.perSentence ? x.s.perSentence.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—") },
-    { label: "Recursos encontrados", v: (x) => String(x.marks.length) },
+    { label: "Palavras em cada frase", v: (x) => (x.s.perSentence ? x.s.perSentence.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—") },
+    { label: "Jeitos de dizer encontrados", v: (x) => String(x.marks.length) },
   ];
 
   return (
@@ -70,7 +70,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
       <Panel>
         <PanelHead
           question="Antes e agora"
-          title="Duas produções suas, lado a lado"
+          title="Duas práticas suas, lado a lado"
           action={
             <button type="button" onClick={shuffle} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-[0.78rem] font-semibold text-purple transition hover:bg-lilac">
               <Shuffle aria-hidden className="size-3.5" /> Outro par
@@ -79,7 +79,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
         />
         <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-end">
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[0.74rem] font-semibold text-muted">Uma produção</span>
+            <span className="mb-1.5 block text-[0.74rem] font-semibold text-muted">Uma prática</span>
             <select className={selectClass} value={a.id} onChange={(e) => setA(e.target.value)}>
               {items.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -90,7 +90,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
           </label>
           <ArrowRight aria-hidden className="mx-auto hidden size-4 text-muted md:mb-3.5 md:block" />
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[0.74rem] font-semibold text-muted">Outra produção</span>
+            <span className="mb-1.5 block text-[0.74rem] font-semibold text-muted">Outra prática</span>
             <select className={selectClass} value={b.id} onChange={(e) => setB(e.target.value)}>
               {items.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -107,7 +107,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
           <table className="w-full min-w-[420px] text-[0.82rem]">
             <thead>
               <tr className="text-left text-[0.72rem] text-muted">
-                <th scope="col" className="pb-2 font-semibold">Medida</th>
+                <th scope="col" className="pb-2 font-semibold">O que comparamos</th>
                 <th scope="col" className="pb-2 text-right font-semibold">Antes · {dateBR(older.date)}</th>
                 <th scope="col" className="pb-2 text-right font-semibold">Depois · {dateBR(newer.date)}</th>
               </tr>
@@ -165,7 +165,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
         })}
       </div>
       <HowCounted className="px-1">
-        <p>As medidas são contagens de cada texto. “Só aqui” marca um recurso que aparece na produção mais recente e não aparecia na outra. Os textos estão exatamente como foram registrados.</p>
+        <p>Os números são contagens de cada texto. “Só aqui” marca um jeito de dizer que aparece na prática mais recente e não aparecia na outra. Os textos estão exatamente como foram registrados.</p>
       </HowCounted>
     </div>
   );

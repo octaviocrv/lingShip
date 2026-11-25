@@ -9,6 +9,7 @@ import { cumulativeVocabulary, inRange, keptWords, markUses, monthOf, monthsIn, 
 import { markGroupHint, markGroupLabel, type MarkGroup } from "./language";
 import { EvidenceList } from "./panorama";
 import { journeyHref } from "./period";
+import { OpenCue } from "../../components/ui";
 import { Figure, HowCounted, Panel, PanelHead, plural } from "./shared";
 import { AnimatedNumber, kindColor, Meter, Reveal, TrendLine } from "./viz";
 
@@ -47,17 +48,17 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
     <div className="space-y-5">
       <Reveal>
         <Panel>
-          <PanelHead question="Estruturas linguísticas trabalhadas" title="O que aparece nas suas produções, mês a mês" />
+          <PanelHead question="Jeitos de dizer que você já usou" title="O que aparece nas suas práticas, mês a mês" />
           {marks.length === 0 ? (
-            <p className="text-[0.84rem] text-muted">Nenhuma produção neste período.</p>
+            <p className="text-[0.84rem] text-muted">Nenhuma prática neste período.</p>
           ) : (
             <div className="-mx-5 overflow-x-auto px-5 lg:-mx-6 lg:px-6">
               <table className="w-full min-w-[720px] border-separate border-spacing-0 text-[0.78rem]">
-                <caption className="sr-only">Recursos da língua por mês (número de produções em que aparecem)</caption>
+                <caption className="sr-only">Jeitos de dizer por mês (número de práticas em que aparecem)</caption>
                 <thead>
                   <tr>
                     <th scope="col" className="w-56 pb-2 text-left font-semibold text-muted">
-                      Recurso
+                      Jeito de dizer
                     </th>
                     {months.map((m) => (
                       <th key={m} scope="col" className="pb-2 text-center font-medium text-muted">
@@ -65,7 +66,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                       </th>
                     ))}
                     <th scope="col" className="w-24 pb-2 text-right font-semibold text-muted">
-                      Formas
+                      Expressões
                     </th>
                   </tr>
                 </thead>
@@ -89,10 +90,11 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                                 <button type="button" aria-expanded={active} onClick={() => setOpen(active ? null : m.id)} className="w-full text-left">
                                   <span className="block font-semibold text-midnight group-hover:text-purple">{m.label}</span>
                                   <span className="block truncate text-[0.7rem] text-muted">
-                                    {plural(m.productions, "produção", "produções")}
+                                    {plural(m.productions, "prática", "práticas")}
                                     {revisited(m) ? " · voltou em outros meses" : ""}
                                     {notBack(m, data.today) ? " · apareceu e não voltou" : ""}
                                   </span>
+                                  <span className="mt-0.5 block text-[0.7rem] font-semibold text-purple">{active ? "Esconder frases" : "Ver minhas frases"}</span>
                                 </button>
                               </th>
                               {months.map((mo) => {
@@ -113,7 +115,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                               })}
                               <td className="rounded-r-tile border-t border-hairline py-2 pr-2 text-right align-middle tabular-nums text-muted">
                                 {m.forms.length}
-                                {transferred(m) && <span className="sr-only"> formas diferentes</span>}
+                                {transferred(m) && <span className="sr-only"> expressões diferentes</span>}
                               </td>
                             </tr>
                           );
@@ -127,8 +129,8 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
           )}
           <div aria-live="polite">{sel && <EvidenceList key={sel.id} mark={sel} limit={10} />}</div>
           <HowCounted>
-            <p>Cada ponto é um mês em que o recurso apareceu; quanto maior, em mais produções daquele mês. Toque num recurso para ler as frases.</p>
-            <p>A busca é feita pelas palavras de cada frase (lista em cada recurso, como <em>because, so, therefore</em>). Não é avaliação: serve para você enxergar o que já usa e o que pode trazer de volta.</p>
+            <p>Cada ponto é um mês em que você usou esse jeito de dizer; quanto maior, em mais práticas daquele mês. Toque num item para ler as suas frases.</p>
+            <p>Procuramos pelas palavras de cada frase (a lista aparece em cada item, como <em>because, so, therefore</em>). Não é avaliação: serve para você ver o que já usa e o que pode voltar a usar.</p>
           </HowCounted>
         </Panel>
       </Reveal>
@@ -136,35 +138,35 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
       <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
         <Reveal>
           <Panel className="h-full">
-            <PanelHead question="Conhecimentos acumulados" title="Palavras diferentes que você já usou" />
+            <PanelHead question="Seu vocabulário" title="Palavras diferentes que você já usou" />
             <dl className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Figure label="Até agora" value={<AnimatedNumber value={vocabEnd} />} />
-              <Figure label="Novas no período" value={<AnimatedNumber value={vocabEnd - vocabStart} />} />
-              <Figure label="Produções no período" value={<AnimatedNumber value={scoped.length} />} />
+              <Figure label="Novas neste período" value={<AnimatedNumber value={vocabEnd - vocabStart} />} />
+              <Figure label="Práticas neste período" value={<AnimatedNumber value={scoped.length} />} />
             </dl>
             <TrendLine
               points={vocab.map((v) => ({ key: v.month, label: monthLabel(v.month), value: v.total, note: v.added ? `+${v.added} novas` : "nenhuma nova" }))}
               format={(v) => Math.round(v).toLocaleString("pt-BR")}
-              label="Palavras diferentes acumuladas"
+              label="Palavras diferentes que você já usou"
               area
               height={180}
             />
             <HowCounted>
-              <p>Soma, em ordem de data, toda palavra que aparece pela primeira vez nas suas produções. Formas diferentes contam separado (go, goes, went) e palavras em português que entraram no texto também contam, porque estão no registro do jeito que saiu.</p>
+              <p>Somamos, em ordem de data, cada palavra que aparece pela primeira vez nas suas práticas. Cada forma conta separada (go, goes, went) e palavras em português que entraram no texto também contam, porque ficam no registro do jeito que saíram.</p>
             </HowCounted>
           </Panel>
         </Reveal>
 
         <Reveal delay={80}>
           <Panel className="h-full">
-            <PanelHead question="Consolidação" title="Temas que voltaram" />
+            <PanelHead question="O que você retoma" title="Assuntos que voltaram" />
             {themeRows.length ? (
               <ul className="space-y-2.5">
                 {themeRows.slice(0, 8).map((t) => (
                   <li key={t.t}>
                     <Link href={journeyHref("producoes", { tema: t.t })} className="group flex items-center gap-3 rounded-md">
                       <span className="w-40 min-w-0 shrink-0 truncate text-[0.82rem] font-semibold text-midnight group-hover:text-purple">{t.t}</span>
-                      <span className="relative h-4 flex-1" aria-label={`${t.months.length} meses, ${t.n} produções`}>
+                      <span className="relative h-4 flex-1" aria-label={`${t.months.length} meses, ${t.n} práticas`}>
                         <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-hairline" />
                         {monthsIn(r.from, r.to).map((mo, i, all) =>
                           t.months.includes(mo) ? (
@@ -178,12 +180,13 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                         )}
                       </span>
                       <span className="w-16 shrink-0 text-right text-[0.72rem] tabular-nums text-muted">{plural(t.months.length, "mês", "meses")}</span>
+                      <OpenCue label="Ver" />
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[0.84rem] text-muted">Nenhum tema registrado neste período.</p>
+              <p className="text-[0.84rem] text-muted">Nenhum assunto registrado neste período.</p>
             )}
             {refRows.length > 0 && (
               <div className="mt-5 border-t border-hairline pt-4">
@@ -202,7 +205,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
               </div>
             )}
             <HowCounted>
-              <p>Um tema “volta” quando aparece em produções de meses diferentes. Cada ponto é um mês com aquele tema.</p>
+              <p>Um assunto “volta” quando aparece em práticas de meses diferentes. Cada ponto é um mês com aquele assunto.</p>
             </HowCounted>
           </Panel>
         </Reveal>
@@ -210,7 +213,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
 
       <Reveal>
         <Panel id="revisoes">
-          <PanelHead question="Dificuldades e desenvolvimento" title="Sua versão e a versão revisada" />
+          <PanelHead question="Onde você pode melhorar" title="Sua versão e a versão revisada" />
           {revised.length ? (
             <ul className="divide-y divide-hairline">
               {revised.map((p) => {
@@ -230,7 +233,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                           <p className="mb-1.5 text-[0.76rem] text-ink">
                             <strong className="font-semibold text-midnight">{k.kept}</strong> de {k.total} palavras suas ficaram iguais
                           </p>
-                          <Meter value={k.kept} max={k.total} label={`${k.kept} de ${k.total} palavras mantidas`} />
+                          <Meter value={k.kept} max={k.total} label={`${k.kept} de ${k.total} palavras ficaram iguais`} />
                         </>
                       )}
                       <Link href={p.sessionId ? journeyHref("encontros", {}, `encontro-${p.date}`) : journeyHref("producoes", { tipo: p.form })} className="mt-2 inline-flex items-center gap-1 text-[0.76rem] font-semibold text-purple hover:text-purple-deep">
@@ -245,7 +248,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
             <p className="text-[0.84rem] text-muted">Nenhuma versão revisada neste período.</p>
           )}
           <HowCounted>
-            <p>Conta as palavras do seu texto que aparecem, na mesma ordem, na versão revisada. Primeiro o que já estava no caminho; o que mudou aparece destacado dentro de cada produção.</p>
+            <p>Contamos as palavras do seu texto que continuam, na mesma ordem, na versão revisada. É o que já estava no caminho; o que mudou aparece destacado dentro de cada prática.</p>
           </HowCounted>
         </Panel>
       </Reveal>

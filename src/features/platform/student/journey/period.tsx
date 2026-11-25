@@ -10,11 +10,11 @@ import { isPeriod, PERIODS, type PeriodId } from "./analytics";
 export type JourneyView = "visao" | "linguagem" | "antes" | "encontros" | "producoes" | "caderno" | "leituras";
 
 export const VIEWS: { id: JourneyView; label: string; icon: LucideIcon; analytic?: boolean }[] = [
-  { id: "visao", label: "Panorama", icon: BarChart3, analytic: true },
-  { id: "linguagem", label: "Linguagem", icon: Languages, analytic: true },
+  { id: "visao", label: "Resumo", icon: BarChart3, analytic: true },
+  { id: "linguagem", label: "Meu inglês", icon: Languages, analytic: true },
   { id: "antes", label: "Antes e agora", icon: GitCompareArrows },
   { id: "encontros", label: "Encontros", icon: CalendarDays },
-  { id: "producoes", label: "Produções", icon: MessageSquareText },
+  { id: "producoes", label: "Práticas", icon: MessageSquareText },
   { id: "caderno", label: "Caderno", icon: Camera },
   { id: "leituras", label: "Leituras e vídeos", icon: BookOpen },
 ];

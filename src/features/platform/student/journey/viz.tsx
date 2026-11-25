@@ -274,7 +274,7 @@ export function TrendLine({
 }) {
   const reduced = useReducedMotion();
   const values = points.map((p) => p.value).filter((v): v is number => v !== null);
-  if (!values.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Sem produções neste período.</p>;
+  if (!values.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Sem práticas neste período.</p>;
   const every = Math.max(1, Math.ceil(points.length / 6));
   const byKey = new Map(points.map((p) => [p.key, p]));
   const max = Math.max(...values);
@@ -521,7 +521,7 @@ export type SeriesPoint = { key: string; label: string; value: number | null; av
 export function SessionLine({ points, format, label, height = 260 }: { points: SeriesPoint[]; format: (v: number) => string; label: string; height?: number }) {
   const reduced = useReducedMotion();
   const vals = points.flatMap((p) => [p.value, p.avg]).filter((v): v is number => v !== null);
-  if (!vals.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Nenhum encontro com produção neste período.</p>;
+  if (!vals.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Nenhum encontro com prática neste período.</p>;
   const byKey = new Map(points.map((p) => [p.key, p]));
   const every = Math.max(1, Math.ceil(points.length / 8));
   const max = Math.max(...vals);
@@ -674,7 +674,7 @@ export function Donut({ items, center, centerLabel, label }: { items: { id: stri
               enableArcLinkLabels={false}
               borderWidth={0}
               tooltip={({ datum }) => (
-                <TipBox title={`${datum.value} ${datum.value === 1 ? "produção" : "produções"}`}>
+                <TipBox title={`${datum.value} ${datum.value === 1 ? "prática" : "práticas"}`}>
                   {String(datum.id)} · {Math.round((datum.value / total) * 100)}%
                 </TipBox>
               )}
@@ -713,7 +713,7 @@ export function Donut({ items, center, centerLabel, label }: { items: { id: stri
 
 export function ThinBars({ items, format, label, height = 190 }: { items: { key: string; label: string; value: number; detail?: string }[]; format: (v: number) => string; label: string; height?: number }) {
   const reduced = useReducedMotion();
-  if (!items.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Nenhum encontro com produção neste período.</p>;
+  if (!items.length) return <p className="grid place-items-center text-[0.82rem] text-muted" style={{ height }}>Nenhum encontro com prática neste período.</p>;
   const byKey = new Map(items.map((i) => [i.key, i]));
   const last = items.at(-1)!.key;
   return (

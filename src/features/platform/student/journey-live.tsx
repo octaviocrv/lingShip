@@ -73,10 +73,10 @@ export function JourneyLive({
   if (!journey) {
     return (
       <>
-        <PageHeader title="Meu percurso" description="Seu histórico de encontros e produções em inglês." />
+        <PageHeader title="Meu percurso" description="Seus encontros e práticas em inglês." />
         <Card>
           <p className="text-[0.9rem] leading-relaxed text-ink">
-            Seu acesso ainda não está ligado ao seu cadastro de aluno. Fale com a Vanessa para ela concluir a configuração.
+            Seu acesso ainda não está ligado ao seu cadastro. Fale com a Vanessa para ela terminar a configuração.
           </p>
         </Card>
       </>
@@ -155,7 +155,7 @@ export function JourneyLive({
         (journey.references.length ? (
           <div className="jx-view">
             <p className="-mt-2 mb-5 max-w-2xl text-[0.9rem] leading-relaxed text-muted">
-              Livros, vídeos, filmes e conversas que viraram produção sua. Cada registro leva ao encontro em que aconteceu.
+              Livros, vídeos, filmes e conversas que viraram prática sua. Cada registro leva ao encontro em que aconteceu.
             </p>
             <ReferenceThreads threads={referenceThreads(journey.references, originals, journey.media)} />
           </div>
@@ -194,7 +194,7 @@ function ProductionsView({
     <section className="grid gap-6 xl:grid-cols-[1.3fr_.7fr]">
       <div className="min-w-0 space-y-4">
         <Card className="p-4 lg:p-5">
-          <p className="mb-2.5 text-[0.74rem] font-semibold text-muted">Por forma</p>
+          <p className="mb-2.5 text-[0.74rem] font-semibold text-muted">Por tipo</p>
           <ul className="flex flex-wrap gap-1.5">
             <FilterChip href={journeyHref("producoes", { tema: filters.tema })} active={!filters.tipo}>
               Todas
@@ -207,14 +207,14 @@ function ProductionsView({
           </ul>
           {themeList.length > 0 && (
             <>
-              <p className="mb-2.5 mt-4 text-[0.74rem] font-semibold text-muted">Por tema</p>
+              <p className="mb-2.5 mt-4 text-[0.74rem] font-semibold text-muted">Por assunto</p>
               <ThemeCloud themes={themeList} active={filters.tema} />
             </>
           )}
         </Card>
 
         <p className="text-[0.82rem] text-muted" aria-live="polite">
-          {list.length} {list.length === 1 ? "produção" : "produções"}
+          {list.length} {list.length === 1 ? "prática" : "práticas"}
           {filters.tipo || filters.tema ? " com esse filtro" : ""}, da mais recente para a mais antiga.
         </p>
 
@@ -240,15 +240,15 @@ function ProductionsView({
 
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Registrar uma produção" icon={PenLine} description="Um texto seu, do jeito que sair. Não precisa estar perfeito." />
+          <CardHeader title="Registrar uma prática" icon={PenLine} description="Um texto seu, do jeito que sair. Não precisa estar perfeito." />
           <ProductionForm />
         </Card>
         {withRevision > 0 && (
           <Card>
             <CardHeader title="Sua versão e a revisada" icon={Sparkles} />
             <p className="text-[0.86rem] leading-relaxed text-ink">
-              {withRevision} {withRevision === 1 ? "produção tem" : "produções têm"} uma versão revisada guardada ao lado da sua. A sua continua
-              exatamente como você produziu: comparar as duas mostra o caminho, não o erro.
+              {withRevision} {withRevision === 1 ? "prática tem" : "práticas têm"} uma versão revisada guardada ao lado da sua. A sua continua
+              exatamente como você fez: comparar as duas mostra o seu caminho, não o erro.
             </p>
           </Card>
         )}

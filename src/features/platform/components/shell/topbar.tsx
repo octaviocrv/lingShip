@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Bell, Search } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { Logo } from "@/components/brand/logo";
 import type { PlatformArea } from "./sidebar";
 import { UserMenu, type PanelSwitch } from "./user-menu";
@@ -50,6 +51,17 @@ export function Topbar({
       </form>}
 
       <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        {/* equipe com dois painéis: deixa claro em qual está agora */}
+        {panelSwitch && area !== "student" && (
+          <span
+            className={cn(
+              "inline-flex h-9 items-center rounded-full px-3.5 text-[0.74rem] font-bold uppercase tracking-[0.1em]",
+              area === "admin" ? "bg-midnight text-snow" : "bg-surface text-purple",
+            )}
+          >
+            {area === "admin" ? "Administração" : "Professora"}
+          </span>
+        )}
         <button
           type="button"
           aria-label={hasNotifications ? "Avisos (há novidades)" : "Avisos"}

@@ -8,7 +8,7 @@ import { requireAdmin } from "@/server/auth/session";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const session = await requireAdmin();
 
-  const name = session.role === "admin" ? "Administração" : session.fullName;
+  const name = session.fullName;
   return (
     <PlatformShell
       area="admin"
@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       searchAction={routes.platform.admin.students}
       searchPlaceholder="Buscar aluno"
       showSearch={false}
-      user={{ name, role: session.role === "teacher" ? "Professora · Teacher" : "Administração", initials: initialsOf(name) }}
+      user={{ name, role: "Painel de administração", photo: session.avatarUrl ?? undefined, initials: initialsOf(name) }}
       panelSwitch={{ label: "Ir para o painel da professora", href: routes.platform.teacher.home }}
     >
       {children}

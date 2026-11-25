@@ -331,6 +331,93 @@ export function TrendLine({
   );
 }
 
+/* Várias linhas (mesma unidade, mesmo eixo) ---------------------------------------------------------- */
+
+export type LineSeries = { id: string; label: string; color: string; values: number[] };
+
+/**
+ * Várias medidas da MESMA unidade ao longo dos meses (ex.: produções por forma). Cada série
+ * mantém a própria cor; a legenda fica fora do gráfico, com os nomes escritos.
+ */
+export function MultiLine({
+  months,
+  series,
+  label,
+  height = 260,
+  empty = "Sem registros neste período.",
+}: {
+  months: { key: string; label: string }[];
+  series: LineSeries[];
+  label: string;
+  height?: number;
+  empty?: string;
+}) {
+  const reduced = useReducedMotion();
+  const max = Math.max(0, ...series.flatMap((s) => s.values));
+  if (!series.length || max === 0) return <p className="grid place-items-center text-[0.84rem] text-muted" style={{ height }}>{empty}</p>;
+  const monthOf = new Map(months.map((m) => [m.key, m.label]));
+
+  return (
+    <figure aria-label={label} className="space-y-3">
+      <Mount height={height}>
+        {() => (
+          <ResponsiveLine
+            data={series.map((s) => ({ id: s.label, data: months.map((m, i) => ({ x: m.key, y: s.values[i] ?? 0 })) }))}
+            margin={{ top: 12, right: 16, bottom: 28, left: 36 }}
+            xScale={{ type: "point" }}
+            yScale={{ type: "linear", min: 0, max: Math.ceil(max * 1.15) || 1 }}
+            curve="monotoneX"
+            colors={series.map((s) => s.color)}
+            lineWidth={2}
+            pointSize={7}
+            pointColor={{ from: "serieColor" }}
+            pointBorderWidth={2}
+            pointBorderColor="#ffffff"
+            enableGridX={false}
+            gridYValues={4}
+            axisLeft={{ tickValues: 4, tickSize: 0, tickPadding: 8, format: (v) => (Number.isInteger(Number(v)) ? String(v) : "") }}
+            axisBottom={{ tickSize: 0, tickPadding: 8, format: (v) => monthOf.get(String(v)) ?? "" }}
+            enableSlices="x"
+            enableCrosshair
+            crosshairType="x"
+            sliceTooltip={({ slice }) => (
+              <TipBox title={monthOf.get(String(slice.points[0]?.data.x)) ?? ""}>
+                {slice.points
+                  .filter((p) => Number(p.data.y) > 0)
+                  .map((p) => `${p.seriesId}: ${p.data.y}`)
+                  .join(" · ") || "Sem registros"}
+              </TipBox>
+            )}
+            theme={theme}
+            animate={!reduced}
+            motionConfig="gentle"
+            role="img"
+            ariaLabel={label}
+          />
+        )}
+      </Mount>
+      <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mês</th>
+            {series.map((s) => <th key={s.id} scope="col">{s.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m, i) => (
+            <tr key={m.key}>
+              <th scope="row">{m.label}</th>
+              {series.map((s) => <td key={s.id}>{s.values[i] ?? 0}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
 /* Barras -------------------------------------------------------------------------------------------- */
 
 /**

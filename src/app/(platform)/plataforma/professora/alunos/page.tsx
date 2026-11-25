@@ -5,10 +5,10 @@ import { StudentDialog } from "@/features/platform/teacher/student-dialog";
 import { PedagogyPanel } from "@/features/platform/teacher/pedagogy-panel";
 import { TeacherContentPage } from "@/features/platform/contents/teacher-content-page";
 import { getPedagogy } from "@/server/repositories/pedagogy";
-import { listContents } from "@/server/repositories/contents";
-import { getLessonConfig } from "@/server/repositories/lessons";
+import { listContents, pendingReviewsByStudent } from "@/server/repositories/contents";
+import { getLessonConfig, getTeacherAgenda } from "@/server/repositories/lessons";
 import { getStudentFlashcards } from "@/server/repositories/flashcards";
-import { StudentsAndSales } from "@/features/platform/teacher/students";
+import { StudentsAndSales, type StudentFollowUp } from "@/features/platform/teacher/students";
 import { requireRole } from "@/server/auth/session";
 import { listStudents } from "@/server/repositories/students";
 
@@ -18,12 +18,19 @@ type Selection = { aluno?: string; aba?: string; conteudo?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Selection> }) {
   await requireRole("teacher");
-  const [students, selection] = await Promise.all([listStudents(), searchParams]);
+  const [students, selection, agenda, reviews] = await Promise.all([listStudents(), searchParams, getTeacherAgenda(60), pendingReviewsByStudent()]);
+  // próxima aula (não cancelada) de cada aluno nos próximos 60 dias + entregas sem devolutiva
+  const followUp: Record<string, StudentFollowUp> = {};
+  for (const s of students) followUp[s.id] = { nextLessonAt: null, pendingReviews: reviews[s.id] ?? 0 };
+  for (const item of agenda.items) {
+    const f = followUp[item.studentId];
+    if (f && !f.nextLessonAt && item.kind !== "cancelled" && Date.parse(item.end) > agenda.now) f.nextLessonAt = item.start;
+  }
   const student = students.find((item) => item.id === selection.aluno);
   if (selection.aluno && !student) notFound();
   return (
     <>
-      <StudentsAndSales students={students} />
+      <StudentsAndSales students={students} followUp={followUp} />
       {student && (
         <StudentDialog key={student.id} student={student}>
           <Suspense key={selection.conteudo ?? student.id} fallback={<p role="status">Carregando ficha…</p>}>

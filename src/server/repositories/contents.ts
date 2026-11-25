@@ -215,6 +215,17 @@ export async function listPendingReviews(limit = 8): Promise<{ total: number; it
   };
 }
 
+/** Quantas entregas sem devolutiva cada aluno tem (lista de alunos da professora). */
+export async function pendingReviewsByStudent(): Promise<Record<string, number>> {
+  if (backendMode !== "supabase") return {};
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("submissions").select("student_id").eq("status", "sent").limit(5000);
+  if (error) return {};
+  const out: Record<string, number> = {};
+  for (const r of (data ?? []) as { student_id: string }[]) out[r.student_id] = (out[r.student_id] ?? 0) + 1;
+  return out;
+}
+
 /** Materiais visíveis ao aluno (biblioteca geral + os pessoais dele), só publicados (RLS). */
 export async function listMyMaterials(): Promise<ContentItem[]> {
   if (backendMode !== "supabase") return [];

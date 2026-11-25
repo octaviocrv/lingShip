@@ -25,8 +25,14 @@ function exportStudents(students: StudentSummary[]) {
   URL.revokeObjectURL(url);
 }
 
+/** Próxima aula e pendências de cada aluno (calculadas no servidor). */
+export type StudentFollowUp = { nextLessonAt: string | null; pendingReviews: number };
+
+const nextLessonLabel = (iso: string | null) =>
+  iso ? new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso)) : "Sem aula marcada";
+
 /** Lista da professora: somente acompanhamento pedagógico; acesso e comercial ficam no admin. */
-export function StudentsAndSales({ students }: { students: StudentSummary[] }) {
+export function StudentsAndSales({ students, followUp = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp> }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
@@ -54,7 +60,7 @@ export function StudentsAndSales({ students }: { students: StudentSummary[] }) {
           <Table>
             <thead><tr>
               <Th>Aluno</Th><Th className="text-right">Encontros</Th><Th className="text-right">Produções</Th>
-              <Th>Último encontro</Th><Th>Status</Th><Th><span className="sr-only">Detalhes</span></Th>
+              <Th>Último encontro</Th><Th>Próxima aula</Th><Th>Pendências</Th><Th>Status</Th><Th><span className="sr-only">Detalhes</span></Th>
             </tr></thead>
             <tbody>{filtered.map((s) => (
               <tr key={s.id} className="transition-colors hover:bg-snow/60">
@@ -62,6 +68,8 @@ export function StudentsAndSales({ students }: { students: StudentSummary[] }) {
                 <Td className="text-right tabular-nums">{s.sessions}</Td>
                 <Td className="text-right tabular-nums">{s.productions}</Td>
                 <Td className="text-muted">{dateBR(s.lastSessionOn)}</Td>
+                <Td className="whitespace-nowrap text-muted">{nextLessonLabel(followUp[s.id]?.nextLessonAt ?? null)}</Td>
+                <Td><Pending drafts={s.drafts} reviews={followUp[s.id]?.pendingReviews ?? 0} /></Td>
                 <Td>{s.status === "active" ? <Pill tone="success" icon={CheckCircle2}>{studentStatusLabel.active}</Pill> : <Pill icon={Clock}>{studentStatusLabel[s.status]}</Pill>}</Td>
                 <Td className="text-right">
                   <Btn size="sm" variant="soft" id={`detalhes-${s.id}`} aria-haspopup="dialog" aria-label={`Ver detalhes de ${s.fullName}`}
@@ -75,6 +83,16 @@ export function StudentsAndSales({ students }: { students: StudentSummary[] }) {
         )}
       </Card>
     </>
+  );
+}
+
+function Pending({ drafts, reviews }: { drafts: number; reviews: number }) {
+  if (!drafts && !reviews) return <span className="text-muted">Em dia</span>;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {drafts > 0 && <Pill tone="warning">{drafts} a publicar</Pill>}
+      {reviews > 0 && <Pill tone="orange">{reviews} a corrigir</Pill>}
+    </span>
   );
 }
 

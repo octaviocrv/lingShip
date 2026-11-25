@@ -16,7 +16,8 @@ import { LessonsTab } from '../lessons/teacher-lessons';
 import type { LessonConfig } from '@/server/repositories/lessons';
 import type { StudentFlashcards } from '@/server/repositories/flashcards';
 import { FlashcardsTab } from '../flashcards/teacher-flashcards';
-import { pedagogyFields, pedagogyLabel, type PedagogyData, type PedagogyKind, type PedagogyRow } from './pedagogy-model';
+import { pedagogyFields, pedagogyLabel, type PedagogyData, type PedagogyKind, type PedagogyRow, type StudentProfile } from './pedagogy-model';
+import { StudentProfileForm } from './student-profile-form';
 import { deletePedagogy, prepareStudentPhoto, publishPedagogy, registerStudentPhoto, saveLearningProfile, savePedagogy } from './pedagogy-actions';
 import { ProductionCard } from '../student/journey/production-card';
 import { Comparison } from '../student/journey/comparison';
@@ -29,7 +30,7 @@ function production(row: PedagogyRow) {
 }
 const tabs = [['visao','Visão geral'],['aulas','Aulas'],['encontros','Encontros'],['materiais','Materiais e atividades'],['revisao','Revisão'],['evolucao','Evolução']] as const;
 
-export function PedagogyPanel({studentId,data,contents,lessons,flashcards,tab='visao'}: {studentId:string;data:PedagogyData & {goal:string;focus:string};contents:ContentItem[];lessons:LessonConfig;flashcards:StudentFlashcards;tab?:string}) {
+export function PedagogyPanel({studentId,data,contents,lessons,flashcards,tab='visao'}: {studentId:string;data:PedagogyData & {goal:string;focus:string;profile:StudentProfile|null};contents:ContentItem[];lessons:LessonConfig;flashcards:StudentFlashcards;tab?:string}) {
   const [active, setActive] = useState(tabs.find(([key]) => key === tab)?.[0] ?? 'visao');
   const {run,pending,result,setResult} = useAction();
   const [goal,setGoal] = useState(data.goal);
@@ -47,6 +48,7 @@ export function PedagogyPanel({studentId,data,contents,lessons,flashcards,tab='v
     </nav>
     {active==='visao' && <>
       <Card><CardHeader title="Objetivo e foco atual" /><form className="space-y-4" onSubmit={e=>{e.preventDefault();run(()=>saveLearningProfile(studentId,{goal,currentFocus:focus}));}}><label className="block text-sm">Objetivo combinado<textarea className={textareaClass} rows={3} value={goal} maxLength={4000} onChange={e=>setGoal(e.target.value)} /></label><label className="block text-sm">Foco atual<textarea className={textareaClass} rows={3} value={focus} maxLength={4000} onChange={e=>setFocus(e.target.value)} /></label><Btn type="submit" loading={pending}>Salvar objetivo e foco</Btn></form></Card>
+      {data.profile && <StudentProfileForm studentId={studentId} profile={data.profile} />}
       <Card><CardHeader title="Observações privadas" description="Somente a professora pode consultar. Estas observações nunca são publicadas." /><NewRecord kind="note" studentId={studentId} data={data} />{records('note')}</Card>
     </>}
     {active==='aulas' && <LessonsTab studentId={studentId} config={lessons} />}

@@ -12,3 +12,17 @@ export const pedagogyFields: Record<PedagogyKind, PedagogyField[]> = {
 export type PedagogyRow = { id: string; [key: string]: string | number | string[] | null };
 export type PedagogyData = Record<PedagogyKind, PedagogyRow[]> & { history: PedagogyRow[] };
 export const pedagogyLabel: Record<PedagogyKind, string> = {session:'Encontro',production:'Produção',note:'Observação privada',reference:'Referência',milestone:'Marco de evolução',photo:'Foto'};
+
+/** Cadastro do aluno, editável pela professora na ficha. */
+export type StudentProfile = {
+  fullName: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  isMinor: boolean;
+  status: 'active' | 'paused' | 'ended';
+  startedOn: string | null;
+  occupation: string | null;
+  /** já criou a conta (o e-mail de acesso não muda por aqui) */
+  hasAccount: boolean;
+};

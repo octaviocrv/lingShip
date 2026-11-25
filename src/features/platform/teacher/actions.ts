@@ -111,3 +111,42 @@ export async function setProductionStatusAction(
   revalidatePath(routes.platform.teacher.student(studentId));
   return { ok: true, message: "Atualizado." };
 }
+
+const updateStudentSchema = z.object({
+  fullName: z.string().trim().min(2, "Informe o nome do aluno.").max(120, "Use até 120 caracteres."),
+  displayName: z.string().trim().min(1, "Informe como o aluno é chamado.").max(60, "Use até 60 caracteres."),
+  email: createStudentSchema.shape.email,
+  phone: optionalText(40),
+  occupation: optionalText(200),
+  startedOn: z.union([z.iso.date(), z.literal("")]).transform((v) => v || null),
+  status: z.enum(["active", "paused", "ended"]),
+  isMinor: z.boolean(),
+});
+export type UpdateStudentInput = z.input<typeof updateStudentSchema>;
+
+/**
+ * Edita o cadastro do aluno (ficha). Não mexe na conta de acesso: se o aluno já criou a conta,
+ * o e-mail de login continua o mesmo (o vínculo é pelo profile_id).
+ */
+export async function updateStudentAction(studentId: string, input: UpdateStudentInput): Promise<NonNullable<ActionState>> {
+  const session = await requireRole("teacher");
+  if (session.demo) return { ok: false, message: "Modo demonstração: nada é salvo." };
+  if (!z.uuid().safeParse(studentId).success) return { ok: false, message: "Aluno inválido." };
+  const parsed = updateStudentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? messages.error.checkFields };
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("students")
+    .update({ full_name: v.fullName, display_name: v.displayName, email: v.email, phone: v.phone, occupation: v.occupation, started_on: v.startedOn, status: v.status, is_minor: v.isMinor })
+    .eq("id", studentId)
+    .select("id")
+    .single();
+  if (error?.code === "23505") return { ok: false, message: "Já existe outro aluno com esse e-mail." };
+  if (error || !data) return { ok: false, message: messages.error.saveFailed };
+
+  revalidatePath(routes.platform.teacher.students, "layout");
+  revalidatePath(routes.platform.teacher.home);
+  return { ok: true, message: "Cadastro atualizado." };
+}

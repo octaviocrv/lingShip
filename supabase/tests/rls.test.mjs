@@ -497,5 +497,44 @@ await test("aula cobrada (aviso com menos de 24h) só pode ser do tipo cancelada
   await fails(() => as(teacher.id, () => q(`insert into public.lesson_changes (student_id, kind, starts_at, charged) values ($1,'extra',now() + interval '2 days', true)`, [slot.student_id])), "extra cobrada");
   await as(teacher.id, () => q(`insert into public.lesson_changes (student_id, kind, slot_id, original_date, charged) values ($1,'cancelled',$2,'2030-01-07',true)`, [slot.student_id, slot.id]));
 });
+await test("revisão espaçada: aluno lê só os próprios cartões ativos e não escreve neles", async () => {
+  await as(teacher.id, () => q(`insert into public.flashcards (student_id, front, back, category) values
+    ($1,'to look forward to','esperar ansiosamente','expression'),
+    ($1,'cartão pausado','verso','vocabulary'),
+    ($2,'cartão do Beto','verso','vocabulary')`, [ana.id, beto.id]));
+  await as(teacher.id, () => q(`update public.flashcards set status = 'paused' where front = 'cartão pausado'`));
+  const rows = await as(anaUser.id, () => q(`select front from public.flashcards order by front`));
+  assert.deepEqual(rows.map((r) => r.front), ["to look forward to"]);
+  const changed = await as(anaUser.id, () => q(`update public.flashcards set step = 5 returning id`));
+  assert.equal(changed.length, 0, "aluno não altera o cartão direto");
+  await fails(() => as(anaUser.id, () => q(`insert into public.flashcards (student_id, front, back) values ($1,'x','y')`, [ana.id])), "aluno criando cartão");
+  await fails(() => as(anaUser.id, () => q(`insert into public.review_attempts (flashcard_id, student_id, result, step_before, step_after) select id, student_id, 'good', 0, 1 from public.flashcards limit 1`)), "aluno gravando tentativa");
+  assert.equal((await as(adminUser.id, () => q(`select * from public.flashcards`))).length, 0, "admin não lê cartões");
+  await fails(() => as(null, () => q(`select * from public.flashcards`)), "anônimo");
+});
+
+await test("revisão espaçada: a resposta do aluno muda a próxima data e registra a tentativa", async () => {
+  const [card] = await as(anaUser.id, () => q(`select id from public.flashcards where front = 'to look forward to'`));
+  const [good] = await as(anaUser.id, () => q(`select * from public.review_flashcard($1, 'good')`, [card.id]));
+  assert.equal(good.new_step, 1);
+  const [{ diff }] = await q(`select (due_on - (now() at time zone 'America/Sao_Paulo')::date) as diff from public.flashcards where id = $1`, [card.id]);
+  assert.equal(diff, 1);
+  const [again] = await as(anaUser.id, () => q(`select * from public.review_flashcard($1, 'again')`, [card.id]));
+  assert.equal(again.new_step, 0);
+  const attempts = await as(anaUser.id, () => q(`select result from public.review_attempts order by id`));
+  assert.deepEqual(attempts.map((a) => a.result), ["good", "again"]);
+  assert.equal((await as(betoUser.id, () => q(`select * from public.review_attempts`))).length, 0, "Beto não vê tentativas da Ana");
+  assert.equal((await as(teacher.id, () => q(`select * from public.review_attempts`))).length, 2, "professora vê o histórico");
+});
+
+await test("revisão espaçada: ninguém revisa cartão alheio ou pausado", async () => {
+  const [beto1] = await q(`select id from public.flashcards where front = 'cartão do Beto'`);
+  const [paused] = await q(`select id from public.flashcards where front = 'cartão pausado'`);
+  await fails(() => as(anaUser.id, () => q(`select * from public.review_flashcard($1, 'good')`, [beto1.id])), "cartão de outro aluno");
+  await fails(() => as(anaUser.id, () => q(`select * from public.review_flashcard($1, 'good')`, [paused.id])), "cartão pausado");
+  await fails(() => as(teacher.id, () => q(`select * from public.review_flashcard($1, 'good')`, [beto1.id])), "professora não responde pelo aluno");
+  const [session] = await q(`select id from public.sessions where student_id = $1 limit 1`, [beto.id]);
+  await fails(() => as(teacher.id, () => q(`insert into public.flashcards (student_id, session_id, front, back) values ($1,$2,'x','y')`, [ana.id, session.id])), "encontro de outro aluno");
+});
 console.log(`\n${passed} testes passaram.`);
 await db.close();

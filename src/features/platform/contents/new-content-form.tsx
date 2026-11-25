@@ -12,7 +12,7 @@ import { createContentAction } from "./actions";
 
 const types = [
   { id: "material", label: "Material", hint: "Arquivo ou link para consulta (PDF, áudio, leitura)", icon: FolderOpen },
-  { id: "activity", label: "Atividade", hint: "Tarefa para o aluno fazer e entregar", icon: ClipboardList },
+  { id: "activity", label: "Tarefa", hint: "Para o aluno fazer e entregar", icon: ClipboardList },
 ] as const;
 
 /** "Novo conteúdo": escolhe o tipo, dá o título e abre a tela de edição (nasce como rascunho). */

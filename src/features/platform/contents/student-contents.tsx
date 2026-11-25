@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, CheckCircle2, ClipboardList, Download, ExternalLink, FileText, FolderOpen } from "lucide-react";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/cn";
+import { localDate } from "@/lib/lessons";
 import { EmptyState } from "@/components/feedback";
 import type { AttachmentFile, ContentItem } from "@/domain/types";
 import { requireRole } from "@/server/auth/session";
@@ -123,33 +125,35 @@ export async function StudentMaterials({ filter = {} }: { filter?: MaterialFilte
 }
 
 /* ----------------------------------------------------------------------------------------- */
-/* Exercícios (atividades)                                                                   */
+/* Minhas tarefas (as atividades que a professora manda para entregar)                       */
 /* ----------------------------------------------------------------------------------------- */
 
-function ActivityStatus({ item }: { item: ContentItem }) {
+function ActivityStatus({ item, late = false }: { item: ContentItem; late?: boolean }) {
   return item.submission ? (
     <Pill tone="success" icon={CheckCircle2}>
       Entregue
     </Pill>
+  ) : late ? (
+    <Pill tone="warning">Atrasada</Pill>
   ) : (
     <Pill tone="orange">A fazer</Pill>
   );
 }
 
-function Section({ title, list }: { title: string; list: ContentItem[] }) {
+function Section({ title, list, today }: { title?: string; list: ContentItem[]; today: string }) {
   if (list.length === 0) return null;
   return (
-      <section className="mb-9" aria-label={title}>
-        <h2 className="mb-4 font-sans text-[1.05rem] font-semibold text-midnight">{title}</h2>
+      <section className="mb-9" aria-label={title ?? "Tarefas"}>
+        {title && <h2 className="mb-4 font-sans text-[1.05rem] font-semibold text-midnight">{title}</h2>}
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {list.map((a) => (
             <Card key={a.id} as="article" className="group relative flex min-h-44 flex-col">
               <div className="flex items-start justify-between gap-3">
                 <IconTile icon={ClipboardList} tone="orange" />
-                <ActivityStatus item={a} />
+                <ActivityStatus item={a} late={isLate(a, today)} />
               </div>
               <h3 className="mt-4 font-serif text-[1.15rem] font-semibold leading-snug text-midnight">
-                <Link href={S.exercise(a.id)} className="outline-none after:absolute after:inset-0 after:rounded-box hover:text-purple focus-visible:after:outline-2 focus-visible:after:outline-purple">
+                <Link href={S.task(a.id)} className="outline-none after:absolute after:inset-0 after:rounded-box hover:text-purple focus-visible:after:outline-2 focus-visible:after:outline-purple">
                   {a.title}
                 </Link>
               </h3>
@@ -160,7 +164,7 @@ function Section({ title, list }: { title: string; list: ContentItem[] }) {
                     Prazo: {day(a.dueOn)}
                   </p>
                 ) : <span />}
-                <OpenCue label="Fazer" />
+                <OpenCue label={a.submission ? "Ver" : "Fazer"} />
               </div>
             </Card>
           ))}
@@ -169,22 +173,56 @@ function Section({ title, list }: { title: string; list: ContentItem[] }) {
     );
 }
 
-export async function StudentActivities() {
+type TaskFilter = "todas" | "pendentes" | "concluidas" | "atrasadas";
+const taskTabs: { id: TaskFilter; label: string }[] = [
+  { id: "todas", label: "Todas" },
+  { id: "pendentes", label: "Pendentes" },
+  { id: "concluidas", label: "Concluídas" },
+  { id: "atrasadas", label: "Atrasadas" },
+];
+const isLate = (a: ContentItem, today: string) => !a.submission && a.dueOn !== null && a.dueOn < today;
+
+export async function StudentActivities({ filter }: { filter?: string }) {
   const session = await requireRole("student");
   const items = await listMyActivities(session.studentId);
-  const todo = items.filter((i) => !i.submission);
-  const done = items.filter((i) => i.submission);
+  const today = localDate(Date.now());
+  const active = taskTabs.find((t) => t.id === filter)?.id ?? "todas";
+  const pick = (f: TaskFilter) =>
+    items.filter((i) => (f === "todas" ? true : f === "pendentes" ? !i.submission : f === "concluidas" ? Boolean(i.submission) : isLate(i, today)));
+  const list = pick(active);
 
   return (
     <>
-      <PageHeader title="Exercícios" description="Atividades da Vanessa para entregar no seu tempo." />
-      {items.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="Nenhuma atividade por aqui ainda" description="Quando a Vanessa publicar uma atividade, ela aparece aqui." />
-      ) : (
+      <PageHeader title="Minhas tarefas" description="Veja e conclua suas tarefas." />
+      <nav aria-label="Filtrar tarefas" className="no-scrollbar mb-7 flex gap-1.5 overflow-x-auto pb-1">
+        {taskTabs.map((t) => (
+          <Link
+            key={t.id}
+            href={t.id === "todas" ? S.tasks : `${S.tasks}?filtro=${t.id}`}
+            aria-current={active === t.id ? "page" : undefined}
+            className={cn(
+              "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-5 text-[0.84rem] font-semibold shadow-card transition-colors",
+              active === t.id ? "bg-midnight text-snow" : "bg-card text-midnight hover:bg-surface",
+            )}
+          >
+            {t.label}
+            <span className={cn("text-[0.72rem]", active === t.id ? "text-snow/70" : "text-muted")}>{pick(t.id).length}</span>
+          </Link>
+        ))}
+      </nav>
+      {list.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title="Nenhuma tarefa encontrada"
+          description={items.length === 0 ? "Quando a Vanessa mandar uma tarefa, ela aparece aqui." : "Nenhuma tarefa neste filtro."}
+        />
+      ) : active === "todas" ? (
         <>
-          <Section title="A fazer" list={todo} />
-          <Section title="Já entregues" list={done} />
+          <Section title="A fazer" list={list.filter((i) => !i.submission)} today={today} />
+          <Section title="Já entregues" list={list.filter((i) => i.submission)} today={today} />
         </>
+      ) : (
+        <Section list={list} today={today} />
       )}
     </>
   );
@@ -197,14 +235,14 @@ export async function ActivityDetail({ activityId }: { activityId: string }) {
 
   return (
     <div>
-      <Link href={S.exercises} className="mb-5 inline-flex items-center gap-1.5 text-[0.84rem] font-semibold text-purple hover:text-purple-deep">
+      <Link href={S.tasks} className="mb-5 inline-flex items-center gap-1.5 text-[0.84rem] font-semibold text-purple hover:text-purple-deep">
         <ArrowLeft aria-hidden className="size-4" />
-        Exercícios
+        Tarefas
       </Link>
 
       <div className="mb-7 max-w-3xl">
         <div className="mb-2 flex flex-wrap items-center gap-3">
-          <p className="text-[0.78rem] font-semibold text-purple">Atividade</p>
+          <p className="text-[0.78rem] font-semibold text-purple">Tarefa</p>
           <ActivityStatus item={item} />
           {item.dueOn && (
             <span className="inline-flex items-center gap-1.5 text-[0.78rem] text-muted">

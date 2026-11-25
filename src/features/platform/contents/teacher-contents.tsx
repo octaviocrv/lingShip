@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, ClipboardList, FolderOpen, Library, Paperclip, Pencil, Users } from "lucide-react";
 import { routes } from "@/config/routes";
-import { EmptyState } from "@/components/feedback";
+import { EmptyState, Notice } from "@/components/feedback";
 import { cn } from "@/lib/cn";
 import { contentTypeLabel, type ContentItem } from "@/domain/types";
 import { listContents } from "@/server/repositories/contents";
@@ -13,7 +13,7 @@ type Filter = "todos" | "material" | "atividade";
 const tabs: { id: Filter; label: string }[] = [
   { id: "todos", label: "Todos" },
   { id: "material", label: "Materiais" },
-  { id: "atividade", label: "Atividades" },
+  { id: "atividade", label: "Tarefas" },
 ];
 
 const matches = (item: ContentItem, filter: Filter) =>
@@ -42,9 +42,13 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
     <>
       <PageHeader
         title="Conteúdos"
-        description="Materiais e atividades para todos os alunos. Nascem como rascunho."
+        description="Materiais e tarefas para todos os alunos. Nascem como rascunho."
         actions={<NewContent />}
       />
+
+      <Notice tone="info" className="mb-6" title="Tarefas e Treinamentos agora são separados">
+        O que você cria aqui como tarefa aparece para o aluno em “Minhas tarefas”, para entregar. Os treinamentos de leitura, escuta, escrita, quiz e pronúncia vão aparecer em “Praticar” e ainda estão sendo pensados.
+      </Notice>
 
       <nav aria-label="Filtrar por tipo" className="mb-7 inline-flex rounded-full bg-card p-1 shadow-card">
         {tabs.map((t) => {
@@ -70,7 +74,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
         <EmptyState
           icon={Library}
           title={q ? "Nada encontrado" : "Nenhum conteúdo ainda"}
-          description={q ? "Tente outro termo de busca." : "Use “Novo conteúdo” para criar o primeiro material ou atividade."}
+          description={q ? "Tente outro termo de busca." : "Use “Novo conteúdo” para criar o primeiro material ou tarefa."}
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

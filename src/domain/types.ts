@@ -197,7 +197,7 @@ export type CourseStudent = { id: string; name: string; hasAccess: boolean; done
 
 export type ContentType = "material" | "activity";
 
-export const contentTypeLabel: Record<ContentType, string> = { material: "Material", activity: "Atividade" };
+export const contentTypeLabel: Record<ContentType, string> = { material: "Material", activity: "Tarefa" };
 
 /** Entrega do aluno em uma atividade. `fileUrl` é assinada e temporária. */
 export type Submission = {

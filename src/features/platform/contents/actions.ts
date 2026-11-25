@@ -47,7 +47,7 @@ function refresh(type?: ContentType, contentId?: string) {
   revalidatePath(T.contents);
   if (type && contentId) revalidatePath(editorPath(type, contentId));
   revalidatePath(S.materials);
-  revalidatePath(S.exercises);
+  revalidatePath(S.tasks);
   revalidatePath(S.home);
 }
 
@@ -339,8 +339,8 @@ export async function saveSubmissionAction(
     if (error) return fail(messages.error.saveFailed);
   }
 
-  revalidatePath(S.exercise(assignmentId));
-  revalidatePath(S.exercises);
+  revalidatePath(S.task(assignmentId));
+  revalidatePath(S.tasks);
   revalidatePath(T.content("activity", assignmentId));
   revalidatePath(T.home);
   return ok(current ? "Entrega atualizada." : "Entrega enviada. A Vanessa vai receber.");
@@ -354,6 +354,6 @@ export async function reviewSubmissionAction(submissionId:string,feedback:string
   const {data,error} = await ctx.supabase.from('submissions').update({feedback:feedback || null,status:feedback?'reviewed':'sent',reviewed_at:feedback?new Date().toISOString():null}).eq('id',submissionId).select('assignment_id').single();
   if(error || !data) return fail('Não foi possível salvar a devolutiva.');
   refresh('activity',data.assignment_id);
-  revalidatePath(S.exercise(data.assignment_id));
+  revalidatePath(S.task(data.assignment_id));
   return ok('Devolutiva salva para o aluno.');
 }

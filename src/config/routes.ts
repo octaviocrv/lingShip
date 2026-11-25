@@ -25,8 +25,10 @@ export const routes = {
     student: {
       home: student,
       classes: `${student}/aulas`,
-      exercises: `${student}/exercicios`,
-      exercise: (id: string) => `${student}/exercicios/${id}`,
+      tasks: `${student}/tarefas`,
+      /** treinamentos por habilidade (leitura, escuta, escrita, quiz, pronúncia) */
+      practice: `${student}/praticar`,
+      task: (id: string) => `${student}/tarefas/${id}`,
       materials: `${student}/materiais`,
       // MVP futuro: a página Explorar está preservada, mas fica fora da primeira entrega.
       // explore: `${student}/explorar`,

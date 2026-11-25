@@ -3,6 +3,7 @@ import {
   ClipboardList,
   CircleUserRound,
   ShieldCheck,
+  Dumbbell,
   Globe,
   // GraduationCap, // Reativar junto da Mentoria.
   FolderOpen,
@@ -43,7 +44,8 @@ const ad = routes.platform.admin;
 export const studentNav: NavItem[] = [
   { label: "Início", href: s.home, icon: House, exact: true },
   { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
-  { label: "Exercícios", short: "Exercícios", href: s.exercises, icon: ClipboardList },
+  { label: "Minhas tarefas", short: "Tarefas", href: s.tasks, icon: ClipboardList },
+  { label: "Praticar", short: "Praticar", href: s.practice, icon: Dumbbell },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
   { label: "Revisão", short: "Revisão", href: s.review, icon: Layers },
   // MVP futuro: reativar a aba Explorar junto da curadoria de conteúdos externos.

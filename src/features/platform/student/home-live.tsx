@@ -129,14 +129,14 @@ function HomeNotices({ lessons, activities }: { lessons: StudentLessons; activit
         </ul>
       </Card>
       <Card>
-        <CardHeader title="Homework" icon={NotebookPen} action={homework.length > 0 ? <CardLink href={routes.platform.student.exercises}>Ver todos</CardLink> : undefined} />
+        <CardHeader title="Homework" icon={NotebookPen} action={homework.length > 0 ? <CardLink href={routes.platform.student.tasks}>Ver todos</CardLink> : undefined} />
         {homework.length === 0 ? (
           <p className="text-[0.88rem] leading-relaxed text-muted">Nada pendente. Quando a professora mandar uma folha ou um trecho para ler, ele aparece aqui.</p>
         ) : (
           <ul className="divide-y divide-hairline">
             {homework.slice(0, 3).map((a) => (
               <li key={a.id} className="py-2.5 first:pt-0 last:pb-0">
-                <Link href={routes.platform.student.exercise(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
+                <Link href={routes.platform.student.task(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
                   {a.title}
                 </Link>
                 <p className="text-[0.76rem] text-muted">{a.dueOn ? `Até ${dateBR(a.dueOn)}` : "Sem prazo"}</p>
@@ -176,14 +176,14 @@ function HomeSummary({ lessons, activities }: { lessons: StudentLessons; activit
         </Card>
 
         <Card>
-          <CardHeader title="Tarefas pendentes" icon={ClipboardList} action={<CardLink href={routes.platform.student.exercises}>Ver todas</CardLink>} />
+          <CardHeader title="Tarefas pendentes" icon={ClipboardList} action={<CardLink href={routes.platform.student.tasks}>Ver todas</CardLink>} />
           {pending.length === 0 ? (
             <p className="text-[0.88rem] text-muted">Nenhuma tarefa pendente</p>
           ) : (
             <ul className="divide-y divide-hairline">
               {pending.slice(0, 3).map((a) => (
                 <li key={a.id} className="py-2.5 first:pt-0 last:pb-0">
-                  <Link href={routes.platform.student.exercise(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
+                  <Link href={routes.platform.student.task(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
                     {a.title}
                   </Link>
                   <p className="text-[0.76rem] text-muted">{a.dueOn ? `Até ${dateBR(a.dueOn)}` : "Sem prazo"}</p>

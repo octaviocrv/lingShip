@@ -29,7 +29,7 @@ export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activi
     <section className="mb-6 grid gap-6 lg:grid-cols-2">
       {(todo.length > 0 || feedback.length > 0) && (
         <Card>
-          <CardHeader title="Para fazer" icon={ClipboardList} action={<CardLink href={routes.platform.student.exercises}>Todas</CardLink>} />
+          <CardHeader title="Para fazer" icon={ClipboardList} action={<CardLink href={routes.platform.student.tasks}>Todas</CardLink>} />
           {todo.length === 0 ? (
             <p className="text-[0.86rem] text-muted">Tudo entregue por aqui.</p>
           ) : (
@@ -38,7 +38,7 @@ export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activi
                 const late = a.dueOn !== null && a.dueOn < today;
                 return (
                   <li key={a.id}>
-                    <Link href={routes.platform.student.exercise(a.id)} className="group flex flex-wrap items-center justify-between gap-2 rounded-md py-3 transition-colors hover:bg-surface/60">
+                    <Link href={routes.platform.student.task(a.id)} className="group flex flex-wrap items-center justify-between gap-2 rounded-md py-3 transition-colors hover:bg-surface/60">
                       <span className="text-[0.92rem] font-semibold text-midnight">{a.title}</span>
                       <span className="flex items-center gap-3">
                         {a.dueOn ? <Pill tone={late ? "warning" : "neutral"}>{late ? `Venceu em ${dateBR(a.dueOn)}` : `Até ${dateBR(a.dueOn)}`}</Pill> : <Pill tone="neutral">Sem prazo</Pill>}
@@ -59,7 +59,7 @@ export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activi
               <ul className="mt-2 space-y-3">
                 {feedback.map((a) => (
                   <li key={a.id}>
-                    <Link href={routes.platform.student.exercise(a.id)} className="group block rounded-tile bg-surface p-4 transition-colors hover:bg-surface/70">
+                    <Link href={routes.platform.student.task(a.id)} className="group block rounded-tile bg-surface p-4 transition-colors hover:bg-surface/70">
                       <p className="text-[0.84rem] font-semibold text-midnight">{a.title}</p>
                       <p className="mt-1 line-clamp-3 text-[0.84rem] leading-relaxed text-ink">{a.submission?.feedback}</p>
                       <p className="mt-2"><OpenCue label="Ler tudo" /></p>

@@ -428,7 +428,7 @@ function Tasks({ data, period }: { data: PathData; period: Period }) {
         title="Atividades"
         sub={`${act.waiting.length} para fazer · ${act.delivered} entregues neste período`}
         action={
-          <Link href={routes.platform.student.exercises} className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-purple hover:text-purple-deep">
+          <Link href={routes.platform.student.tasks} className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-purple hover:text-purple-deep">
             Abrir <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         }
@@ -445,7 +445,7 @@ function Tasks({ data, period }: { data: PathData; period: Period }) {
         <ul className="divide-y divide-hairline">
           {items.slice(0, 7).map((a) => (
             <li key={a.id}>
-              <Link href={routes.platform.student.exercise(a.id)} className="group flex items-center gap-3 py-2.5 text-[0.82rem] hover:text-purple">
+              <Link href={routes.platform.student.task(a.id)} className="group flex items-center gap-3 py-2.5 text-[0.82rem] hover:text-purple">
                 {a.done ? <CheckCircle2 aria-label="Entregue" className="size-[18px] shrink-0 text-success" /> : <Circle aria-label="Para fazer"className="size-[18px] shrink-0 text-muted" />}
                 <span className={cn("min-w-0 flex-1 truncate", a.done ? "text-muted" : "font-semibold text-midnight")}>{a.title}</span>
                 <span className={cn("inline-flex shrink-0 items-center gap-1 text-[0.7rem]", a.overdue ? "text-warning" : "text-muted")}>
@@ -541,7 +541,7 @@ function Frequency({ data, period }: { data: PathData; period: Period }) {
                     {sel.map((e, i) => (
                       <li key={i}>
                         <Link
-                          href={e.kind === "encontro" ? journeyHref("encontros", {}, `encontro-${e.ref}`) : e.kind === "producao" ? journeyHref("producoes") : e.kind === "entrega" ? routes.platform.student.exercise(e.ref) : routes.platform.student.courses}
+                          href={e.kind === "encontro" ? journeyHref("encontros", {}, `encontro-${e.ref}`) : e.kind === "producao" ? journeyHref("producoes") : e.kind === "entrega" ? routes.platform.student.task(e.ref) : routes.platform.student.courses}
                           className="flex items-center gap-2.5 rounded-md py-1 text-[0.82rem] text-ink hover:text-purple"
                         >
                           <span aria-hidden className={cn("size-2 shrink-0 rounded-full", eventDot[e.kind])} />

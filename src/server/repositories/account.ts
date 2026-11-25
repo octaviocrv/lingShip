@@ -9,6 +9,7 @@ export type MyConsent = { id: string; purpose: string; grantedBy: string; grante
 export type MyAccount = {
   fullName: string;
   email: string;
+  avatarUrl: string | null;
   /** dados do cadastro feito pela professora (só leitura para o aluno) */
   enrollment: { displayName: string; phone: string | null; goal: string | null; startedOn: string | null; isMinor: boolean } | null;
   consents: MyConsent[];
@@ -31,6 +32,7 @@ export async function getMyAccount(session: Session): Promise<MyAccount> {
   return {
     fullName: session.fullName,
     email: session.email,
+    avatarUrl: session.avatarUrl ?? null,
     enrollment: s ? { displayName: s.display_name, phone: s.phone, goal: s.goal, startedOn: s.started_on, isMinor: s.is_minor } : null,
     consents: (consents.data ?? []).map((c) => ({ id: c.id, purpose: c.purpose, grantedBy: c.granted_by, grantedAt: c.granted_at, revokedAt: c.revoked_at })),
   };

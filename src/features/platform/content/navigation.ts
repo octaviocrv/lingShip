@@ -74,6 +74,7 @@ export const teacherNav: NavItem[] = [
 export const teacherNavSecondary: NavItem[] = [
   { label: "Ver o site", href: routes.home, icon: Globe },
   { label: "Ver como aluno", href: s.home, icon: CircleUserRound },
+  { label: "Configurações", href: t.settings, icon: Settings },
 ];
 
 /** Administração técnica e métricas (papel admin). */

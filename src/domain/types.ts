@@ -30,6 +30,8 @@ export type Session = {
   email: string;
   /** id do cadastro em `students` (só para aluno) */
   studentId: string | null;
+  /** URL assinada da foto de perfil (3 h), se houver */
+  avatarUrl?: string | null;
   /** true somente no modo demonstração (nenhum dado é real) */
   demo: boolean;
 };

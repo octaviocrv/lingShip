@@ -15,7 +15,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
       searchAction={routes.platform.student.conversations}
       searchPlaceholder="Busque com suas palavras: “como sair do good”"
       showSearch={false}
-      user={{ name: session.fullName, role: "Aluno · Student", initials: initialsOf(session.fullName) }}
+      user={{ name: session.fullName, role: "Aluno · Student", photo: session.avatarUrl ?? undefined, initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>

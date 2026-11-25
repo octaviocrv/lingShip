@@ -83,11 +83,14 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
+  below,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   eyebrow?: ReactNode;
+  /** logo abaixo da descrição, na mesma coluna (ex.: a categoria do aluno) */
+  below?: ReactNode;
 }) {
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
@@ -97,6 +100,7 @@ export function PageHeader({
           {title}
         </h1>
         {description && <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{description}</p>}
+        {below}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
@@ -277,6 +281,7 @@ export function Avatar({
         alt={alt}
         width={px}
         height={px}
+        unoptimized={src.startsWith("http")}
         className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", dim, className)}
       />
     );

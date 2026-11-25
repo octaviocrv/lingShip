@@ -206,7 +206,8 @@ await test("admin: só o papel admin chama as funções (aluno e professora são
 });
 
 await test("admin não é aluno nem lê tabelas de alunos; funções não vazam conteúdo", async () => {
-  for (const table of ["students", "sessions", "productions", "teacher_notes", "assignments", "consents"]) {
+  // `students` virou leitura do admin na migração de mensalidades (nome/status para a tabela de pagamentos)
+  for (const table of ["sessions", "productions", "teacher_notes", "assignments", "consents"]) {
     assert.equal((await as(adminUser.id, () => q(`select * from public.${table}`))).length, 0, `admin lendo ${table}`);
   }
   // a biblioteca geral (sem aluno, publicada) é de todos os logados; material PESSOAL de aluno nunca
@@ -251,6 +252,142 @@ await test("percurso: referências, fotos e momentos só do próprio aluno e pub
   await fails(() => q(`insert into public.student_media (student_id, storage_path) values ($1,$2)`, [ana.id, `${beto.id}/c.jpg`]), "foto da Ana na pasta do Beto");
 });
 
+await test("cursos: aluno só vê curso PUBLICADO e LIBERADO para ele (aulas, anexos e progresso incluídos)", async () => {
+  const [pub] = await q(`insert into public.courses (title, status) values ('Curso publicado','published') returning id`);
+  const [draft] = await q(`insert into public.courses (title, status) values ('Curso rascunho','draft') returning id`);
+  const [other] = await q(`insert into public.courses (title, status) values ('Curso de outro','published') returning id`);
+  const mk = async (course) => {
+    const [m] = await q(`insert into public.course_modules (course_id, title) values ($1,'Módulo') returning id`, [course]);
+    const [l] = await q(`insert into public.lessons (course_id, module_id, title) values ($1,$2,'Aula') returning id`, [course, m.id]);
+    await q(`insert into public.attachments (course_id, lesson_id, name, storage_path) values ($1,$2,'a.pdf',$3)`, [course, l.id, `${course}/${l.id}/a.pdf`]);
+    return l.id;
+  };
+  const lessonPub = await mk(pub.id);
+  const lessonDraft = await mk(draft.id);
+  const lessonOther = await mk(other.id);
+  await q(`insert into public.course_access (course_id, student_id) values ($1,$3), ($2,$3), ($4,$5)`, [pub.id, draft.id, ana.id, other.id, beto.id]);
+
+  // Ana: só o publicado que foi liberado para ela
+  assert.deepEqual((await as(anaUser.id, () => q(`select title from public.courses`))).map((r) => r.title), ["Curso publicado"]);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.lessons`))).length, 1);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.course_modules`))).length, 1);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.attachments`))).length, 1);
+  assert.deepEqual((await as(anaUser.id, () => q(`select course_id from public.course_access`))).map((r) => r.course_id).sort(), [pub.id, draft.id].sort());
+  // Beto não vê o curso da Ana; a professora vê tudo
+  assert.deepEqual((await as(betoUser.id, () => q(`select title from public.courses`))).map((r) => r.title), ["Curso de outro"]);
+  assert.equal((await as(teacher.id, () => q(`select * from public.courses`))).length, 3);
+  // aluno não cria, edita nem se libera sozinho
+  await fails(() => as(anaUser.id, () => q(`insert into public.courses (title) values ('Meu curso')`)), "aluno criando curso");
+  await fails(() => as(anaUser.id, () => q(`insert into public.course_access (course_id, student_id) values ($1,$2)`, [other.id, ana.id])), "aluno se liberando");
+  assert.equal((await as(anaUser.id, () => q(`update public.courses set title = 'x' where id = $1 returning id`, [pub.id]))).length, 0);
+  // progresso: marca o próprio, só em curso liberado e publicado
+  await as(anaUser.id, () => q(`insert into public.lesson_progress (student_id, lesson_id, course_id) values ($1,$2,$3)`, [ana.id, lessonPub, pub.id]));
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_progress (student_id, lesson_id, course_id) values ($1,$2,$3)`, [ana.id, lessonOther, other.id])), "progresso em curso não liberado");
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_progress (student_id, lesson_id, course_id) values ($1,$2,$3)`, [ana.id, lessonDraft, draft.id])), "progresso em curso rascunho");
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_progress (student_id, lesson_id, course_id) values ($1,$2,$3)`, [beto.id, lessonPub, pub.id])), "progresso no nome de outro aluno");
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_progress (student_id, lesson_id, course_id) values ($1,$2,$3)`, [ana.id, lessonPub, other.id])), "progresso com curso trocado");
+  assert.equal((await as(betoUser.id, () => q(`select * from public.lesson_progress`))).length, 0);
+  assert.equal((await as(teacher.id, () => q(`select * from public.lesson_progress`))).length, 1);
+  assert.equal((await as(anaUser.id, () => q(`delete from public.lesson_progress where lesson_id = $1 returning lesson_id`, [lessonPub]))).length, 1);
+  // despublicar tira o curso do aluno na hora
+  await q(`update public.courses set status = 'draft' where id = $1`, [pub.id]);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.courses`))).length, 0);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.lessons`))).length, 0);
+  // o caminho do Storage só vale para curso liberado
+  await q(`update public.courses set status = 'published' where id = $1`, [pub.id]);
+  assert.equal((await as(anaUser.id, () => q(`select public.has_course_access_path($1) as ok`, [`${pub.id}/x/a.pdf`])))[0].ok, true);
+  assert.equal((await as(anaUser.id, () => q(`select public.has_course_access_path($1) as ok`, [`${other.id}/x/a.pdf`])))[0].ok, false);
+  assert.equal((await as(anaUser.id, () => q(`select public.has_course_access_path($1) as ok`, [`${ana.id}/foto.jpg`])))[0].ok, false);
+  assert.equal((await as(anaUser.id, () => q(`select public.has_course_access_path($1) as ok`, [`curadoria/a.jpg`])))[0].ok, false);
+  // excluir o curso leva módulos, aulas, anexos, liberações e progresso junto
+  await q(`delete from public.courses where id = $1`, [other.id]);
+  assert.equal((await q(`select count(*)::int as n from public.lessons where course_id = $1`, [other.id]))[0].n, 0);
+  assert.equal((await q(`select count(*)::int as n from public.attachments where course_id = $1`, [other.id]))[0].n, 0);
+});
+
+await test("conteúdos: material e atividade para TODOS (publicados), anexos e entrega só do próprio aluno", async () => {
+  const [mat] = await q(`insert into public.materials (student_id, title, kind, url, status, created_by) values (null,'Material para todos','link','https://x.test','published',$1) returning id`, [teacher.id]);
+  const [matDraft] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Material rascunho','link','https://x.test','draft') returning id`);
+  const [act] = await q(`insert into public.assignments (student_id, title, status) values (null,'Atividade para todos','published') returning id`);
+  const [actDraft] = await q(`insert into public.assignments (student_id, title, status) values (null,'Atividade rascunho','draft') returning id`);
+  await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'m.pdf',$2), ($3,'rascunho.pdf',$4)`, [mat.id, `${mat.id}/m.pdf`, matDraft.id, `${matDraft.id}/r.pdf`]);
+  await q(`insert into public.attachments (assignment_id, name, storage_path) values ($1,'a.pdf',$2), ($3,'rascunho.pdf',$4)`, [act.id, `${act.id}/a.pdf`, actDraft.id, `${actDraft.id}/r.pdf`]);
+
+  for (const user of [anaUser.id, betoUser.id]) {
+    const mats = (await as(user, () => q(`select title from public.materials where title like 'Material%' order by title`))).map((r) => r.title);
+    assert.deepEqual(mats, ["Material para todos"]);
+    const acts = (await as(user, () => q(`select title from public.assignments where title like 'Atividade%'`))).map((r) => r.title);
+    assert.deepEqual(acts, ["Atividade para todos"]);
+    assert.deepEqual((await as(user, () => q(`select name from public.attachments where material_id is not null or assignment_id is not null order by name`))).map((r) => r.name), ["a.pdf", "m.pdf"]);
+  }
+  // o caminho no Storage só vale para conteúdo publicado
+  assert.equal((await as(anaUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${mat.id}/m.pdf`])))[0].ok, true);
+  assert.equal((await as(anaUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${matDraft.id}/r.pdf`])))[0].ok, false);
+  assert.equal((await as(anaUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${act.id}/a.pdf`])))[0].ok, true);
+
+  // aluno não cria material nem atividade
+  await fails(() => as(anaUser.id, () => q(`insert into public.assignments (title) values ('x')`)), "aluno criando atividade");
+  await fails(() => as(anaUser.id, () => q(`insert into public.attachments (material_id, name, storage_path) values ($1,'x','x/x')`, [mat.id])), "aluno anexando");
+  // anexo precisa de exatamente um dono
+  await fails(() => q(`insert into public.attachments (material_id, assignment_id, name, storage_path) values ($1,$2,'x','dup/x')`, [mat.id, act.id]), "anexo com dois donos");
+  await fails(() => q(`insert into public.attachments (name, storage_path) values ('x','sem/dono')`), "anexo sem dono");
+
+  // entrega: só na atividade publicada, no próprio nome, uma por aluno, e o arquivo na pasta dele
+  await as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'minha resposta')`, [act.id, ana.id]));
+  await fails(() => as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'de novo')`, [act.id, ana.id])), "segunda entrega");
+  await fails(() => as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'x')`, [actDraft.id, ana.id])), "entrega em rascunho");
+  await fails(() => as(betoUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'x')`, [act.id, ana.id])), "entrega no nome de outro");
+  await fails(() => q(`insert into public.submissions (assignment_id, student_id, storage_path) values ($1,$2,$3)`, [act.id, beto.id, `${ana.id}/${act.id}/a.mp3`]), "arquivo na pasta de outro aluno");
+  await as(anaUser.id, () => q(`update public.submissions set body = 'resposta editada' where assignment_id = $1`, [act.id]));
+  assert.equal((await as(betoUser.id, () => q(`select * from public.submissions where assignment_id = $1`, [act.id]))).length, 0);
+  assert.equal((await as(teacher.id, () => q(`select body from public.submissions where assignment_id = $1`, [act.id])))[0].body, "resposta editada");
+  // excluir o material leva os anexos junto
+  await q(`delete from public.materials where id = $1`, [mat.id]);
+  assert.equal((await q(`select count(*)::int n from public.attachments where material_id = $1`, [mat.id]))[0].n, 0);
+});
+
+await test("aulas particulares: aluno só lê as próprias; regras do link, horários e mudanças", async () => {
+  await q(`insert into public.lesson_links (student_id, slug, meet_url) values ($1,'ana','https://meet.google.com/abc-defg-hij'), ($2,'beto',null)`, [ana.id, beto.id]);
+  const [slotA] = await q(`insert into public.lesson_slots (student_id, weekday, start_time, duration_min) values ($1,3,'18:00',60) returning id`, [ana.id]);
+  const [slotB] = await q(`insert into public.lesson_slots (student_id, weekday, start_time, every_weeks) values ($1,2,'09:30',2) returning id`, [beto.id]);
+  await q(`insert into public.lesson_slots (student_id, weekday, start_time) values ($1,5,'18:00')`, [ana.id]); // mais de um por semana
+  await q(`insert into public.lesson_changes (student_id, kind, slot_id, original_date) values ($1,'cancelled',$2,'2030-01-02')`, [ana.id, slotA.id]);
+  await q(`insert into public.lesson_changes (student_id, kind, starts_at, duration_min) values ($1,'extra','2030-01-05T20:00:00Z',45)`, [beto.id]);
+
+  // isolamento entre alunos
+  assert.deepEqual((await as(anaUser.id, () => q(`select slug from public.lesson_links`))).map((r) => r.slug), ["ana"]);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.lesson_slots`))).length, 2);
+  assert.equal((await as(anaUser.id, () => q(`select * from public.lesson_changes`))).length, 1);
+  assert.deepEqual((await as(betoUser.id, () => q(`select slug from public.lesson_links`))).map((r) => r.slug), ["beto"]);
+  assert.equal((await as(betoUser.id, () => q(`select * from public.lesson_slots`))).length, 1);
+  assert.equal((await as(teacher.id, () => q(`select * from public.lesson_links`))).length, 2);
+  assert.equal((await as(teacher.id, () => q(`select * from public.lesson_slots`))).length, 3);
+  await fails(() => as(null, () => q(`select * from public.lesson_links`)), "anônimo lendo links");
+  assert.equal((await as(adminUser.id, () => q(`select * from public.lesson_links`))).length, 0, "admin não lê aulas");
+
+  // aluno nunca grava
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_slots (student_id, weekday, start_time) values ($1,1,'10:00')`, [ana.id])), "aluno criando horário");
+  await fails(() => as(anaUser.id, () => q(`insert into public.lesson_links (student_id, slug) values ($1,'outro')`, [ana.id])), "aluno criando link");
+  assert.equal((await as(anaUser.id, () => q(`update public.lesson_links set meet_url = 'https://meet.google.com/x-y-z' where student_id = $1 returning 1`, [ana.id]))).length, 0, "aluno trocando o link");
+  assert.equal((await as(anaUser.id, () => q(`delete from public.lesson_slots returning 1`))).length, 0, "aluno apagando horário");
+
+  // validações do banco
+  const [semConta] = await q(`select id from public.students where email is null limit 1`);
+  await fails(() => q(`insert into public.lesson_links (student_id, slug) values ($1,'Ana Maiúscula')`, [semConta.id]), "slug inválido");
+  await fails(() => q(`update public.lesson_links set meet_url = 'https://evil.example/abc' where student_id = $1`, [ana.id]), "link que não é do Meet");
+  await fails(() => q(`update public.lesson_links set slug = 'beto' where student_id = $1`, [ana.id]), "endereço repetido");
+  await fails(() => q(`insert into public.lesson_slots (student_id, weekday, start_time) values ($1,7,'10:00')`, [ana.id]), "dia da semana inválido");
+  await fails(() => q(`insert into public.lesson_slots (student_id, weekday, start_time, duration_min) values ($1,1,'10:00',5)`, [ana.id]), "duração curta demais");
+  await fails(() => q(`insert into public.lesson_changes (student_id, kind, slot_id, original_date) values ($1,'cancelled',$2,'2030-01-02')`, [ana.id, slotA.id]), "duas mudanças na mesma aula");
+  await fails(() => q(`insert into public.lesson_changes (student_id, kind, slot_id, original_date) values ($1,'cancelled',$2,'2030-01-09')`, [ana.id, slotB.id]), "horário de outro aluno");
+  await fails(() => q(`insert into public.lesson_changes (student_id, kind, starts_at) values ($1,'moved','2030-01-05T20:00:00Z')`, [ana.id]), "remarcar sem informar a aula");
+  await fails(() => q(`insert into public.lesson_changes (student_id, kind) values ($1,'extra')`, [ana.id]), "extra sem data");
+
+  // excluir o horário leva as mudanças dele; excluir o aluno leva tudo
+  await q(`delete from public.lesson_slots where id = $1`, [slotA.id]);
+  assert.equal((await q(`select count(*)::int n from public.lesson_changes where slot_id = $1`, [slotA.id]))[0].n, 0);
+});
+
 await test("auditoria: professora lê, aluno não", async () => {
   assert.ok((await as(teacher.id, () => q(`select * from public.audit_events`))).length > 0);
   assert.equal((await as(anaUser.id, () => q(`select * from public.audit_events`))).length, 0);
@@ -278,5 +415,87 @@ if (existsSync(realSeed)) {
   });
 }
 
+await test('gestão pedagógica: excluir encontro preserva e desvincula todos os registros', async () => {
+  const [meeting] = await as(teacher.id,()=>q(`insert into public.sessions(student_id,held_on,summary) values ($1,'2026-11-24','Só texto') returning id`,[ana.id]));
+  const [p] = await as(teacher.id,()=>q(`insert into public.productions(student_id,session_id,content,source) values ($1,$2,'Original','teacher') returning id`,[ana.id,meeting.id]));
+  const [m] = await as(teacher.id,()=>q(`insert into public.student_media(student_id,session_id,storage_path) values ($1,$2,$3) returning id`,[ana.id,meeting.id,`${ana.id}/preservar.jpg`]));
+  const [material] = await as(teacher.id,()=>q(`insert into public.materials(student_id,session_id,title,kind) values ($1,$2,'Material privado','file') returning id`,[ana.id,meeting.id]));
+  const [activity] = await as(teacher.id,()=>q(`insert into public.assignments(student_id,session_id,title) values ($1,$2,'Atividade privada') returning id`,[ana.id,meeting.id]));
+  await fails(()=>as(anaUser.id,()=>q(`select public.delete_student_session($1,$2)`,[ana.id,meeting.id])),'aluno excluindo encontro');
+  await as(teacher.id,()=>q(`select public.delete_student_session($1,$2)`,[ana.id,meeting.id]));
+  for(const [table,record] of [['productions',p],['student_media',m],['materials',material],['assignments',activity]]) {
+    const [saved] = await q(`select session_id,status from public.${table} where id=$1`,[record.id]);
+    assert.equal(saved.session_id,null); assert.equal(saved.status,'draft');
+  }
+});
+await test('gestão pedagógica: histórico automático, privado e correções independentes',async()=>{
+  const [p] = await as(teacher.id,()=>q(`insert into public.productions(student_id,content,source) values ($1,'Texto original','teacher') returning id`,[ana.id]));
+  await as(teacher.id,()=>q(`update public.productions set content='Transcrição ajustada' where id=$1`,[p.id]));
+  const history = await as(teacher.id,()=>q(`select content,changed_by from public.production_history where production_id=$1`,[p.id]));
+  assert.equal(history[0].content,'Texto original'); assert.equal(history[0].changed_by,teacher.id);
+  assert.equal((await as(anaUser.id,()=>q(`select * from public.production_history`))).length,0);
+  const [revision] = await as(teacher.id,()=>q(`insert into public.productions(student_id,content,revision_of,source) values ($1,'Correção pedagógica',$2,'teacher') returning id`,[ana.id,p.id]));
+  await fails(()=>as(teacher.id,()=>q(`select public.delete_student_production($1,$2)`,[ana.id,p.id])),'original com correção');
+  await as(teacher.id,()=>q(`select public.delete_student_production($1,$2)`,[ana.id,revision.id]));
+  assert.equal((await q(`select content from public.productions where id=$1`,[p.id]))[0].content,'Transcrição ajustada');
+  await as(teacher.id,()=>q(`select public.delete_student_production($1,$2)`,[ana.id,p.id]));
+  assert.equal((await q(`select * from public.production_history where production_id=$1`,[p.id])).length,0);
+});
+await test('gestão pedagógica: vínculos entre alunos são recusados e rascunhos permanecem privados',async()=>{
+  const [meeting] = await as(teacher.id,()=>q(`insert into public.sessions(student_id,held_on) values ($1,'2026-11-24') returning id`,[beto.id]));
+  await fails(()=>as(teacher.id,()=>q(`insert into public.productions(student_id,session_id,content) values ($1,$2,'Inválido')`,[ana.id,meeting.id])),'vínculo cruzado');
+  const [p] = await as(teacher.id,()=>q(`insert into public.productions(student_id,content,source) values ($1,'Texto privado','teacher') returning id`,[ana.id]));
+  assert.equal((await as(anaUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,0);
+  await as(teacher.id,()=>q(`update public.productions set status='published' where id=$1`,[p.id]));
+  assert.equal((await as(anaUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,1);
+  assert.equal((await as(betoUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,0);
+  await as(teacher.id,()=>q(`update public.productions set status='draft' where id=$1`,[p.id]));
+  assert.equal((await as(anaUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,0);
+});
+await test("mensalidades: só o admin lê e grava planos e pagamentos; professora e aluno não veem valores", async () => {
+  await as(adminUser.id, () => q(`insert into public.student_plans (student_id, period, weekly_lessons, lessons_per_month, monthly_fee, contract_start, contract_end) values ($1,'annual',2,8,400,'2026-01-06','2027-01-06')`, [ana.id]));
+  await as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, amount_paid, paid_on) values ($1,'2026-11-01',400,400,'2026-11-05')`, [ana.id]));
+  assert.equal((await as(adminUser.id, () => q(`select * from public.student_plans`))).length, 1);
+  assert.ok((await as(adminUser.id, () => q(`select full_name from public.students`))).length >= 2, "admin lê nomes");
+  for (const who of [teacher.id, anaUser.id, betoUser.id]) {
+    assert.equal((await as(who, () => q(`select * from public.student_plans`))).length, 0, "plano invisível");
+    assert.equal((await as(who, () => q(`select * from public.payments`))).length, 0, "pagamento invisível");
+  }
+  await fails(() => as(teacher.id, () => q(`insert into public.payments (student_id, ref_month, amount_due) values ($1,'2026-12-01',400)`, [beto.id])), "professora gravando pagamento");
+  await fails(() => as(anaUser.id, () => q(`insert into public.student_plans (student_id, monthly_fee) values ($1, 1)`, [ana.id])), "aluno gravando plano");
+  // forma: mês sempre no dia 1; pago exige valor e data juntos
+  await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due) values ($1,'2026-12-05',400)`, [ana.id])), "mês fora do dia 1");
+  await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, paid_on) values ($1,'2026-12-01',400,'2026-12-05')`, [ana.id])), "data sem valor pago");
+  // admin lê a agenda, mas não grava nela
+  assert.ok((await as(adminUser.id, () => q(`select * from public.lesson_slots`))).length > 0, "admin lê horários");
+  const changed = await as(adminUser.id, () => q(`update public.lesson_slots set start_time = '07:00' returning id`));
+  assert.equal(changed.length, 0, "admin não altera horário");
+});
+
+await test("mensalidades: recesso é gerido pelo admin e lido por todos os logados", async () => {
+  await as(adminUser.id, () => q(`insert into public.recess_periods (starts_on, ends_on, label) values ('2026-12-16','2027-01-01','Fim de ano')`));
+  assert.equal((await as(anaUser.id, () => q(`select * from public.recess_periods`))).length, 1);
+  assert.equal((await as(teacher.id, () => q(`select * from public.recess_periods`))).length, 1);
+  await fails(() => as(teacher.id, () => q(`insert into public.recess_periods (starts_on, ends_on) values ('2027-07-01','2027-07-15')`)), "professora criando recesso");
+  await fails(() => as(adminUser.id, () => q(`insert into public.recess_periods (starts_on, ends_on) values ('2027-07-15','2027-07-01')`)), "período invertido");
+  await fails(() => as(null, () => q(`select * from public.recess_periods`)), "anônimo");
+});
+
+await test("mensalidades: admin_finance só para admin, com agregados e faixas de preço", async () => {
+  await fails(() => as(teacher.id, () => q(`select public.admin_finance()`)), "professora");
+  await fails(() => as(anaUser.id, () => q(`select public.admin_finance()`)), "aluno");
+  await as(adminUser.id, () => q(`insert into public.student_plans (student_id, weekly_lessons, lessons_per_month, monthly_fee) values ($1,1,4,200)`, [beto.id]));
+  const [{ admin_finance: f }] = await as(adminUser.id, () => q(`select public.admin_finance()`));
+  assert.equal(Number(f.plans.monthly_expected), 600);
+  assert.equal(Number(f.plans.avg_lesson_price), 50);
+  assert.equal(f.price_bands.length, 2);
+  assert.ok(!JSON.stringify(f).includes("Ana Teste"), "sem nomes no agregado");
+});
+
+await test("aula cobrada (aviso com menos de 24h) só pode ser do tipo cancelada", async () => {
+  const [slot] = await as(teacher.id, () => q(`select id, student_id from public.lesson_slots limit 1`));
+  await fails(() => as(teacher.id, () => q(`insert into public.lesson_changes (student_id, kind, starts_at, charged) values ($1,'extra',now() + interval '2 days', true)`, [slot.student_id])), "extra cobrada");
+  await as(teacher.id, () => q(`insert into public.lesson_changes (student_id, kind, slot_id, original_date, charged) values ($1,'cancelled',$2,'2030-01-07',true)`, [slot.student_id, slot.id]));
+});
 console.log(`\n${passed} testes passaram.`);
 await db.close();

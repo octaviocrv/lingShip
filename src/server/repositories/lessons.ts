@@ -132,12 +132,14 @@ export type StudentLessons = {
   next: Occurrence | null;
   /** próximas aulas (inclui canceladas, marcadas como tal) */
   upcoming: Occurrence[];
+  /** recessos da professora que ainda não terminaram */
+  recess: RecessRange[];
   /** instante (ms) em que o servidor montou os dados */
   now: number;
 };
 
 export async function getMyLessons(studentId: string | null): Promise<StudentLessons> {
-  const empty: StudentLessons = { scheduled: false, hasLink: false, joinHref: null, next: null, upcoming: [], now: Date.now() };
+  const empty: StudentLessons = { scheduled: false, hasLink: false, joinHref: null, next: null, upcoming: [], recess: [], now: Date.now() };
   if (backendMode !== "supabase" || !studentId) return empty;
   const supabase = await createClient();
   const [link, slots, changes, recess] = await Promise.all([
@@ -158,6 +160,7 @@ export async function getMyLessons(studentId: string | null): Promise<StudentLes
     joinHref: hasLink && link.data ? joinHref(link.data.slug) : null,
     next: nextOccurrence(upcoming, now) ?? null,
     upcoming: upcoming.slice(0, 12),
+    recess,
     now,
   };
 }

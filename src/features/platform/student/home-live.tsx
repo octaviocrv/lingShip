@@ -1,23 +1,24 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarDays, Camera, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, Camera, ClipboardList, NotebookPen } from "lucide-react";
 import { routes } from "@/config/routes";
 import { dateBR } from "@/lib/format";
+import { contractPolicy } from "@/config/contract-policy";
+import { hourLabel, localDate, localTime } from "@/lib/lessons";
 import type { Journey } from "@/server/repositories/journey";
 import type { StudentLessons } from "@/server/repositories/lessons";
 import type { ContentItem } from "@/domain/types";
-import { NextLessonCard } from "../lessons/lesson-card";
-import { StudyNow } from "./study-now";
+import { whenText } from "../lessons/lesson-card";
 import { BtnLink, Card, CardHeader, CardLink, PageHeader, Pill } from "../components/ui";
-import { durationLabel, formOf, referenceThreads, splitRevisions } from "./journey/insights";
+import { durationLabel, formOf, splitRevisions } from "./journey/insights";
 import { PhotoGallery } from "./journey/photo-gallery";
-import { journeyHref, sessionAnchor, VoiceQuote } from "./journey/sections";
+import { journeyHref, VoiceQuote } from "./journey/sections";
 
 /**
  * Início do aluno com dados reais. Abre pela história dele (caminho, voz, último encontro,
  * leitura em andamento, momento recente, caderno), não por uma lista de registros.
  * Só mostra blocos que têm dado por trás.
  */
-export function StudentHomeLive({ name, journey, lessons, activities = [], materials = [], reviewDue = 0 }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[]; materials?: ContentItem[]; reviewDue?: number }) {
+export function StudentHomeLive({ name, journey, lessons, activities = [] }: { name: string; journey: Journey | null; lessons: StudentLessons; activities?: ContentItem[] }) {
   const firstName = journey?.firstName ?? name.split(" ")[0];
 
   if (!journey) {
@@ -26,7 +27,7 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
         <PageHeader title={`Olá, ${firstName}.`} description="Seu espaço de estudo na LingShip." />
         <Card>
           <p className="max-w-xl text-[0.92rem] leading-relaxed text-muted">
-            Seu acesso ainda não está ligado ao seu cadastro. Fale com a Vanessa para concluir a configuração.
+            Seu acesso ainda não está ligado ao seu cadastro. Fale com a Vanessa para ela terminar a configuração.
           </p>
         </Card>
       </>
@@ -34,25 +35,20 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
   }
 
   const { originals } = splitRevisions(journey.productions);
-  const last = journey.sessions.at(-1);
-  const lastOriginals = last?.productions.filter((p) => !p.revisionOf) ?? [];
   const voice = [...journey.milestones].reverse().find((m) => m.quote);
-  const recentMoment = journey.milestones.at(-1);
-  const reading = referenceThreads(journey.references, originals, journey.media).find((t) => t.reference.kind === "book" && t.items.length > 1);
-  const readingLast = reading?.items.at(-1);
   const forms = new Set(originals.map(formOf)).size + (journey.media.length ? 1 : 0);
   const recentPhotos = journey.media.slice(-4);
 
   return (
     <>
       <PageHeader
-        title={`Olá, ${firstName}.`}
-        description={journey.startedOn ? `Seu percurso na LingShip começou em ${dateBR(journey.startedOn)}.` : "Seu espaço de estudo na LingShip."}
+        title={`Olá, ${firstName}!`}
+        description="Veja um resumo das suas atividades."
       />
 
-      <NextLessonCard lessons={lessons} hideWhenEmpty />
+      <HomeNotices lessons={lessons} activities={activities} />
 
-      <StudyNow activities={activities} materials={materials} now={lessons.now} reviewDue={reviewDue} />
+      <HomeSummary lessons={lessons} activities={activities} />
 
       <section className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <Card className="relative overflow-hidden bg-midnight text-snow">
@@ -61,14 +57,14 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
             <Pill tone="solid">Seu caminho até aqui</Pill>
             {journey.startedOn && journey.lastSessionOn ? (
               <p className="mt-4 max-w-xl font-serif text-[clamp(1.35rem,1.1rem+.9vw,1.75rem)] font-semibold leading-tight text-snow">
-                {durationLabel(journey.startedOn, journey.lastSessionOn)}, {journey.sessions.length} encontros e {originals.length} produções
-                suas em {forms} formas diferentes.
+                {durationLabel(journey.startedOn, journey.lastSessionOn)}, {journey.sessions.length} encontros e {originals.length} práticas
+                suas em {forms} tipos diferentes.
               </p>
             ) : (
               <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-snow/80">Os encontros aparecem aqui conforme a Vanessa for publicando.</p>
             )}
             <p className="mt-3 max-w-xl text-[0.88rem] leading-relaxed text-snow/70">
-              Tudo do jeito que você produziu: falas, textos, recontos, cartas à mão e as versões revisadas ao lado.
+              Tudo do jeito que você fez: falas, textos, recontos, cartas à mão e as versões revisadas ao lado.
             </p>
             <div className="mt-6">
               <BtnLink href={routes.platform.student.journey} variant="primary">
@@ -84,57 +80,7 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
             <VoiceQuote quote={voice.quote} date={voice.occurredOn} />
             <p className="mt-4 text-[0.8rem] text-muted">{voice.title}</p>
           </Card>
-        ) : (
-          recentMoment && <MomentCard moment={recentMoment} />
-        )}
-      </section>
-
-      <section className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {last && (
-          <Card>
-            <CardHeader
-              title="Último encontro"
-              icon={CalendarDays}
-              action={<CardLink href={journeyHref("encontros", {}, sessionAnchor(last.heldOn))}>Abrir</CardLink>}
-            />
-            <p className="text-[0.76rem] font-semibold text-purple">{dateBR(last.heldOn)}</p>
-            <h3 className="mt-0.5 font-serif text-[1.12rem] font-semibold leading-snug text-midnight">{last.title ?? "Encontro"}</h3>
-            {lastOriginals.length > 0 && (
-              <>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {[...new Set(lastOriginals.map(formOf))].map((f) => (
-                    <Pill key={f}>{f}</Pill>
-                  ))}
-                </div>
-                <p className="mt-3 line-clamp-4 text-[0.86rem] leading-relaxed text-ink">{lastOriginals[0].content}</p>
-              </>
-            )}
-            {last.media.length > 0 && (
-              <div className="mt-4">
-                <PhotoGallery photos={last.media} variant="strip" showDate={false} />
-              </div>
-            )}
-          </Card>
-        )}
-
-        {reading && readingLast && (
-          <Card>
-            <CardHeader title="A leitura do ano" icon={BookOpen} action={<CardLink href={journeyHref("leituras")}>Ver o fio</CardLink>} />
-            <h3 className="font-serif text-[1.12rem] font-semibold leading-snug text-midnight">{reading.reference.title}</h3>
-            {reading.reference.creator && <p className="text-[0.8rem] text-muted">{reading.reference.creator}</p>}
-            <p className="mt-2 text-[0.8rem] text-muted">
-              {reading.items.length} registros{reading.first ? ` desde ${dateBR(reading.first)}` : ""}
-            </p>
-            <div className="mt-4 rounded-tile bg-canvas/70 p-3.5">
-              <p className="text-[0.72rem] font-semibold text-purple">Último registro · {dateBR(readingLast.date)}</p>
-              <p className="mt-1 line-clamp-4 text-[0.84rem] leading-relaxed text-ink">
-                {readingLast.type === "production" ? readingLast.production.content : readingLast.media.caption}
-              </p>
-            </div>
-          </Card>
-        )}
-
-        {recentMoment && (voice?.quote ? <MomentCard moment={recentMoment} /> : null)}
+        ) : null}
       </section>
 
       {recentPhotos.length > 0 && (
@@ -152,20 +98,101 @@ export function StudentHomeLive({ name, journey, lessons, activities = [], mater
   );
 }
 
-function MomentCard({ moment }: { moment: Journey["milestones"][number] }) {
+/** Avisos e homework, no topo do início. Os avisos vêm das regras do contrato e do recesso cadastrado pela professora. */
+function HomeNotices({ lessons, activities }: { lessons: StudentLessons; activities: ContentItem[] }) {
+  const homework = activities.filter((a) => !a.submission).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const today = localDate(lessons.now);
+  const soon = localDate(lessons.now + 60 * 86_400_000);
+  const recess = [...lessons.recess].sort((a, b) => a.startsOn.localeCompare(b.startsOn)).find((r) => r.endsOn >= today && r.startsOn <= soon);
+  const notices = [
+    `Precisa cancelar uma aula? Avise com pelo menos ${contractPolicy.cancelNoticeHours} horas para ter reposição.`,
+    "Cada aula pode ser remarcada uma vez, dentro do mesmo mês.",
+    `A mensalidade vence todo dia ${String(contractPolicy.dueDay).padStart(2, "0")}.`,
+  ];
   return (
-    <Card>
-      <CardHeader title="Um momento recente" icon={Sparkles} action={<CardLink href={journeyHref("visao")}>Todos</CardLink>} />
-      <p className="text-[0.76rem] font-semibold text-purple">{dateBR(moment.occurredOn)}</p>
-      <h3 className="mt-0.5 font-serif text-[1.12rem] font-semibold leading-snug text-midnight">{moment.title}</h3>
-      {moment.body && <p className="mt-2 text-[0.86rem] leading-relaxed text-ink">{moment.body}</p>}
-      <Link
-        href={journeyHref("encontros", {}, sessionAnchor(moment.occurredOn))}
-        className="mt-3 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-purple hover:text-purple-deep"
-      >
-        Ver o encontro
-        <ArrowRight aria-hidden className="size-3.5" />
-      </Link>
-    </Card>
+    <section aria-label="Avisos e homework" className="mb-6 grid gap-6 md:grid-cols-2">
+      <Card>
+        <CardHeader title="Avisos" icon={Bell} />
+        {recess && (
+          <p className="mb-3 rounded-tile bg-orange/10 p-3 text-[0.86rem] leading-relaxed text-ink">
+            <span className="font-semibold text-midnight">Recesso da Vanessa: {dateBR(recess.startsOn)} a {dateBR(recess.endsOn)}.</span> As aulas desse período não se perdem:
+            combine com ela para remarcar.
+          </p>
+        )}
+        <ul className="space-y-2">
+          {notices.map((n) => (
+            <li key={n} className="flex gap-2.5 text-[0.86rem] leading-relaxed text-ink">
+              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-orange" />
+              {n}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card>
+        <CardHeader title="Homework" icon={NotebookPen} action={homework.length > 0 ? <CardLink href={routes.platform.student.exercises}>Ver todos</CardLink> : undefined} />
+        {homework.length === 0 ? (
+          <p className="text-[0.88rem] leading-relaxed text-muted">Nada pendente. Quando a professora mandar uma folha ou um trecho para ler, ele aparece aqui.</p>
+        ) : (
+          <ul className="divide-y divide-hairline">
+            {homework.slice(0, 3).map((a) => (
+              <li key={a.id} className="py-2.5 first:pt-0 last:pb-0">
+                <Link href={routes.platform.student.exercise(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
+                  {a.title}
+                </Link>
+                <p className="text-[0.76rem] text-muted">{a.dueOn ? `Até ${dateBR(a.dueOn)}` : "Sem prazo"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+/** Resumo do topo: as próximas aulas e as tarefas pendentes. */
+function HomeSummary({ lessons, activities }: { lessons: StudentLessons; activities: ContentItem[] }) {
+  const nextLessons = lessons.upcoming.filter((o) => o.kind !== "cancelled");
+  const pending = activities.filter((a) => !a.submission).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+
+  return (
+    <section aria-label="Resumo" className="mb-6">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader title="Próximas aulas" icon={CalendarDays} action={<CardLink href={routes.platform.student.classes}>Ver todas</CardLink>} />
+          {nextLessons.length === 0 ? (
+            <p className="text-[0.88rem] text-muted">Nenhuma aula agendada</p>
+          ) : (
+            <ul className="divide-y divide-hairline">
+              {nextLessons.slice(0, 3).map((o) => (
+                <li key={o.key} className="py-2.5 first:pt-0 last:pb-0">
+                  <p className="text-[0.9rem] font-semibold text-midnight">{whenText(o.start, lessons.now)}</p>
+                  <p className="text-[0.76rem] text-muted">
+                    {hourLabel(localTime(o.start))} às {hourLabel(localTime(o.end))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader title="Tarefas pendentes" icon={ClipboardList} action={<CardLink href={routes.platform.student.exercises}>Ver todas</CardLink>} />
+          {pending.length === 0 ? (
+            <p className="text-[0.88rem] text-muted">Nenhuma tarefa pendente</p>
+          ) : (
+            <ul className="divide-y divide-hairline">
+              {pending.slice(0, 3).map((a) => (
+                <li key={a.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <Link href={routes.platform.student.exercise(a.id)} className="block text-[0.9rem] font-semibold text-midnight hover:text-purple">
+                    {a.title}
+                  </Link>
+                  <p className="text-[0.76rem] text-muted">{a.dueOn ? `Até ${dateBR(a.dueOn)}` : "Sem prazo"}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </section>
   );
 }

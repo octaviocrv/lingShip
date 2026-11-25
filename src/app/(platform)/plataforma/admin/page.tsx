@@ -14,7 +14,8 @@ export default async function Page() {
     getAdminReviewUsage(),
     getTeacherAgenda(7),
     listPendingReviews(1),
-    getAdminFinance(),
+    // a receita não pode derrubar a visão geral (ex.: migração de permissões ainda não aplicada)
+    getAdminFinance().catch(() => null),
     getActivityTrend(6),
   ]);
   return <AdminOverviewView data={data} review={review} live={{ agenda, pendingReviews: reviews.total, finance, trend }} />;

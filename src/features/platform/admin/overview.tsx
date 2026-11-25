@@ -4,7 +4,6 @@ import {
   CalendarClock,
   CalendarDays,
   CircleAlert,
-  CircleDollarSign,
   KeyRound,
   Layers,
   TrendingUp,
@@ -12,9 +11,9 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/feedback";
 import { routes } from "@/config/routes";
-import { brl, dateTimeBR, int, monthLabel } from "@/lib/format";
+import { dateTimeBR, int, monthLabel } from "@/lib/format";
 import { addDays, dayLabel, hourLabel, localDate, localTime } from "@/lib/lessons";
-import type { AdminFinance, AdminOverview, AdminReviewUsage, ActivityTrend } from "@/server/repositories/admin";
+import type { AdminOverview, AdminReviewUsage, ActivityTrend } from "@/server/repositories/admin";
 import type { AgendaItem } from "@/server/repositories/lessons";
 import { Card, CardHeader, CardLink, PageHeader } from "../components/ui";
 import { MultiLine } from "../student/journey/viz";
@@ -23,16 +22,17 @@ import { Check, StatCard } from "./ui";
 const a = routes.platform.admin;
 
 export type OverviewLive = {
+  canManageFinance: boolean;
   agenda: { now: number; items: AgendaItem[] };
   pendingReviews: number;
-  finance: AdminFinance | null;
+  
   trend: ActivityTrend;
 };
 
 /** Dashboard geral: números do dia, evolução dos alunos e agenda; pontos de atenção no fim. */
 export function AdminOverviewView({ data, review = null, live }: { data: AdminOverview; review?: AdminReviewUsage | null; live: OverviewLive }) {
   const { students: st, users: us } = data;
-  const { agenda, finance, trend } = live;
+  const { agenda, trend } = live;
 
   const today = localDate(agenda.now);
   const happening = agenda.items.filter((i) => i.kind !== "cancelled");
@@ -54,19 +54,18 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Administração" description="Visão técnica e operacional da plataforma." eyebrow={`Atualizado em ${dateTimeBR(data.generated_at)}`} />
+      <PageHeader title="Administração" description="Visão técnica e operacional da plataforma." eyebrow={`Atualizado em ${dateTimeBR(data.generated_at)}`} actions={live.canManageFinance && <CardLink href={a.finance}>Inteligência financeira para a Vanessa</CardLink>} />
 
-      <section aria-label="Resumo do dia" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumo" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard icon={Users} label="Alunos ativos" value={int(st.active)} hint={`${st.total} cadastrados · ${st.paused} pausados`} action={<Link href={a.students} className="rounded text-[0.72rem] font-semibold text-purple hover:underline">Ver alunos</Link>} />
         <StatCard icon={CalendarDays} tone="success" label="Aulas hoje" value={int(todayCount)} hint={`${happening.length} aula(s) nos próximos 7 dias`} />
         <StatCard icon={BookOpenCheck} tone="orange" label="Tarefas pendentes" value={int(live.pendingReviews)} hint={live.pendingReviews ? "Entregas esperando devolutiva da professora." : "Nenhuma entrega esperando devolutiva."} />
+        <StatCard icon={KeyRound} tone="success" label="Com acesso à plataforma" value={`${st.with_account} de ${st.total}`} hint={`${us.total} contas no total · ${us.signed_in_30d} entraram nos últimos 30 dias`} />
         <StatCard
-          icon={CircleDollarSign}
-          tone="coral"
-          label="Receita do mês"
-          value={finance ? brl(finance.current.received) : "—"}
-          hint={finance ? `${brl(finance.plans.monthly_expected)} previstos · ${finance.current.paid_count} pagamento(s)` : "Aplicar a migração de mensalidades para ativar."}
-          action={finance ? <Link href={a.finance} className="rounded text-[0.72rem] font-semibold text-purple hover:underline">Financeiro</Link> : undefined}
+          icon={Layers}
+          label="Revisão espaçada"
+          value={review ? `${int(review.active_cards)} cartões` : "Migração pendente"}
+          hint={review ? `${review.students_with_cards} aluno(s) com cartões · ${review.attempts_30d} respostas em 30 dias${review.attempts_30d ? ` (${Math.round((review.good_30d / review.attempts_30d) * 100)}% lembradas)` : ""}` : "Aplicar 20261201000000_revisao_espacada.sql para ativar."}
         />
       </section>
 
@@ -98,16 +97,6 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
           )}
         </Card>
       </div>
-
-      <section aria-label="Uso da plataforma" className="grid gap-4 sm:grid-cols-2">
-        <StatCard icon={KeyRound} tone="success" label="Com acesso à plataforma" value={`${st.with_account} de ${st.total}`} hint={`${us.total} contas no total · ${us.signed_in_30d} entraram nos últimos 30 dias`} />
-        <StatCard
-          icon={Layers}
-          label="Revisão espaçada"
-          value={review ? `${int(review.active_cards)} cartões` : "Migração pendente"}
-          hint={review ? `${review.students_with_cards} aluno(s) com cartões · ${review.attempts_30d} respostas em 30 dias${review.attempts_30d ? ` (${Math.round((review.good_30d / review.attempts_30d) * 100)}% lembradas)` : ""}` : "Aplicar 20261201000000_revisao_espacada.sql para ativar."}
-        />
-      </section>
 
       <Card>
         <CardHeader title="Pontos de atenção" icon={CircleAlert} description="O que precisa de uma decisão ou de um dado antes de abrir para os alunos." action={<CardLink href={a.students}>Ver alunos</CardLink>} />

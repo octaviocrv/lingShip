@@ -2,20 +2,21 @@ import Link from "next/link";
 import {
   CircleAlert,
   KeyRound,
+  Layers,
   MessagesSquare,
   Users,
 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { productionKindLabel, type ProductionKind } from "@/domain/types";
 import { dateTimeBR, int } from "@/lib/format";
-import type { AdminOverview } from "@/server/repositories/admin";
+import type { AdminOverview, AdminReviewUsage } from "@/server/repositories/admin";
 import { Card, CardHeader, CardLink, PageHeader } from "../components/ui";
 import { BarList, Check, StatCard } from "./ui";
 
 const a = routes.platform.admin;
 
 /** Dashboard geral: o que dá para medir de verdade hoje, o que está zerado e o que precisa de atenção. */
-export function AdminOverviewView({ data }: { data: AdminOverview }) {
+export function AdminOverviewView({ data, review = null }: { data: AdminOverview; review?: AdminReviewUsage | null }) {
   const { students: st, users: us } = data;
   const kinds = (Object.entries(data.productions_by_kind) as [ProductionKind, number][])
     .map(([kind, value]) => ({ label: productionKindLabel[kind] ?? kind, value }))
@@ -39,6 +40,12 @@ export function AdminOverviewView({ data }: { data: AdminOverview }) {
       <section aria-label="Resumo" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard icon={Users} label="Alunos cadastrados" value={int(st.total)} hint={`${st.active} ativos · ${st.paused} pausados · ${st.ended} encerrados`} action={<Link href={a.students} className="rounded text-[0.72rem] font-semibold text-purple hover:underline">Ver todos os alunos</Link>} />
         <StatCard icon={KeyRound} tone="success" label="Com acesso à plataforma" value={`${st.with_account} de ${st.total}`} hint={`${us.total} contas no total · ${us.signed_in_30d} entraram nos últimos 30 dias`} />
+        <StatCard
+          icon={Layers}
+          label="Revisão espaçada"
+          value={review ? `${int(review.active_cards)} cartões` : "Migração pendente"}
+          hint={review ? `${review.students_with_cards} aluno(s) com cartões · ${review.attempts_30d} respostas em 30 dias${review.attempts_30d ? ` (${Math.round((review.good_30d / review.attempts_30d) * 100)}% lembradas)` : ""}` : "Aplicar 20261201000000_revisao_espacada.sql para ativar."}
+        />
       </section>
 
       <div className="space-y-6">

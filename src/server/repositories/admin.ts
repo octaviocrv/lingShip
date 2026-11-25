@@ -162,6 +162,24 @@ export type AdminFinance = {
   recess: { starts_on: string; ends_on: string; label: string }[];
 };
 
+/** Uso da revisão espaçada (só agregados). null enquanto a migração 20261201000000 não foi aplicada. */
+export type AdminReviewUsage = {
+  cards: number;
+  active_cards: number;
+  due_today: number;
+  students_with_cards: number;
+  attempts_30d: number;
+  good_30d: number;
+  students_reviewing_30d: number;
+};
+
+export async function getAdminReviewUsage(): Promise<AdminReviewUsage | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_review_usage");
+  if (error) return null;
+  return data as AdminReviewUsage;
+}
+
 /** null enquanto a migração de mensalidades (que cria admin_finance) não foi aplicada no banco. */
 export async function getAdminFinance(): Promise<AdminFinance | null> {
   const supabase = await createClient();

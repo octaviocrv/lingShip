@@ -50,6 +50,7 @@ export function MyClasses({ lessons, journey, notice }: { lessons: StudentLesson
                   <span className="flex gap-1.5">
                     <OccurrenceBadges occurrence={o} now={now} />
                   </span>
+                  {o.note && <p className="w-full whitespace-pre-line text-sm text-muted">{o.note}</p>}
                 </li>
               ))}
             </ul>

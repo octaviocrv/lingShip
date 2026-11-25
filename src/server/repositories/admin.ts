@@ -190,24 +190,34 @@ export async function getAdminFinance(): Promise<AdminFinance | null> {
 }
 
 /**
- * Evolução dos alunos na visão geral: produções por mês e por forma nos últimos `months` meses.
- * Lê só `kind` e `occurred_on` (nunca o texto) e devolve contagens. Usa o RLS da equipe.
+ * Evolução na visão geral: aulas realizadas (encontros registrados) e entregas de atividades
+ * por mês, nos últimos `months` meses. Só contagens por data: nenhum texto é lido.
  */
-export type ProductionTrend = { months: string[]; byKind: Partial<Record<ProductionKind, number[]>> };
+export type ActivityTrend = { months: string[]; lessons: number[]; submissions: number[] };
 
-export async function getProductionTrend(months = 6): Promise<ProductionTrend> {
+export async function getActivityTrend(months = 6): Promise<ActivityTrend> {
   const now = new Date();
   const keys = Array.from({ length: months }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
+  const from = `${keys[0]}-01`;
   const supabase = await createClient();
-  const { data } = await supabase.from("productions").select("kind, occurred_on").gte("occurred_on", `${keys[0]}-01`);
-  const byKind: ProductionTrend["byKind"] = {};
-  for (const row of (data ?? []) as { kind: ProductionKind; occurred_on: string | null }[]) {
-    const index = row.occurred_on ? keys.indexOf(row.occurred_on.slice(0, 7)) : -1;
-    if (index < 0) continue;
-    (byKind[row.kind] ??= Array(months).fill(0))[index] += 1;
-  }
-  return { months: keys, byKind };
+  const [sessions, submissions] = await Promise.all([
+    supabase.from("sessions").select("held_on").gte("held_on", from),
+    supabase.from("submissions").select("submitted_at").gte("submitted_at", from),
+  ]);
+  const count = (dates: (string | null)[]) => {
+    const out: number[] = Array(months).fill(0);
+    for (const date of dates) {
+      const index = date ? keys.indexOf(date.slice(0, 7)) : -1;
+      if (index >= 0) out[index] += 1;
+    }
+    return out;
+  };
+  return {
+    months: keys,
+    lessons: count((sessions.data ?? []).map((r) => r.held_on as string | null)),
+    submissions: count((submissions.data ?? []).map((r) => r.submitted_at as string | null)),
+  };
 }

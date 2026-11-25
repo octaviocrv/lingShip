@@ -19,6 +19,29 @@ const selectClass = `${inputClass} cursor-pointer`;
 const durations = [30, 45, 60, 90, 120];
 const frequencies = [1, 2, 3, 4];
 
+const plannerSections = [
+  ["dates", "Aula avulsa e próximas datas"],
+  ["slots", "Horários fixos"],
+  ["link", "Link da aula"],
+] as const;
+
+export function LessonPlanner({ studentId, config, initialSection }: { studentId: string; config: LessonConfig; initialSection: "dates" | "link" }) {
+  const [section, setSection] = useState<(typeof plannerSections)[number][0]>(initialSection);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">O horário salvo aparece em Minhas aulas do aluno. Cadastre o link do Google Meet para ele poder entrar.</p>
+      <nav aria-label="Configuração da agenda" className="flex flex-wrap gap-2">
+        {plannerSections.map(([key, title]) => (
+          <Btn key={key} size="sm" variant={key === section ? "soft" : "secondary"} aria-pressed={key === section} onClick={() => setSection(key)}>{title}</Btn>
+        ))}
+      </nav>
+      {section === "dates" && <UpcomingCard studentId={studentId} config={config} startAdding={!config.upcoming.length} />}
+      {section === "slots" && <SlotsCard studentId={studentId} slots={config.slots} startAdding={!config.slots.length} />}
+      {section === "link" && <LinkCard studentId={studentId} config={config} />}
+    </div>
+  );
+}
+
 /** Aba "Aulas" da ficha: link do Meet, horários fixos e mudanças pontuais. Tudo numa tela. */
 export function LessonsTab({ studentId, config }: { studentId: string; config: LessonConfig }) {
   return (
@@ -101,8 +124,8 @@ function LinkCard({ studentId, config }: { studentId: string; config: LessonConf
 
 type SlotDraft = { weekday: number; startTime: string; durationMin: number; everyWeeks: number };
 
-function SlotsCard({ studentId, slots }: { studentId: string; slots: LessonSlot[] }) {
-  const [adding, setAdding] = useState(false);
+function SlotsCard({ studentId, slots, startAdding = false }: { studentId: string; slots: LessonSlot[]; startAdding?: boolean }) {
+  const [adding, setAdding] = useState(startAdding);
   return (
     <Card>
       <CardHeader
@@ -204,28 +227,30 @@ function SlotForm({ studentId, slotId, initial, onDone }: { studentId: string; s
 /* Próximas aulas: remarcar, cancelar, aula extra                                            */
 /* ----------------------------------------------------------------------------------------- */
 
-function UpcomingCard({ studentId, config }: { studentId: string; config: LessonConfig }) {
+function UpcomingCard({ studentId, config, startAdding = false }: { studentId: string; config: LessonConfig; startAdding?: boolean }) {
   const { run, pending, result, setResult } = useAction();
-  const [extra, setExtra] = useState(false);
+  const [extra, setExtra] = useState(startAdding);
+  const [confirmation, setConfirmation] = useState("");
   const list = config.upcoming.slice(0, 10);
 
   return (
     <Card>
       <CardHeader
         title="Próximas aulas"
-        description="Remarque, cancele ou marque uma aula extra. Só aquela data muda: o horário fixo continua o mesmo."
+        description="Marque uma aula para uma data específica ou ajuste uma das próximas aulas. Os horários são de Brasília."
         action={
           !extra && (
-            <Btn size="sm" variant="soft" onClick={() => setExtra(true)}>
+            <Btn size="sm" variant="soft" onClick={() => { setConfirmation(""); setExtra(true); }}>
               <Plus aria-hidden />
               Aula extra
             </Btn>
           )
         }
       />
-      {extra && <ExtraForm studentId={studentId} today={localDate(config.now)} onDone={() => setExtra(false)} />}
+      {extra && <ExtraForm studentId={studentId} today={localDate(config.now)} onDone={() => setExtra(false)} onSaved={setConfirmation} />}
+      {confirmation && <p role="status" className="mb-3 rounded-tile bg-success-soft p-3 text-sm">{confirmation}</p>}
       {list.length === 0 ? (
-        <EmptyState size="inline" title="Nenhuma aula nos próximos dias" description="Cadastre um horário fixo acima ou marque uma aula extra." />
+        !extra && <EmptyState size="inline" title="Nenhuma aula nos próximos dias" description="Cadastre um horário fixo ou marque uma aula extra." />
       ) : (
         <ul className="space-y-2.5">
           {list.map((o) => (
@@ -287,6 +312,7 @@ function OccurrenceRow({ studentId, occurrence: o, now, run, pending }: { studen
         </span>
       </div>
       {o.kind === "moved" && o.originalDate && <p className="mt-1 text-[0.76rem] text-muted">Era {dayLabel(o.originalDate)}.</p>}
+      {o.note && <p className="mt-1 whitespace-pre-line text-sm text-muted">{o.note}</p>}
       {moving && o.slotId && o.originalDate && (
         <form
           className="mt-3 flex flex-wrap items-end gap-3 rounded-tile bg-canvas p-3.5"
@@ -316,18 +342,22 @@ function OccurrenceRow({ studentId, occurrence: o, now, run, pending }: { studen
   );
 }
 
-function ExtraForm({ studentId, today, onDone }: { studentId: string; today: string; onDone: () => void }) {
+function ExtraForm({ studentId, today, onDone, onSaved }: { studentId: string; today: string; onDone: () => void; onSaved: (message: string) => void }) {
   const { run, pending, result, setResult } = useAction();
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("18:00");
   const [durationMin, setDuration] = useState(60);
+  const [note, setNote] = useState("");
 
   return (
     <form
       className="mb-4 flex flex-wrap items-end gap-3 rounded-tile bg-canvas p-3.5"
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => addChangeAction(studentId, { kind: "extra", date, time, durationMin }), onDone);
+        run(() => addChangeAction(studentId, { kind: "extra", date, time, durationMin, note }), () => {
+          onSaved(`Aula marcada para ${dayLabel(date)}, às ${hourLabel(time)}.`);
+          onDone();
+        });
       }}
     >
       <Field label="Data" htmlFor="extra-date">
@@ -345,8 +375,11 @@ function ExtraForm({ studentId, today, onDone }: { studentId: string; today: str
           ))}
         </select>
       </Field>
+      <Field label="Orientação para o aluno (opcional)" htmlFor="extra-note">
+        <textarea id="extra-note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+      </Field>
       <Btn type="submit" size="sm" loading={pending}>
-        Marcar aula extra
+        Agendar aula avulsa
       </Btn>
       <Btn size="sm" variant="ghost" onClick={onDone} disabled={pending}>
         Cancelar

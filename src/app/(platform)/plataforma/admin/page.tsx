@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminOverviewView } from "@/features/platform/admin/overview";
 import { requireAdmin } from "@/server/auth/session";
-import { getAdminFinance, getAdminOverview, getAdminReviewUsage, getProductionTrend } from "@/server/repositories/admin";
+import { getAdminFinance, getAdminOverview, getAdminReviewUsage, getActivityTrend } from "@/server/repositories/admin";
 import { listPendingReviews } from "@/server/repositories/contents";
 import { getTeacherAgenda } from "@/server/repositories/lessons";
 
@@ -15,7 +15,7 @@ export default async function Page() {
     getTeacherAgenda(7),
     listPendingReviews(1),
     getAdminFinance(),
-    getProductionTrend(6),
+    getActivityTrend(6),
   ]);
   return <AdminOverviewView data={data} review={review} live={{ agenda, pendingReviews: reviews.total, finance, trend }} />;
 }

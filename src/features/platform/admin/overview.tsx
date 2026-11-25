@@ -12,13 +12,12 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/feedback";
 import { routes } from "@/config/routes";
-import { productionKindLabel, type ProductionKind } from "@/domain/types";
 import { brl, dateTimeBR, int, monthLabel } from "@/lib/format";
 import { addDays, dayLabel, hourLabel, localDate, localTime } from "@/lib/lessons";
-import type { AdminFinance, AdminOverview, AdminReviewUsage, ProductionTrend } from "@/server/repositories/admin";
+import type { AdminFinance, AdminOverview, AdminReviewUsage, ActivityTrend } from "@/server/repositories/admin";
 import type { AgendaItem } from "@/server/repositories/lessons";
 import { Card, CardHeader, CardLink, PageHeader } from "../components/ui";
-import { kindColor, MultiLine } from "../student/journey/viz";
+import { MultiLine } from "../student/journey/viz";
 import { Check, StatCard } from "./ui";
 
 const a = routes.platform.admin;
@@ -27,7 +26,7 @@ export type OverviewLive = {
   agenda: { now: number; items: AgendaItem[] };
   pendingReviews: number;
   finance: AdminFinance | null;
-  trend: ProductionTrend;
+  trend: ActivityTrend;
 };
 
 /** Dashboard geral: números do dia, evolução dos alunos e agenda; pontos de atenção no fim. */
@@ -41,9 +40,10 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
   const upcoming = happening.filter((i) => new Date(i.end).getTime() >= agenda.now).slice(0, 6);
 
   const months = trend.months.map((key) => ({ key, label: monthLabel(key) }));
-  const series = (Object.entries(trend.byKind) as [ProductionKind, number[]][])
-    .map(([kind, values]) => ({ id: kind, label: productionKindLabel[kind] ?? kind, color: kindColor[kind] ?? kindColor.other, values }))
-    .sort((x, y) => sum(y.values) - sum(x.values));
+  const series = [
+    { id: "lessons", label: "Aulas realizadas", color: "#6d3fc0", values: trend.lessons },
+    { id: "submissions", label: "Entregas de atividades", color: "#eb6834", values: trend.submissions },
+  ];
 
   const attention = [
     { ok: st.without_email === 0, text: `${st.without_email} de ${st.total} alunos sem e-mail cadastrado (necessário para criar o acesso).` },
@@ -72,8 +72,8 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
         <Card>
-          <CardHeader title="Evolução dos alunos" icon={TrendingUp} description="Produções por mês e por forma, nos últimos 6 meses." />
-          <MultiLine months={months} series={series} label="Produções por mês e por forma" empty="Nenhuma produção registrada nos últimos 6 meses." />
+          <CardHeader title="Evolução dos alunos" icon={TrendingUp} description="Frequência nas aulas e entregas de atividades, mês a mês, nos últimos 6 meses." />
+          <MultiLine months={months} series={series} label="Aulas realizadas e entregas por mês" empty="Nenhuma aula ou entrega registrada nos últimos 6 meses." />
         </Card>
 
         <Card>
@@ -122,5 +122,3 @@ export function AdminOverviewView({ data, review = null, live }: { data: AdminOv
     </div>
   );
 }
-
-const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);

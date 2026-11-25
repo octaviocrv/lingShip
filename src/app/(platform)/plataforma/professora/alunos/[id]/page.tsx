@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { StudentDetailView } from "@/features/platform/teacher/student-detail";
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
 import { requireRole } from "@/server/auth/session";
-import { getStudentDetail } from "@/server/repositories/students";
 
 export const metadata: Metadata = { title: "Ficha do aluno" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>;searchParams:Promise<{aba?:string}> }) {
   await requireRole("teacher");
-  const { id } = await params;
-  const student = await getStudentDetail(id);
-  if (!student) notFound();
-  return <StudentDetailView student={student} />;
+  const [{ id }, { aba }] = await Promise.all([params, searchParams]);
+  redirect(routes.platform.teacher.studentDetails(id, aba));
 }

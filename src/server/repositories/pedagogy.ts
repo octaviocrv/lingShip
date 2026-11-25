@@ -1,0 +1,23 @@
+import 'server-only';
+import { requireRole } from '../auth/session';
+import { createClient } from '../supabase/server';
+import { signPaths } from './storage';
+import type { PedagogyData, PedagogyRow } from '@/features/platform/teacher/pedagogy-model';
+
+export async function getPedagogy(studentId: string): Promise<PedagogyData & {goal:string;focus:string}> {
+  const session = await requireRole('teacher');
+  if (session.demo) return { session: [], production: [], note: [], reference: [], milestone: [], photo: [], history: [], goal: '', focus: '' };
+  const db = await createClient();
+  const tables = {session:'sessions',production:'productions',note:'teacher_notes',reference:'study_references',milestone:'learning_milestones',photo:'student_media',history:'production_history'} as const;
+  const out = {} as PedagogyData;
+  for(const [key,table] of Object.entries(tables)) {
+    const {data,error} = await db.from(table).select('*').eq('student_id',studentId).order(key === 'history'?'changed_at':'created_at',{ascending:false});
+    if(error) throw new Error(`Não foi possível carregar ${table}: ${error.message}`);
+    out[key as keyof PedagogyData] = data as PedagogyRow[];
+  }
+  const signed = await signPaths(db,'student-media',out.photo.map(p=>String(p.storage_path)));
+  out.photo = out.photo.map(p=>({...p,url:signed.get(String(p.storage_path)) ?? null}));
+  const {data,error} = await db.from('students').select('goal,current_focus').eq('id',studentId).single();
+  if(error) throw new Error('Não foi possível carregar o perfil pedagógico.');
+  return {...out,goal:data.goal ?? '',focus:data.current_focus ?? ''};
+}

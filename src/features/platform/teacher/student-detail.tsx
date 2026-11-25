@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, FileClock, KeyRound, Lock, MessageSquareText, Target } from "lucide-react";
+import { Activity, ArrowLeft, BarChart3, CalendarDays, FileClock, Lock, MessageSquareText, PenLine, Target } from "lucide-react";
 import { EmptyState } from "@/components/feedback";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import { dateBR } from "@/lib/format";
-import { productionKindLabel, studentStatusLabel, type Production, type StudentDetail } from "@/domain/types";
+import { productionKindLabel, studentStatusLabel, type Production, type ProductionKind, type StudentDetail } from "@/domain/types";
 import { Avatar, Card, CardHeader, PageHeader, Pill } from "../components/ui";
 import { ProductionVisibility, StudentActions } from "./student-actions";
+import { BarList, MonthlyBars, Split } from "../admin/ui";
 
 const initialsOf = (name: string) =>
   name
@@ -17,6 +18,17 @@ const initialsOf = (name: string) =>
 
 /** Ficha individual: perfil, observações privadas e a linha do tempo de encontros e produções. */
 export function StudentDetailView({ student }: { student: StudentDetail }) {
+  const productions = [...student.timeline.flatMap((session) => session.productions), ...student.loose];
+  const sessionsPublished = student.timeline.filter((session) => session.status === "published").length;
+  const productionsPublished = productions.filter((production) => production.status === "published").length;
+  const kinds = Object.entries(
+    productions.reduce<Partial<Record<ProductionKind, number>>>((total, production) => {
+      total[production.kind] = (total[production.kind] ?? 0) + 1;
+      return total;
+    }, {}),
+  ).map(([kind, value]) => ({ label: productionKindLabel[kind as ProductionKind] ?? kind, value }));
+  const monthly = activityByMonth(student);
+
   return (
     <>
       <Link
@@ -34,20 +46,33 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
           <span className="flex flex-wrap items-center gap-2">
             <Avatar initials={initialsOf(student.fullName)} size="sm" />
             <Pill tone={student.status === "active" ? "success" : "neutral"}>{studentStatusLabel[student.status]}</Pill>
-            {student.hasAccount ? (
-              <Pill tone="success" icon={KeyRound}>
-                Tem acesso
-              </Pill>
-            ) : (
-              <Pill>Sem conta</Pill>
-            )}
             {student.isMinor && <Pill tone="orange">Menor de idade</Pill>}
           </span>
         }
         actions={
-          <StudentActions studentId={student.id} hasAccount={student.hasAccount} hasEmail={Boolean(student.email)} drafts={student.drafts} />
+          <StudentActions studentId={student.id} drafts={student.drafts} />
         }
       />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader title="Encontros e produções por mês" icon={Activity} description="Últimos 12 meses deste aluno." />
+          <MonthlyBars data={monthly} />
+        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Publicação" icon={PenLine} description="O aluno só vê o que você publicou." />
+            <div className="space-y-5">
+              <Split label="Encontros" done={sessionsPublished} total={student.timeline.length} doneLabel="publicados" restLabel="em rascunho" />
+              <Split label="Produções" done={productionsPublished} total={productions.length} doneLabel="publicadas" restLabel="em rascunho" />
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Produções por tipo" icon={BarChart3} />
+            <BarList items={kinds} empty="Nenhuma produção registrada." />
+          </Card>
+        </div>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -132,6 +157,24 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
       </div>
     </>
   );
+}
+
+function activityByMonth(student: StudentDetail) {
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - 11 + index, 1);
+    return { month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`, sessions: 0, productions: 0 };
+  });
+  const byMonth = new Map(months.map((month) => [month.month, month]));
+  const add = (date: string | null, field: "sessions" | "productions") => {
+    if (!date) return;
+    const month = byMonth.get(date.slice(0, 7));
+    if (month) month[field] += 1;
+  };
+
+  for (const session of student.timeline) add(session.heldOn, "sessions");
+  for (const production of [...student.timeline.flatMap((session) => session.productions), ...student.loose]) add(production.occurredOn, "productions");
+  return months;
 }
 
 function Row({ label, value }: { label: string; value: string | null }) {

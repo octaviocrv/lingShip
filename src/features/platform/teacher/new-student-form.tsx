@@ -26,12 +26,12 @@ export function NewStudentForm({ onDone }: { onDone: () => void }) {
 
   return (
     <Card className="mb-6">
-      <CardHeader title="Novo aluno" icon={Plus} description="O aluno recebe acesso depois, quando você enviar o convite pela ficha dele." />
+      <CardHeader title="Novo aluno" icon={Plus} description="O acesso à plataforma é enviado depois pela Administração Técnica." />
       <form ref={formRef} action={action} noValidate className="grid gap-4 sm:grid-cols-2">
         <Field label="Nome completo" htmlFor="fullName" error={errors.fullName}>
           <input id="fullName" name="fullName" required autoComplete="off" className={inputClass} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "fullName-erro" : undefined} />
         </Field>
-        <Field label="E-mail (para o convite)" htmlFor="email" error={errors.email}>
+        <Field label="E-mail de contato" htmlFor="email" error={errors.email}>
           <input id="email" name="email" type="email" autoComplete="off" className={inputClass} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-erro" : undefined} />
         </Field>
         <Field label="WhatsApp" htmlFor="phone" error={errors.phone}>

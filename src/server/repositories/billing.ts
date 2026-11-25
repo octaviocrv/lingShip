@@ -17,8 +17,9 @@ import {
   type Recess,
   type StudentPlan,
 } from "@/lib/billing";
-import { localDate, occurrencesBetween, type LessonChange, type LessonSlot } from "@/lib/lessons";
+import { localDate, occurrencesBetween, type LessonSlot } from "@/lib/lessons";
 import { createClient } from "../supabase/server";
+import { isMissingSchema, selectLessonChanges } from "./lessons";
 
 /**
  * Planos, mensalidades e recessos (área ADMINISTRATIVA). Lê com o RLS do admin: professora e
@@ -50,7 +51,6 @@ type PaymentRow = {
 const PLAN_COLUMNS = "student_id, period, weekly_lessons, lessons_per_month, monthly_fee, due_day, contract_start, contract_end, fee_since, note";
 const PAYMENT_COLUMNS = "id, student_id, ref_month, amount_due, amount_paid, paid_on, note";
 const SLOT_COLUMNS = "id, student_id, weekday, start_time, duration_min, every_weeks, anchor_date, active";
-const CHANGE_COLUMNS = "id, student_id, kind, slot_id, original_date, starts_at, duration_min, note, charged";
 
 const toPlan = (r: PlanRow): StudentPlan => ({
   studentId: r.student_id,
@@ -84,17 +84,6 @@ const toSlot = (r: any): LessonSlot => ({
   anchorDate: r.anchor_date,
   active: r.active,
 });
-const toChange = (r: any): LessonChange => ({
-  id: r.id,
-  studentId: r.student_id,
-  kind: r.kind,
-  slotId: r.slot_id,
-  originalDate: r.original_date,
-  startsAt: r.starts_at,
-  durationMin: r.duration_min,
-  note: r.note,
-  charged: Boolean(r.charged),
-});
 const toRecess = (r: any): Recess => ({ id: r.id, startsOn: r.starts_on, endsOn: r.ends_on, label: r.label });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -118,6 +107,8 @@ export type BillingRow = {
 export type RecessImpact = Recess & { lessons: number; students: { studentId: string; name: string; lessons: number }[] };
 
 export type BillingOverview = {
+  /** a migração de mensalidades (20261130000000) ainda não foi aplicada no banco */
+  pendingMigration?: boolean;
   month: string;
   today: string;
   rows: BillingRow[];
@@ -159,15 +150,16 @@ export async function getBilling(month: string): Promise<BillingOverview> {
     supabase.from("payments").select(PAYMENT_COLUMNS).eq("ref_month", monthStart(month)),
     supabase.from("payments").select(PAYMENT_COLUMNS).lt("ref_month", monthStart(month)).is("paid_on", null).gte("ref_month", monthStart(shiftMonth(month, -12))),
     supabase.from("lesson_slots").select(SLOT_COLUMNS),
-    supabase.from("lesson_changes").select(CHANGE_COLUMNS),
+    selectLessonChanges(supabase),
     supabase.from("recess_periods").select("id, starts_on, ends_on, label").order("starts_on"),
   ]);
+  if (isMissingSchema(plans.error)) return { ...empty, pendingMigration: true };
   if (students.error) throw new Error("Falha ao carregar alunos");
 
   const planOf = new Map(((plans.data ?? []) as PlanRow[]).map((r) => [r.student_id, toPlan(r)]));
   const paymentOf = new Map(((payments.data ?? []) as PaymentRow[]).map((r) => [r.student_id, toPayment(r)]));
   const slotList = (slots.data ?? []).map(toSlot);
-  const changeList = (changes.data ?? []).map(toChange);
+  const changeList = changes;
   const recessList = (recess.data ?? []).map(toRecess);
   const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
 
@@ -246,6 +238,8 @@ export async function getBilling(month: string): Promise<BillingOverview> {
 
 /** Plano e histórico de pagamentos de um aluno (aba "Plano" da ficha). */
 export type StudentBilling = {
+  /** a migração de mensalidades ainda não foi aplicada no banco */
+  pendingMigration?: boolean;
   plan: StudentPlan | null;
   payments: Payment[];
   slots: LessonSlot[];
@@ -262,6 +256,7 @@ export async function getStudentBilling(studentId: string): Promise<StudentBilli
     supabase.from("lesson_slots").select(SLOT_COLUMNS).eq("student_id", studentId),
   ]);
   return {
+    pendingMigration: isMissingSchema(plan.error),
     plan: plan.data ? toPlan(plan.data as PlanRow) : null,
     payments: ((payments.data ?? []) as PaymentRow[]).map(toPayment),
     slots: (slots.data ?? []).map(toSlot),

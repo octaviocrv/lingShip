@@ -28,11 +28,18 @@ type ChangeRow = {
   starts_at: string | null;
   duration_min: number | null;
   note: string | null;
-  charged: boolean;
+  /** só existe depois da migração de mensalidades (20261130000000) */
+  charged?: boolean;
 };
 
 const SLOT_COLUMNS = "id, student_id, weekday, start_time, duration_min, every_weeks, anchor_date, active";
 const CHANGE_COLUMNS = "id, student_id, kind, slot_id, original_date, starts_at, duration_min, note, charged";
+/** colunas de antes da migração de mensalidades (sem `charged`) */
+const LEGACY_CHANGE_COLUMNS = "id, student_id, kind, slot_id, original_date, starts_at, duration_min, note";
+
+/** Erro de coluna/tabela que ainda não existe no banco (migração pendente). */
+export const isMissingSchema = (error: { code?: string } | null | undefined) =>
+  Boolean(error && ["42703", "42P01", "PGRST204", "PGRST205"].includes(error.code ?? ""));
 
 const toSlot = (r: SlotRow): LessonSlot => ({
   id: r.id,
@@ -53,12 +60,27 @@ const toChange = (r: ChangeRow): LessonChange => ({
   startsAt: r.starts_at,
   durationMin: r.duration_min,
   note: r.note,
-  charged: r.charged,
+  charged: r.charged ?? false,
 });
+
+/**
+ * Mudanças pontuais (remarcar, cancelar, extra). Enquanto a migração de mensalidades não estiver
+ * aplicada, `charged` não existe: lê sem ela (toda aula cancelada conta como "com reposição").
+ */
+export async function selectLessonChanges(supabase: Awaited<ReturnType<typeof createClient>>, studentId?: string): Promise<LessonChange[]> {
+  const run = (columns: string) => {
+    const query = supabase.from("lesson_changes").select(columns);
+    return studentId ? query.eq("student_id", studentId) : query;
+  };
+  let result = await run(CHANGE_COLUMNS);
+  if (isMissingSchema(result.error)) result = await run(LEGACY_CHANGE_COLUMNS);
+  return ((result.data ?? []) as unknown as ChangeRow[]).map(toChange);
+}
 
 /** Recessos que ainda não terminaram (as aulas fixas desses dias saem da agenda). */
 async function loadRecess(supabase: Awaited<ReturnType<typeof createClient>>): Promise<RecessRange[]> {
   const [today] = windowFrom();
+  // tabela da migração de mensalidades: sem ela, simplesmente não há recesso cadastrado
   const { data } = await supabase.from("recess_periods").select("starts_on, ends_on").gte("ends_on", today);
   return (data ?? []).map((r) => ({ startsOn: r.starts_on as string, endsOn: r.ends_on as string }));
 }
@@ -84,11 +106,11 @@ export async function getLessonConfig(studentId: string): Promise<LessonConfig> 
   const [link, slots, changes, recess] = await Promise.all([
     supabase.from("lesson_links").select("slug, meet_url").eq("student_id", studentId).maybeSingle(),
     supabase.from("lesson_slots").select(SLOT_COLUMNS).eq("student_id", studentId).order("weekday").order("start_time"),
-    supabase.from("lesson_changes").select(CHANGE_COLUMNS).eq("student_id", studentId),
+    selectLessonChanges(supabase, studentId),
     loadRecess(supabase),
   ]);
   const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot);
-  const changeList = ((changes.data ?? []) as ChangeRow[]).map(toChange);
+  const changeList = changes;
   const [from, to] = windowFrom();
   return {
     slug: link.data?.slug ?? null,
@@ -121,11 +143,11 @@ export async function getMyLessons(studentId: string | null): Promise<StudentLes
   const [link, slots, changes, recess] = await Promise.all([
     supabase.from("lesson_links").select("slug, meet_url").eq("student_id", studentId).maybeSingle(),
     supabase.from("lesson_slots").select(SLOT_COLUMNS).eq("student_id", studentId),
-    supabase.from("lesson_changes").select(CHANGE_COLUMNS).eq("student_id", studentId),
+    selectLessonChanges(supabase, studentId),
     loadRecess(supabase),
   ]);
   const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot);
-  const changeList = ((changes.data ?? []) as ChangeRow[]).map(toChange);
+  const changeList = changes;
   const [from, to] = windowFrom();
   const now = Date.now();
   const upcoming = occurrencesBetween(slotList, changeList, from, to, recess);
@@ -151,13 +173,13 @@ export async function getTeacherAgenda(days = 7): Promise<{ now: number; items: 
     supabase.from("students").select("id, full_name, status").eq("status", "active"),
     supabase.from("lesson_links").select("student_id, slug, meet_url"),
     supabase.from("lesson_slots").select(SLOT_COLUMNS),
-    supabase.from("lesson_changes").select(CHANGE_COLUMNS),
+    selectLessonChanges(supabase),
     loadRecess(supabase),
   ]);
   const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
   const linkOf = new Map((links.data ?? []).map((l) => [l.student_id as string, l]));
   const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot).filter((s) => names.has(s.studentId));
-  const changeList = ((changes.data ?? []) as ChangeRow[]).map(toChange).filter((c) => names.has(c.studentId));
+  const changeList = changes.filter((c) => names.has(c.studentId));
   const [from] = windowFrom();
   // `days` dias a partir de hoje, contando hoje
   const to = windowFrom(Date.now(), days - 1)[1];

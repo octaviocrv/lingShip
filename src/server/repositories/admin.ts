@@ -162,4 +162,11 @@ export type AdminFinance = {
   recess: { starts_on: string; ends_on: string; label: string }[];
 };
 
-export const getAdminFinance = () => rpc<AdminFinance>("admin_finance");
+/** null enquanto a migração de mensalidades (que cria admin_finance) não foi aplicada no banco. */
+export async function getAdminFinance(): Promise<AdminFinance | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_finance");
+  if (error && ["PGRST202", "42883"].includes(error.code ?? "")) return null;
+  if (error) throw new Error(`Falha em admin_finance: ${error.message}`);
+  return data as AdminFinance;
+}

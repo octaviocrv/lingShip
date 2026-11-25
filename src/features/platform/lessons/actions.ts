@@ -9,6 +9,7 @@ import type { ActionState } from "@/domain/types";
 import { addDays, localDate, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
 import { requireRole } from "@/server/auth/session";
 import { createClient } from "@/server/supabase/server";
+import { isMissingSchema } from "@/server/repositories/lessons";
 
 /**
  * Ações das aulas particulares. Só a professora grava (requireRole + RLS no banco). O aluno
@@ -202,6 +203,7 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
   const { supabase } = ctx;
   let outsideMonth = false;
   let charged = false;
+  let chargedSaved = true;
 
   if (change.kind !== "cancelled") {
     const start = zonedInstant(change.date, change.time);
@@ -244,9 +246,9 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
     // contrato, 6.2: a reposição é dentro do mesmo mês (só avisa, a professora decide)
     outsideMonth = change.kind === "moved" && change.date.slice(0, 7) !== change.originalDate.slice(0, 7);
 
-    // uma mudança por aula: a nova substitui a anterior
-    await supabase.from("lesson_changes").delete().eq("slot_id", change.slotId).eq("original_date", change.originalDate);
-    const { error } = await supabase.from("lesson_changes").insert({
+    // uma mudança por aula: a nova substitui a anterior (que só sai depois de a nova estar gravada)
+    const { data: previous } = await supabase.from("lesson_changes").select("id").eq("slot_id", change.slotId).eq("original_date", change.originalDate);
+    const row = {
       student_id: studentId,
       kind: change.kind,
       slot_id: change.slotId,
@@ -254,12 +256,22 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
       starts_at: change.kind === "moved" ? new Date(zonedInstant(change.date, change.time)).toISOString() : null,
       duration_min: change.kind === "moved" ? (change.durationMin ?? null) : null,
       note: change.note,
-      charged,
-    });
-    if (error) return fail(messages.error.saveFailed);
+    };
+    let { data: inserted, error } = await supabase.from("lesson_changes").insert({ ...row, charged }).select("id").single();
+    // sem a migração de mensalidades a coluna `charged` não existe: grava sem ela
+    if (isMissingSchema(error)) {
+      chargedSaved = false;
+      ({ data: inserted, error } = await supabase.from("lesson_changes").insert(row).select("id").single());
+    }
+    if (error || !inserted) return fail(messages.error.saveFailed);
+    const stale = (previous ?? []).map((p) => p.id as string).filter((x) => x !== inserted.id);
+    if (stale.length) await supabase.from("lesson_changes").delete().in("id", stale);
   }
   refresh(studentId);
-  if (change.kind === "cancelled") return ok(charged ? "Aula cancelada com menos de 24h: fica cobrada, sem reposição." : "Aula cancelada. O aluno tem direito a reposição.");
+  if (change.kind === "cancelled") {
+    if (charged && !chargedSaved) return ok("Aula cancelada com menos de 24h. A marcação de aula cobrada só passa a ser gravada depois da migração de mensalidades.");
+    return ok(charged ? "Aula cancelada com menos de 24h: fica cobrada, sem reposição." : "Aula cancelada. O aluno tem direito a reposição.");
+  }
   if (change.kind === "moved") return ok(outsideMonth ? "Aula remarcada. Atenção: ficou fora do mês da aula original (contrato, 6.2)." : "Aula remarcada.");
   return ok("Aula extra marcada.");
 }

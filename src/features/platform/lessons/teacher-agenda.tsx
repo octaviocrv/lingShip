@@ -5,7 +5,7 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { addDays, dayLabel, hourLabel, localDate, localTime } from "@/lib/lessons";
 import type { AgendaItem } from "@/server/repositories/lessons";
-import { BtnLink, Card, CardHeader } from "../components/ui";
+import { BtnLink, Card, CardHeader, DetailsLink } from "../components/ui";
 import { JoinButton, OccurrenceBadges } from "./lesson-card";
 
 /** "Hoje", "Amanhã" ou "Quinta-feira, 26 de novembro". */
@@ -48,6 +48,7 @@ export function TeacherAgenda({ items, now }: { items: AgendaItem[]; now: number
                       <span className="flex gap-1.5">
                         <OccurrenceBadges occurrence={i} now={now} />
                       </span>
+                      <DetailsLink label="Detalhes" href={routes.platform.teacher.schedule(i.studentId)} replace scroll={false} aria-haspopup="dialog" aria-label={`Ver detalhes das aulas de ${i.studentName}`} />
                       {i.kind !== "cancelled" &&
                         (i.joinHref ? (
                           <JoinButton href={i.joinHref} size="sm" label="Entrar" />

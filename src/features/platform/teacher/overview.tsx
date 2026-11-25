@@ -4,7 +4,8 @@ import { routes } from "@/config/routes";
 import type { PendingReview } from "@/server/repositories/contents";
 import type { AgendaItem } from "@/server/repositories/lessons";
 import { TeacherAgenda } from "../lessons/teacher-agenda";
-import { Card, CardHeader, CardLink, IconTile, PageHeader } from "../components/ui";
+import { dayTimeBR } from "@/lib/format";
+import { btnClass, Card, CardHeader, CardLink, PageHeader, StatCard } from "../components/ui";
 
 type LearningOverview = { activeStudents: number; totalStudents: number; pendingPublication: number };
 
@@ -12,12 +13,12 @@ type LearningOverview = { activeStudents: number; totalStudents: number; pending
 export function TeacherOverview({ live, agenda, reviews }: { live: LearningOverview; agenda: { now: number; items: AgendaItem[] }; reviews: { total: number; items: PendingReview[] } }) {
   return (
     <div className="space-y-6">
-      <PageHeader title="Visão pedagógica" description="Acompanhamento dos alunos, conteúdos, aulas e publicações. Vendas, valores e acessos ficam na Administração Técnica." />
+      <PageHeader title="Visão pedagógica" description="Acompanhamento dos alunos, conteúdos, aulas e publicações." />
       <TeacherAgenda items={agenda.items} now={agenda.now} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Metric icon={Users} tone="purple" label="Alunos ativos" value={live.activeStudents} hint={`${live.totalStudents} cadastrados no total.`} />
-        <Metric icon={FileClock} tone="orange" label="Itens para publicar" value={live.pendingPublication} hint="Encontros e produções em rascunho." />
-        <Metric icon={ClipboardCheck} tone="success" label="Entregas para corrigir" value={reviews.total} hint={reviews.total ? "Atividades enviadas que esperam sua devolutiva." : "Nenhuma entrega esperando devolutiva."} />
+        <StatCard icon={Users} tone="purple" label="Alunos ativos" value={live.activeStudents} hint={`${live.totalStudents} cadastrados no total.`} />
+        <StatCard icon={FileClock} tone="orange" label="Itens para publicar" value={live.pendingPublication} hint="Encontros e produções em rascunho." />
+        <StatCard icon={ClipboardCheck} tone="success" label="Entregas para corrigir" value={reviews.total} hint={reviews.total ? "Atividades enviadas que esperam sua devolutiva." : "Nenhuma entrega esperando devolutiva."} />
       </div>
       {reviews.items.length > 0 && (
         <Card>
@@ -29,7 +30,8 @@ export function TeacherOverview({ live, agenda, reviews }: { live: LearningOverv
                   <span className="text-[0.9rem] text-ink">
                     <span className="font-semibold text-midnight">{r.studentName}</span> · {r.assignmentTitle}
                   </span>
-                  <span className="text-[0.76rem] text-muted">Enviada em {sentOn(r.submittedAt)}</span>
+                  <span className="text-[0.76rem] text-muted">Enviada em {dayTimeBR(r.submittedAt)}</span>
+                  <span aria-hidden className={btnClass("soft", "sm")}><ClipboardCheck />Corrigir</span>
                 </Link>
               </li>
             ))}
@@ -46,20 +48,5 @@ export function TeacherOverview({ live, agenda, reviews }: { live: LearningOverv
         </div>
       </Card>
     </div>
-  );
-}
-
-const sentOn = (iso: string) =>
-  new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
-
-function Metric({ icon: Icon, tone, label, value, hint }: { icon: typeof Users; tone: "purple" | "orange" | "success"; label: string; value: number | string; hint: string }) {
-  return (
-    <Card as="div" className="lg:p-5">
-      <div className="flex items-center gap-3.5">
-        <IconTile icon={Icon} tone={tone} />
-        <div><p className="text-[0.8rem] text-muted">{label}</p><p className="text-[1.45rem] font-semibold text-midnight">{value}</p></div>
-      </div>
-      <p className="mt-3 text-[0.76rem] text-muted">{hint}</p>
-    </Card>
   );
 }

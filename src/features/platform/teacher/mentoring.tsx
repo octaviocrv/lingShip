@@ -19,7 +19,7 @@ export function TeacherMentoring() {
 
   return (
     <>
-      <PageHeader title="Mentoria" description="Abra e feche vagas, leia candidaturas e acompanhe cada ciclo." />
+      <PageHeader title="Mentoria" description="Vagas, candidaturas e ciclos." />
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card className="flex flex-col">

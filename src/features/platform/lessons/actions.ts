@@ -203,7 +203,6 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
   const { supabase } = ctx;
   let outsideMonth = false;
   let charged = false;
-  let chargedSaved = true;
 
   if (change.kind !== "cancelled") {
     const start = zonedInstant(change.date, change.time);
@@ -260,7 +259,6 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
     let { data: inserted, error } = await supabase.from("lesson_changes").insert({ ...row, charged }).select("id").single();
     // sem a migração de mensalidades a coluna `charged` não existe: grava sem ela
     if (isMissingSchema(error)) {
-      chargedSaved = false;
       ({ data: inserted, error } = await supabase.from("lesson_changes").insert(row).select("id").single());
     }
     if (error || !inserted) return fail(messages.error.saveFailed);
@@ -269,8 +267,7 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
   }
   refresh(studentId);
   if (change.kind === "cancelled") {
-    if (charged && !chargedSaved) return ok("Aula cancelada com menos de 24h. A marcação de aula cobrada só passa a ser gravada depois da migração de mensalidades.");
-    return ok(charged ? "Aula cancelada com menos de 24h: fica cobrada, sem reposição." : "Aula cancelada. O aluno tem direito a reposição.");
+    return ok(charged ? "Aula cancelada com menos de 24h de antecedência. Sem reposição." : "Aula cancelada. O aluno tem direito a reposição.");
   }
   if (change.kind === "moved") return ok(outsideMonth ? "Aula remarcada. Atenção: ficou fora do mês da aula original (contrato, 6.2)." : "Aula remarcada.");
   return ok("Aula extra marcada.");

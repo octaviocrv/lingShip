@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/feedback";
 import { cn } from "@/lib/cn";
 import { contentTypeLabel, type ContentItem } from "@/domain/types";
 import { listContents } from "@/server/repositories/contents";
-import { Card, IconTile, PageHeader, Pill } from "../components/ui";
+import { Card, IconTile, OpenCue, PageHeader, Pill } from "../components/ui";
 import { NewContent } from "./new-content-form";
 
 type Filter = "todos" | "material" | "atividade";
@@ -42,7 +42,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
     <>
       <PageHeader
         title="Conteúdos"
-        description="Materiais e atividades que valem para todos os alunos. Cada um nasce como rascunho até você publicar."
+        description="Materiais e atividades para todos os alunos. Nascem como rascunho."
         actions={<NewContent />}
       />
 
@@ -97,6 +97,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                     {item.deliveries} {item.deliveries === 1 ? "entrega" : "entregas"}
                   </span>
                 )}
+                <span className="ml-auto"><OpenCue /></span>
               </p>
             </Card>
           ))}

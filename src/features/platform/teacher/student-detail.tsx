@@ -3,18 +3,11 @@ import { Activity, ArrowLeft, BarChart3, CalendarDays, FileClock, Lock, MessageS
 import { EmptyState } from "@/components/feedback";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
-import { dateBR } from "@/lib/format";
+import { dateBR, initialsOf } from "@/lib/format";
 import { productionKindLabel, studentStatusLabel, type Production, type ProductionKind, type StudentDetail } from "@/domain/types";
-import { Avatar, Card, CardHeader, PageHeader, Pill } from "../components/ui";
+import { Avatar, Card, CardHeader, DetailRow, PageHeader, Pill } from "../components/ui";
 import { ProductionVisibility, StudentActions } from "./student-actions";
 import { BarList, MonthlyBars, Split } from "../admin/ui";
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
 /** Ficha individual: perfil, observações privadas e a linha do tempo de encontros e produções. */
 export function StudentDetailView({ student }: { student: StudentDetail }) {
@@ -128,9 +121,9 @@ export function StudentDetailView({ student }: { student: StudentDetail }) {
           <Card>
             <CardHeader title="Perfil" icon={Target} />
             <dl className="space-y-3 text-[0.88rem]">
-              <Row label="Objetivo" value={student.goal} />
-              <Row label="Área de atuação" value={student.occupation} />
-              <Row label="WhatsApp" value={student.phone} />
+              <DetailRow label="Objetivo" value={student.goal} />
+              <DetailRow label="Área de atuação" value={student.occupation} />
+              <DetailRow label="WhatsApp" value={student.phone} />
             </dl>
           </Card>
 
@@ -175,15 +168,6 @@ function activityByMonth(student: StudentDetail) {
   for (const session of student.timeline) add(session.heldOn, "sessions");
   for (const production of [...student.timeline.flatMap((session) => session.productions), ...student.loose]) add(production.occurredOn, "productions");
   return months;
-}
-
-function Row({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div>
-      <dt className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt>
-      <dd className="mt-0.5 text-ink">{value ?? <span className="text-muted">Não informado</span>}</dd>
-    </div>
-  );
 }
 
 function ProductionItem({ production, studentId }: { production: Production; studentId: string }) {

@@ -4,7 +4,7 @@ import { BookOpen, CheckCircle2, GraduationCap, Layers, Pencil, Users } from "lu
 import { routes } from "@/config/routes";
 import { EmptyState } from "@/components/feedback";
 import { listCourses } from "@/server/repositories/courses";
-import { Card, PageHeader, Pill } from "../components/ui";
+import { Card, OpenCue, PageHeader, Pill } from "../components/ui";
 import { NewCourse } from "./new-course-form";
 
 export const StatusPill = ({ status }: { status: "draft" | "published" | "archived" }) =>
@@ -26,7 +26,7 @@ export async function TeacherCourses() {
     <>
       <PageHeader
         title="Cursos"
-        description="Crie cursos, organize módulos e aulas e libere para os alunos que você escolher."
+        description="Crie cursos e módulos e libere para os alunos."
         actions={<NewCourse />}
       />
 
@@ -72,6 +72,7 @@ export async function TeacherCourses() {
                     <Users aria-hidden className="size-4" />
                     {c.students} {c.students === 1 ? "aluno" : "alunos"}
                   </span>
+                  <span className="ml-auto"><OpenCue /></span>
                 </p>
               </div>
             </Card>

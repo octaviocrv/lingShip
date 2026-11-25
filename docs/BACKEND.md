@@ -45,6 +45,7 @@ Formulário (client)      ->  Server Action (features/*/actions)  ->  requireRol
 | `…20261129000000_aulas_particulares` | Link do Meet e endereço curto `/aula/<slug>` por aluno, horários fixos e mudanças pontuais (remarcar, cancelar, extra). A agenda é calculada, não gravada. |
 | `…20261130000000_mensalidades` | **Ainda não aplicada no Supabase real.** Planos, pagamentos e recessos (só o admin lê valores) e `lesson_changes.charged` (aula cancelada com menos de 24h). Até ser aplicada, a agenda funciona sem a marcação "cobrada" e as telas de Mensalidades e Financeiro mostram um aviso. |
 | `…20261201000000_revisao_espacada` | **Ainda não aplicada no Supabase real.** `flashcards` (cartões por aluno: frente, verso, exemplo, categoria, encontro de origem, ativo/pausado, etapa e próxima data) e `review_attempts` (histórico de respostas). O aluno só lê os próprios cartões ativos e responde pela função `review_flashcard()` (agenda 1, 3, 7, 14 e 30 dias; "de novo" volta para amanhã). O admin vê só agregados por `admin_review_usage()`. Até ser aplicada, a aba Revisão da ficha e a tela Revisão do aluno mostram um aviso. |
+| `…20261202000000_equipe_nos_dois_paineis` | **Ainda não aplicada no Supabase real.** `is_teacher()` e `is_admin()` passam a reconhecer a equipe inteira (`teacher` e `admin`): a professora entra no painel de métricas e a administração técnica no painel da professora, sem trocar de conta. Os papéis continuam separados (cada um abre no próprio painel); aluno segue fora dos dois. |
 
 Decisões que valem lembrar:
 
@@ -116,6 +117,7 @@ Em 25/11/2026 o banco real tinha tudo até `20261129000000_aulas_particulares` (
 
 1. `20261130000000_mensalidades.sql`: muda permissões (o admin passa a ler nome/status dos alunos e a agenda) e cria as tabelas de valores. Só cria e acrescenta: nenhuma linha existente é apagada.
 2. `20261201000000_revisao_espacada.sql`: só cria tipos, tabelas, função e políticas novas.
+3. `20261202000000_equipe_nos_dois_paineis.sql`: só troca o corpo de `is_teacher()` e `is_admin()` (professora e admin passam a valer nas duas). Sem ela, o botão de troca de painel leva a uma tela sem dados ou com erro de permissão.
 
 Antes de aplicar: `npm run db:test` (aplica tudo em PGlite e roda os testes de RLS). Para aplicar: SQL Editor do Supabase (colar o arquivo) ou `npx supabase db push`.
 

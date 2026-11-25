@@ -41,6 +41,10 @@ Formulário (client)      ->  Server Action (features/*/actions)  ->  requireRol
 | `…20261126000000_percurso_do_aluno` | Correção ligada ao original (`productions.revision_of`, o original nunca muda), `tags` (temas), tipo `argument`, `study_references` (livros, vídeos, filmes), `student_media` (fotos no bucket privado `student-media`, pasta `<student_id>/`) e `learning_milestones` (momentos marcantes). RLS igual ao resto: aluno lê só o que é dele e publicado; no Storage só assina URL de foto com linha publicada dele. |
 | `…20261127000000_cursos` | Cursos: `courses`, `course_modules`, `lessons`, `attachments` (anexos reaproveitáveis), `course_access` (a professora libera cada curso para alunos específicos) e `lesson_progress`. O aluno só vê curso **publicado e liberado**; o mesmo vale para vídeo e anexos no bucket privado `course-files` (pasta = id do curso). Limite de 50 MB por arquivo (plano gratuito): ao assinar o Pro, subir o limite do bucket e `MAX_UPLOAD_BYTES` em `features/platform/courses/limits.ts`. |
 | `…20261127000100_conteudos` | Conteúdos para todos os alunos: `assignments.student_id` passa a aceitar nulo (= todos), uma entrega por aluno (`submissions`), anexos também em materiais e atividades, buckets `content-files` (anexos) e `submission-files` (entregas; o aluno só mexe na própria pasta). |
+| `…20261128000000_gestao_pedagogica` | Objetivo e foco atual do aluno, histórico automático das transcrições (`production_history`) e exclusões que preservam os registros ligados. |
+| `…20261129000000_aulas_particulares` | Link do Meet e endereço curto `/aula/<slug>` por aluno, horários fixos e mudanças pontuais (remarcar, cancelar, extra). A agenda é calculada, não gravada. |
+| `…20261130000000_mensalidades` | **Ainda não aplicada no Supabase real.** Planos, pagamentos e recessos (só o admin lê valores) e `lesson_changes.charged` (aula cancelada com menos de 24h). Até ser aplicada, a agenda funciona sem a marcação "cobrada" e as telas de Mensalidades e Financeiro mostram um aviso. |
+| `…20261201000000_revisao_espacada` | **Ainda não aplicada no Supabase real.** `flashcards` (cartões por aluno: frente, verso, exemplo, categoria, encontro de origem, ativo/pausado, etapa e próxima data) e `review_attempts` (histórico de respostas). O aluno só lê os próprios cartões ativos e responde pela função `review_flashcard()` (agenda 1, 3, 7, 14 e 30 dias; "de novo" volta para amanhã). Até ser aplicada, a aba Revisão da ficha e a tela Revisão do aluno mostram um aviso. |
 
 Decisões que valem lembrar:
 
@@ -106,6 +110,15 @@ npm run curadoria:aplicar -- supabase/seed/real/curadoria/<aluno>.json   # sobe 
 - Substitui só o que tem `source = 'import'` daquele aluno. Se `importar:alunos` rodar de novo, rode a curadoria em seguida.
 - Feita até agora: 1 aluno (piloto), publicada.
 
+### Migrações que faltam aplicar no Supabase real
+
+Em 25/11/2026 o banco real tinha tudo até `20261129000000_aulas_particulares` (a de cursos está aplicada, só não aparece no histórico do CLI). Faltam, nesta ordem:
+
+1. `20261130000000_mensalidades.sql`: muda permissões (o admin passa a ler nome/status dos alunos e a agenda) e cria as tabelas de valores. Só cria e acrescenta: nenhuma linha existente é apagada.
+2. `20261201000000_revisao_espacada.sql`: só cria tipos, tabelas, função e políticas novas.
+
+Antes de aplicar: `npm run db:test` (aplica tudo em PGlite e roda os testes de RLS). Para aplicar: SQL Editor do Supabase (colar o arquivo) ou `npx supabase db push`.
+
 ## 6. O que ainda depende de algo externo
 
 Registrado em código em `src/features/platform/pending/modules.ts`. Com dados reais ligados, essas telas mostram "Em breve" em vez de conteúdo fictício; no modo demo continuam como estavam.
@@ -116,7 +129,7 @@ Registrado em código em `src/features/platform/pending/modules.ts`. Com dados r
 | Conversas e Explorar | Conteúdo pedagógico da Vanessa (cursos, materiais e exercícios já estão ligados ao banco) |
 | Mentoria | Modelagem das candidaturas e ciclos |
 | Compras, assinatura, vendas, cupons | Pagamentos (fora do MVP) |
-| Configurações do aluno | Edição de perfil e fluxo de exclusão de dados (LGPD) |
+| Exclusão de dados pedida pelo aluno | Hoje o pedido sai por e-mail (botão em Configurações); falta o fluxo dentro da plataforma (etapa 8) |
 | Entrar com Google/Apple | Configurar os provedores no Supabase (e decidir se faz sentido com conta só por convite) |
 | Transcrição e resumo por IA | Etapa posterior (OpenAI), com revisão humana |
 

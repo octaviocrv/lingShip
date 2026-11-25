@@ -14,7 +14,7 @@ export const dependencyLabel: Record<Dependency, string> = {
   ai: "Transcrição e resumo por IA (etapa posterior)",
 };
 
-// Já conectados ao banco (fora desta lista): login, alunos, ficha do aluno, início, meu percurso, cursos, conteúdos (materiais e exercícios), configurações do aluno.
+// Já conectados ao banco (fora desta lista): login, alunos, ficha do aluno, início, meu percurso, cursos, conteúdos (materiais e exercícios), configurações do aluno, revisão espaçada (aguarda a migração 20261201000000).
 // Painel financeiro da professora (receita, vendas) depende de pagamentos e não existe no modo real.
 export const pendingModules = {
   conversations: { title: "Conversas", dependsOn: ["database", "content"] },

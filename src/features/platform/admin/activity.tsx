@@ -8,13 +8,13 @@ import { actionLabel, entityLabel } from "./labels";
 
 const tone = { INSERT: "success", UPDATE: "purple", DELETE: "warning" } as const;
 
-/** Auditoria: quem alterou dados de alunos e quando. Não mostra o que foi escrito, só o que mudou. */
+/** Histórico técnico: quem alterou dados e quando. Não mede o que o aluno estudou ou assistiu. */
 export function AdminActivityView({ events, limit }: { events: AuditEvent[]; limit: number }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Atividade e auditoria"
-        description="Registro automático das alterações em cadastros, encontros, observações privadas e consentimentos. O texto das alterações não é guardado nem exibido."
+        title="Histórico de auditoria"
+        description="Registro técnico de alterações feitas pela professora ou pelo sistema. Não é um histórico do que o aluno estudou, assistiu ou fez na plataforma."
       />
       <Card>
         <CardHeader title={`Últimos ${events.length} eventos`} icon={Activity} description={events.length >= limit ? `Mostrando os ${limit} mais recentes.` : undefined} />

@@ -137,3 +137,29 @@ export async function getAuthPublicSettings(): Promise<AuthPublicSettings | null
 
 /** Há chave secreta no servidor? (só o booleano; o valor nunca é lido nem exibido) */
 export const hasSecretKey = () => Boolean(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+/** Indicadores financeiros das aulas particulares (admin_finance: só agregados, sem nomes). */
+export type AdminFinance = {
+  generated_at: string;
+  month: string;
+  plans: {
+    active_students: number;
+    with_plan: number;
+    monthly_expected: number;
+    lessons_per_month: number;
+    avg_lesson_price: number;
+    min_lesson_price: number;
+    max_lesson_price: number;
+    by_period: Partial<Record<"monthly" | "quarterly" | "semiannual" | "annual", number>>;
+  };
+  price_bands: { weekly_lessons: number; lesson_price: number; students: number; lessons_per_month: number; monthly_fee: number }[];
+  price_by_year: { year: number | null; students: number; avg_lesson_price: number }[];
+  current: { paid_count: number; received: number; registered_due: number };
+  open: { pending: number; overdue: number; amount: number };
+  monthly: { month: string; received: number; due: number }[];
+  schedule: { slots: number; weekly_hours: number; by_weekday: Partial<Record<string, number>> };
+  contracts: { ending_60d: number; notice_due_30d: number; expired: number };
+  recess: { starts_on: string; ends_on: string; label: string }[];
+};
+
+export const getAdminFinance = () => rpc<AdminFinance>("admin_finance");

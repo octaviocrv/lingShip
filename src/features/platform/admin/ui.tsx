@@ -13,12 +13,14 @@ export function StatCard({
   label,
   value,
   hint,
+  action,
   tone = "purple",
 }: {
   icon: LucideIcon;
   label: string;
   value: ReactNode;
   hint?: ReactNode;
+  action?: ReactNode;
   tone?: "purple" | "success" | "orange" | "coral";
 }) {
   return (
@@ -26,7 +28,10 @@ export function StatCard({
       <div className="flex items-center gap-3.5">
         <IconTile icon={icon} tone={tone} />
         <div className="min-w-0">
-          <p className="text-[0.8rem] text-muted">{label}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-[0.8rem] text-muted">{label}</p>
+            {action}
+          </div>
           <p className="text-[1.45rem] font-semibold tabular-nums leading-tight text-midnight">{value}</p>
         </div>
       </div>

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { AdminContentView } from "@/features/platform/admin/content";
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
 import { requireAdmin } from "@/server/auth/session";
-import { getAdminOverview } from "@/server/repositories/admin";
 
-export const metadata: Metadata = { title: "Conteúdo e uso · Administração" };
+export const metadata: Metadata = { title: "Administração" };
 
 export default async function Page() {
   await requireAdmin();
-  return <AdminContentView data={await getAdminOverview()} />;
+  redirect(routes.platform.admin.home);
 }

@@ -1,218 +1,53 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { Calculator, History, Wallet } from "lucide-react";
-import { EmptyState } from "@/components/feedback";
-import { Field } from "@/components/ui/form/text-field";
-import { contractPolicy } from "@/config/contract-policy";
+import { notFound } from "next/navigation";
+import { requireFinance } from "@/server/auth/finance";
 import { routes } from "@/config/routes";
-import { cn } from "@/lib/cn";
 import { brl, dateBR } from "@/lib/format";
-import {
-  contractEndFor,
-  earlyTerminationFee,
-  monthName,
-  paymentStatus,
-  paymentStatusLabel,
-  planPeriodLabel,
-  proRata,
-  renewalNoticeBy,
-  suggestedLessonsPerMonth,
-  type PlanPeriod,
-} from "@/lib/billing";
-import type { StudentBilling } from "@/server/repositories/billing";
-import { Btn, Card, CardHeader, Pill } from "../components/ui";
-import { ConfirmButton } from "../courses/confirm-button";
-import { inputClass } from "../courses/new-course-form";
-import { Toast, useAction } from "../courses/use-action";
-import { deletePlanAction, savePlanAction } from "./actions";
+import { monthName, monthStart } from "@/lib/billing";
+import { Card, CardHeader, PageHeader, BtnLink } from "../components/ui";
+import { inputClass } from "../components/form-styles";
+import { FinanceForm } from "./finance-form";
+import { saveCondition } from "./version-actions";
 
-const selectClass = `${inputClass} cursor-pointer`;
-const periods = Object.keys(planPeriodLabel) as PlanPeriod[];
-const num = (v: string) => Number(v.replace(",", "."));
-
-/** Plano e pagamentos de um aluno (área administrativa): o que contratou, quanto paga e o histórico. */
-export function PlanPanel({ studentId, billing }: { studentId: string; billing: StudentBilling }) {
-  const { plan, today } = billing;
-  const { run, pending, result, setResult } = useAction();
-  const [period, setPeriod] = useState<PlanPeriod>(plan?.period ?? "monthly");
-  const [weekly, setWeekly] = useState(plan?.weeklyLessons ?? 1);
-  const [lessons, setLessons] = useState(String(plan?.lessonsPerMonth ?? 4));
-  const [fee, setFee] = useState(plan ? String(plan.monthlyFee) : "");
-  const [dueDay, setDueDay] = useState(plan?.dueDay ?? contractPolicy.dueDay);
-  const [start, setStart] = useState(plan?.contractStart ?? "");
-  const [end, setEnd] = useState(plan?.contractEnd ?? "");
-  const [feeSince, setFeeSince] = useState(plan?.feeSince ?? "");
-  const [note, setNote] = useState(plan?.note ?? "");
-
-  const lessonsN = Math.max(0, Math.floor(num(lessons) || 0));
-  const feeN = num(fee) || 0;
-  const perLesson = lessonsN ? feeN / lessonsN : 0;
-  const draft = { monthlyFee: feeN, lessonsPerMonth: lessonsN || 1, dueDay, contractEnd: end || null };
-  const prorata = start && feeN && billing.slots.length ? proRata(draft, billing.slots, start) : null;
-  const termination = end ? earlyTerminationFee(draft, today) : null;
-
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader title="Plano contratado" icon={Wallet} description="Período, frequência e valor. O valor por aula é calculado sozinho. A professora e o aluno não veem estes dados." />
-        <form
-          className="space-y-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(() =>
-              savePlanAction(studentId, {
-                period,
-                weeklyLessons: weekly,
-                lessonsPerMonth: lessonsN,
-                monthlyFee: feeN,
-                dueDay,
-                contractStart: start || null,
-                contractEnd: end || null,
-                feeSince: feeSince || null,
-                note,
-              }),
-            );
-          }}
-        >
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Plano" htmlFor="plan-period">
-              <select
-                id="plan-period"
-                value={period}
-                onChange={(e) => {
-                  const next = e.target.value as PlanPeriod;
-                  setPeriod(next);
-                  if (start && !plan?.contractEnd) setEnd(contractEndFor(start, next));
-                }}
-                className={selectClass}
-              >
-                {periods.map((p) => (
-                  <option key={p} value={p}>{planPeriodLabel[p]}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Aulas por semana" htmlFor="plan-weekly">
-              <select
-                id="plan-weekly"
-                value={weekly}
-                onChange={(e) => {
-                  const w = Number(e.target.value);
-                  // acompanha a sugestão enquanto a professora não mexeu nas aulas do mês
-                  if (lessonsN === suggestedLessonsPerMonth(weekly)) setLessons(String(suggestedLessonsPerMonth(w)));
-                  setWeekly(w);
-                }}
-                className={selectClass}
-              >
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{n}x por semana</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Aulas no mês" htmlFor="plan-lessons">
-              <input id="plan-lessons" inputMode="numeric" required value={lessons} onChange={(e) => setLessons(e.target.value)} className={inputClass} />
-            </Field>
-            <Field label="Mensalidade (R$)" htmlFor="plan-fee">
-              <input id="plan-fee" inputMode="decimal" required value={fee} onChange={(e) => setFee(e.target.value)} placeholder="400" className={inputClass} />
-            </Field>
-          </div>
-
-          <p className="rounded-tile bg-surface px-4 py-3 text-[0.86rem] text-midnight">
-            Valor por aula: <strong className="tabular-nums">{brl(perLesson)}</strong>
-            <span className="text-muted"> · {brl(perLesson)} por hora de aula ({lessonsN} aulas de 1h no mês)</span>
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Vencimento (dia)" htmlFor="plan-due">
-              <input id="plan-due" type="number" min={1} max={28} required value={dueDay} onChange={(e) => setDueDay(Number(e.target.value))} className={inputClass} />
-            </Field>
-            <Field label="Início do contrato" htmlFor="plan-start">
-              <input
-                id="plan-start"
-                type="date"
-                value={start}
-                onChange={(e) => {
-                  setStart(e.target.value);
-                  if (e.target.value && !end) setEnd(contractEndFor(e.target.value, period));
-                }}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Fim da vigência" htmlFor="plan-end">
-              <input id="plan-end" type="date" min={start || undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass} />
-            </Field>
-            <Field label="Valor atual desde" htmlFor="plan-since">
-              <input id="plan-since" type="date" value={feeSince} onChange={(e) => setFeeSince(e.target.value)} className={inputClass} />
-            </Field>
-          </div>
-          <Field label="Observação" htmlFor="plan-note">
-            <input id="plan-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: valor antigo de 2025, revisar em janeiro" className={inputClass} />
-          </Field>
-
-          <div className="flex flex-wrap gap-2">
-            <Btn type="submit" loading={pending}>{plan ? "Salvar alterações" : "Cadastrar plano"}</Btn>
-            {plan && (
-              <ConfirmButton confirmLabel="Sim, remover plano" pending={pending} onConfirm={() => run(() => deletePlanAction(studentId))}>
-                Remover plano
-              </ConfirmButton>
-            )}
-          </div>
-        </form>
-        <Toast result={result} onClose={() => setResult(null)} />
-      </Card>
-
-      <Card>
-        <CardHeader title="Contas do contrato" icon={Calculator} description="Calculadas com os valores acima (mesmo antes de salvar)." />
-        <ul className="space-y-3 text-[0.86rem] text-ink">
-          <li>
-            <strong className="text-midnight">Primeiro mês proporcional (4.2):</strong>{" "}
-            {prorata
-              ? `${prorata.lessons} aula${prorata.lessons === 1 ? "" : "s"} entre ${dateBR(start)} e ${dateBR(prorata.until)} = ${brl(prorata.amount)}.`
-              : "informe o início do contrato e cadastre os horários fixos na aba Aulas."}
-          </li>
-          <li>
-            <strong className="text-midnight">Aviso de não renovação (7.1):</strong>{" "}
-            {end ? `até ${dateBR(renewalNoticeBy(end))} (30 dias antes do fim, ${dateBR(end)}).` : "sem fim de vigência cadastrado."}
-          </li>
-          <li>
-            <strong className="text-midnight">Multa se encerrar hoje (7.3):</strong>{" "}
-            {termination && termination.months > 0
-              ? `${termination.months} ${termination.months === 1 ? "mês restante" : "meses restantes"} × ${brl(feeN)} × 15% = ${brl(termination.fee)}.`
-              : "não se aplica (sem vigência em aberto)."}
-          </li>
-        </ul>
-      </Card>
-
-      <Card>
-        <CardHeader
-          title="Histórico de pagamentos"
-          icon={History}
-          action={<Link href={routes.platform.admin.billing} className="text-[0.8rem] font-semibold text-purple hover:text-purple-deep">Ir para Mensalidades →</Link>}
-        />
-        {billing.payments.length === 0 ? (
-          <EmptyState size="inline" title="Nenhum pagamento registrado" description="Os pagamentos marcados em Mensalidades aparecem aqui." />
-        ) : (
-          <ul className="divide-y divide-hairline">
-            {billing.payments.map((p) => {
-              const status = paymentStatus(p.month, plan, p, today);
-              return (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-[0.86rem]">
-                  <span className="font-semibold capitalize text-midnight">{monthName(p.month)}</span>
-                  <span className="flex flex-wrap items-center gap-3">
-                    <span className={cn("tabular-nums", status === "paid" ? "text-ink" : "text-muted")}>
-                      {brl(p.amountPaid ?? p.amountDue)}
-                      {p.paidOn && <span className="text-muted"> em {dateBR(p.paidOn)}</span>}
-                    </span>
-                    <Pill tone={status === "paid" ? "success" : status === "overdue" ? "warning" : "neutral"}>{paymentStatusLabel[status]}</Pill>
-                  </span>
-                  {p.note && <span className="w-full text-[0.76rem] text-muted">{p.note}</span>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-    </div>
-  );
+export async function PlanPanel({studentId,month}:{studentId:string;month:string}) {
+  const db=await requireFinance();
+  const [student,versions,payments,rates,revisions]=await Promise.all([
+    db.from("students").select("full_name").eq("id",studentId).maybeSingle(),
+    db.from("student_plans").select("*").eq("student_id",studentId).order("effective_month",{ascending:false}).order("version_id",{ascending:false}),
+    db.from("payments").select("id,ref_month,amount_due,amount_paid,paid_on").eq("student_id",studentId).order("ref_month",{ascending:false}),
+    db.from("financial_rates").select("label,archived").lte("since_month",monthStart(month)).order("since_month",{ascending:false}).order("id",{ascending:false}),
+    db.from("payment_revisions").select("*").eq("student_id",studentId).order("revision_id",{ascending:false})
+  ]);
+  if([student,versions,payments,rates,revisions].some(r=>r.error)) throw new Error("Falha ao carregar as condições.");
+  if(!student.data) notFound();
+  const latest=versions.data?.find(v=>v.effective_month<=monthStart(month));
+  const plan=latest?.inactive ? null : latest;
+  const labels=new Map<string,boolean>();
+  for(const r of rates.data??[]) if(!labels.has(r.label)) labels.set(r.label,r.archived);
+  return <div className="space-y-5">
+    <Link className="font-semibold text-purple" href={routes.platform.admin.finance+"?mes="+month}>← Fechamento de {monthName(month)}</Link>
+    <PageHeader title={student.data.full_name} description="Condições individuais e recebimentos" actions={<BtnLink variant="secondary" href={routes.platform.teacher.schedule(studentId)}>Configurar horários</BtnLink>}/>
+    <Card><CardHeader title="Condição individual" description="Informe a primeira competência da alteração. O desconto é mensal e já entra no valor previsto."/>
+      <FinanceForm key={String(latest?.version_id??"new")+month} action={saveCondition} submit="Salvar condição" end={plan?"Encerrar condição":undefined}>
+        <input type="hidden" name="student" value={studentId}/>
+        <label>Vigente a partir de<input name="month" type="month" required defaultValue={month} className={inputClass}/></label>
+        <label>Modalidade ou nome do plano (opcional)<input name="label" maxLength={100} list="rates" defaultValue={plan?.plan_label??""} className={inputClass}/></label>
+        <datalist id="rates">{[...labels].filter(([,archived])=>!archived).map(([label])=><option key={label}>{label}</option>)}</datalist>
+        <label>Mensalidade antes do desconto (R$)<input name="amount" type="number" min="0" step=".01" required defaultValue={plan?Number(plan.monthly_fee)+Number(plan.discount):""} className={inputClass}/></label>
+        <label>Desconto mensal (R$)<input name="discount" type="number" min="0" step=".01" required defaultValue={plan?.discount??0} className={inputClass}/></label>
+        <label>Aulas por semana<input name="weekly" type="number" min="1" max="7" required defaultValue={plan?.weekly_lessons} className={inputClass}/></label>
+        <label>Aulas mensais de referência<input name="lessons" type="number" min="1" max="40" required defaultValue={plan?.lessons_per_month} className={inputClass}/></label>
+        <label>Início do contrato (opcional)<input name="start" type="date" defaultValue={plan?.contract_start??""} className={inputClass}/></label>
+        <label>Fim do contrato (opcional)<input name="end" type="date" defaultValue={plan?.contract_end??""} className={inputClass}/></label>
+        <label>Dia do vencimento (opcional)<input name="due" type="number" min="1" max="28" defaultValue={plan?.due_day??""} className={inputClass}/></label>
+        <label>Condições combinadas (opcional)<input name="note" maxLength={500} defaultValue={plan?.note??""} className={inputClass}/></label>
+      </FinanceForm></Card>
+    <Card><CardHeader title="Histórico de condições"/>
+      {versions.data?.length ? versions.data.map(v=><p className="border-b border-hairline py-2 text-sm" key={v.version_id}>{monthName(v.effective_month.slice(0,7))} · {v.inactive?"Encerramento":brl(v.monthly_fee)} · {v.plan_label??"Modalidade a conferir"} · {v.weekly_lessons}x/semana{v.discount>0 && " · desconto de "+brl(v.discount)}{v.note && " · "+v.note}</p>) : <p>Nenhuma condição cadastrada.</p>}</Card>
+    <Card><CardHeader title="Recebimentos por competência"/>
+      {payments.data?.length ? payments.data.map(p=><p key={p.id} className="py-2 text-sm">{monthName(p.ref_month.slice(0,7))} · {p.paid_on?brl(p.amount_paid)+" em "+dateBR(p.paid_on):"A conferir"}</p>):<p>Nenhum recebimento registrado.</p>}
+      {!!revisions.data?.length && <details className="mt-4"><summary className="cursor-pointer font-semibold">Lançamentos corrigidos ou desfeitos</summary>
+        {revisions.data.map(r=><p key={r.revision_id} className="py-2 text-sm">{monthName(r.ref_month.slice(0,7))} · previsto {brl(r.previous_amount_due)} · {r.previous_paid_on?brl(r.previous_amount_paid)+" em "+dateBR(r.previous_paid_on):"Sem recebimento confirmado"}{r.previous_note && " · "+r.previous_note}</p>)}</details>}
+    </Card>
+  </div>;
 }

@@ -19,11 +19,12 @@ export const planPeriodMonths: Record<PlanPeriod, number> = { monthly: 1, quarte
 
 export type StudentPlan = {
   studentId: string;
-  period: PlanPeriod;
+  period: PlanPeriod | null;
+  label?: string | null;
   weeklyLessons: number;
   lessonsPerMonth: number;
   monthlyFee: number;
-  dueDay: number;
+  dueDay: number | null;
   contractStart: string | null;
   contractEnd: string | null;
   feeSince: string | null;
@@ -85,16 +86,17 @@ export type PaymentStatus = "paid" | "partial" | "pending" | "overdue" | "none";
 export const paymentStatusLabel: Record<PaymentStatus, string> = {
   paid: "Pago",
   partial: "Pago em parte",
-  pending: "A vencer",
+  pending: "A conferir",
   overdue: "Atrasado",
-  none: "Sem plano",
+  none: "Valor a conferir",
 };
 
 /** Situação da mensalidade de um mês, considerando o plano e o que já foi registrado. */
 export function paymentStatus(month: string, plan: Pick<StudentPlan, "dueDay"> | null, payment: Payment | null, today: string): PaymentStatus {
   if (payment?.paidOn) return (payment.amountPaid ?? 0) + 0.005 < payment.amountDue ? "partial" : "paid";
   if (!plan && !payment) return "none";
-  return today > dueDate(month, plan?.dueDay) ? "overdue" : "pending";
+  if (!payment || !plan?.dueDay) return "pending";
+  return today > dueDate(month, plan.dueDay) ? "overdue" : "pending";
 }
 
 /** Dias de atraso (0 se em dia ou pago). */
@@ -197,8 +199,8 @@ export function proRata(
   start: string,
 ): { lessons: number; amount: number; until: string } {
   const month = monthOf(start);
-  const thisDue = dueDate(month, plan.dueDay);
-  const nextDue = start < thisDue ? thisDue : dueDate(shiftMonth(month, 1), plan.dueDay);
+  const thisDue = dueDate(month, plan.dueDay ?? undefined);
+  const nextDue = start < thisDue ? thisDue : dueDate(shiftMonth(month, 1), plan.dueDay ?? undefined);
   const until = addDays(nextDue, -1);
   const lessons = occurrencesBetween(slots, [], start, until).filter((o) => o.kind === "regular").length;
   return { lessons, amount: round2(lessons * lessonPrice(plan)), until };

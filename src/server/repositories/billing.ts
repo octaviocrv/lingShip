@@ -27,12 +27,14 @@ import { isMissingSchema, selectLessonChanges } from "./lessons";
  */
 
 type PlanRow = {
+  inactive: boolean;
+  plan_label: string | null;
   student_id: string;
-  period: PlanPeriod;
+  period: PlanPeriod | null;
   weekly_lessons: number;
   lessons_per_month: number;
   monthly_fee: string | number;
-  due_day: number;
+  due_day: number | null;
   contract_start: string | null;
   contract_end: string | null;
   fee_since: string | null;
@@ -48,13 +50,14 @@ type PaymentRow = {
   note: string | null;
 };
 
-const PLAN_COLUMNS = "student_id, period, weekly_lessons, lessons_per_month, monthly_fee, due_day, contract_start, contract_end, fee_since, note";
+const PLAN_COLUMNS = "inactive,plan_label,effective_month,version_id,student_id, period, weekly_lessons, lessons_per_month, monthly_fee, due_day, contract_start, contract_end, fee_since, note";
 const PAYMENT_COLUMNS = "id, student_id, ref_month, amount_due, amount_paid, paid_on, note";
 const SLOT_COLUMNS = "id, student_id, weekday, start_time, duration_min, every_weeks, anchor_date, active";
 
 const toPlan = (r: PlanRow): StudentPlan => ({
   studentId: r.student_id,
   period: r.period,
+  label: r.plan_label,
   weeklyLessons: r.weekly_lessons,
   lessonsPerMonth: r.lessons_per_month,
   monthlyFee: Number(r.monthly_fee),
@@ -146,7 +149,7 @@ export async function getBilling(month: string): Promise<BillingOverview> {
   const supabase = await createClient();
   const [students, plans, payments, older, slots, changes, recess] = await Promise.all([
     supabase.from("students").select("id, full_name, status").order("full_name"),
-    supabase.from("student_plans").select(PLAN_COLUMNS),
+    supabase.from("student_plans").select(PLAN_COLUMNS).lte("effective_month",monthStart(month)).order("effective_month").order("version_id"),
     supabase.from("payments").select(PAYMENT_COLUMNS).eq("ref_month", monthStart(month)),
     supabase.from("payments").select(PAYMENT_COLUMNS).lt("ref_month", monthStart(month)).is("paid_on", null).gte("ref_month", monthStart(shiftMonth(month, -12))),
     supabase.from("lesson_slots").select(SLOT_COLUMNS),
@@ -154,9 +157,9 @@ export async function getBilling(month: string): Promise<BillingOverview> {
     supabase.from("recess_periods").select("id, starts_on, ends_on, label").order("starts_on"),
   ]);
   if (isMissingSchema(plans.error)) return { ...empty, pendingMigration: true };
-  if (students.error) throw new Error("Falha ao carregar alunos");
+  if (students.error || plans.error || payments.error || older.error || slots.error || recess.error) throw new Error("Falha ao carregar alunos");
 
-  const planOf = new Map(((plans.data ?? []) as PlanRow[]).map((r) => [r.student_id, toPlan(r)]));
+  const planOf = new Map(((plans.data ?? []) as PlanRow[]).map((r) => [r.student_id, r.inactive ? null : toPlan(r)]));
   const paymentOf = new Map(((payments.data ?? []) as PaymentRow[]).map((r) => [r.student_id, toPayment(r)]));
   const slotList = (slots.data ?? []).map(toSlot);
   const changeList = changes;
@@ -168,7 +171,7 @@ export async function getBilling(month: string): Promise<BillingOverview> {
     const plan = planOf.get(s.id) ?? null;
     const payment = paymentOf.get(s.id) ?? null;
     // pausados/encerrados só entram se houver algo registrado no mês
-    if (s.status !== "active" && !payment) continue;
+    if (s.status !== "active" && !payment && !plan) continue;
     const mySlots = slotList.filter((x) => x.studentId === s.id);
     const myChanges = changeList.filter((x) => x.studentId === s.id);
     const tally = mySlots.length || myChanges.length ? tallyLessons(mySlots, myChanges, recessList, monthStart(month), monthEnd(month)) : emptyTally;
@@ -180,7 +183,7 @@ export async function getBilling(month: string): Promise<BillingOverview> {
       plan,
       payment,
       paymentStatus: status,
-      daysLate: status === "overdue" && plan ? daysLate(month, plan.dueDay, today) : 0,
+      daysLate: status === "overdue" && plan?.dueDay ? daysLate(month, plan.dueDay, today) : 0,
       amountDue: payment?.amountDue ?? plan?.monthlyFee ?? 0,
       lessonPrice: plan ? lessonPrice(plan) : null,
       tally,
@@ -236,30 +239,3 @@ export async function getBilling(month: string): Promise<BillingOverview> {
   };
 }
 
-/** Plano e histórico de pagamentos de um aluno (aba "Plano" da ficha). */
-export type StudentBilling = {
-  /** a migração de mensalidades ainda não foi aplicada no banco */
-  pendingMigration?: boolean;
-  plan: StudentPlan | null;
-  payments: Payment[];
-  slots: LessonSlot[];
-  today: string;
-};
-
-export async function getStudentBilling(studentId: string): Promise<StudentBilling> {
-  const today = localDate(Date.now());
-  if (backendMode !== "supabase") return { plan: null, payments: [], slots: [], today };
-  const supabase = await createClient();
-  const [plan, payments, slots] = await Promise.all([
-    supabase.from("student_plans").select(PLAN_COLUMNS).eq("student_id", studentId).maybeSingle(),
-    supabase.from("payments").select(PAYMENT_COLUMNS).eq("student_id", studentId).order("ref_month", { ascending: false }).limit(24),
-    supabase.from("lesson_slots").select(SLOT_COLUMNS).eq("student_id", studentId),
-  ]);
-  return {
-    pendingMigration: isMissingSchema(plan.error),
-    plan: plan.data ? toPlan(plan.data as PlanRow) : null,
-    payments: ((payments.data ?? []) as PaymentRow[]).map(toPayment),
-    slots: (slots.data ?? []).map(toSlot),
-    today,
-  };
-}

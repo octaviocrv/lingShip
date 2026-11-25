@@ -142,3 +142,13 @@ Registrado em código em `src/features/platform/pending/modules.ts`. Com dados r
 - **Tipos do banco escritos à mão** nos repositórios. Ao ter o projeto, gerar com `npx supabase gen types typescript` e adotar nos repositórios.
 - **LGPD**: antes de abrir para alunos, publicar aviso de privacidade, registrar consentimento (inclusive de responsáveis) e definir retenção (etapa 8 do plano).
 - **Escala da lista de alunos**: `student_overview` calcula contagens por aluno; ótimo para 10–20 alunos. Revisar (índices/paginação) se passar de centenas.
+
+### Fechamento financeiro por competência
+
+A seção **Inteligência financeira para a Vanessa** é acessada pela visão geral de Métricas. O servidor consulta `can_manage_finance()` e o banco exige a mesma autorização por RLS. A tabela de titularidade é provisionada administrativamente com o UUID de perfil confirmado e exige o papel de professora. Não se concede acesso financeiro por nome ou pelo papel de equipe.
+
+As condições individuais em `student_plans` são versionadas por competência e ID de versão. Encerramentos acrescentam uma versão inativa. A tabela comercial guarda suas próprias versões. Os pagamentos continuam na tabela existente; alterações e estornos gravam o estado anterior em `payment_revisions`. A competência e a data efetiva do recebimento são campos distintos.
+
+A prévia de novembro é privada e separada das tabelas operacionais. A referência nominal local está em `docs/gestao-financeira-alunos.md` (ignorada pelo Git). O gerador em `scripts/mensalidades/gerar-sql.mts` prepara somente SQL de conferência. A confirmação por cadastro usa `confirm_november`, em transação, sem substituir horários ativos nem condições existentes. O SQL legado do caderno não integra esse fluxo. Para corrigir valores use uma nova versão; para alterar um horário use a agenda existente. A revisão espaçada utiliza a migração 20261201000000.
+
+O simulador coletivo de reajustes de 2027 e a escolha de indicadores por usuária ficam para a etapa seguinte.

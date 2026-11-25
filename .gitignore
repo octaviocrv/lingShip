@@ -37,3 +37,6 @@ docs/USUARIOS_E_ACESSOS.md
 
 # cookie jar de testes com curl (contém sessão)
 /-X
+
+# Referência interna com dados financeiros individuais
+docs/gestao-financeira-alunos.md

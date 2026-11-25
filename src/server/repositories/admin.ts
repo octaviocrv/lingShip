@@ -188,3 +188,26 @@ export async function getAdminFinance(): Promise<AdminFinance | null> {
   if (error) throw new Error(`Falha em admin_finance: ${error.message}`);
   return data as AdminFinance;
 }
+
+/**
+ * Evolução dos alunos na visão geral: produções por mês e por forma nos últimos `months` meses.
+ * Lê só `kind` e `occurred_on` (nunca o texto) e devolve contagens. Usa o RLS da equipe.
+ */
+export type ProductionTrend = { months: string[]; byKind: Partial<Record<ProductionKind, number[]>> };
+
+export async function getProductionTrend(months = 6): Promise<ProductionTrend> {
+  const now = new Date();
+  const keys = Array.from({ length: months }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1 - i), 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+  const supabase = await createClient();
+  const { data } = await supabase.from("productions").select("kind, occurred_on").gte("occurred_on", `${keys[0]}-01`);
+  const byKind: ProductionTrend["byKind"] = {};
+  for (const row of (data ?? []) as { kind: ProductionKind; occurred_on: string | null }[]) {
+    const index = row.occurred_on ? keys.indexOf(row.occurred_on.slice(0, 7)) : -1;
+    if (index < 0) continue;
+    (byKind[row.kind] ??= Array(months).fill(0))[index] += 1;
+  }
+  return { months: keys, byKind };
+}

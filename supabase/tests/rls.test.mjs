@@ -192,9 +192,9 @@ await test("visão geral respeita o RLS: professora vê todos com contagens; alu
 const [adminUser] = await q(`insert into auth.users (email) values ('dev@ling.test') returning id`);
 await q(`update public.profiles set role = 'admin' where id = $1`, [adminUser.id]); // promoção feita pelo servidor
 
-await test("admin: só o papel admin chama as funções (aluno e professora são barrados)", async () => {
+await test("admin: a equipe (admin e professora) chama as funções; aluno e anônimo são barrados", async () => {
   await fails(() => as(anaUser.id, () => q(`select public.admin_overview()`)), "aluno");
-  await fails(() => as(teacher.id, () => q(`select public.admin_students()`)), "professora");
+  assert.equal((await as(teacher.id, () => q(`select public.admin_students()`)))[0].admin_students.length, 3, "professora no painel de métricas");
   await fails(() => as(null, () => q(`select public.admin_users()`)), "anônimo");
   const [{ admin_overview: o }] = await as(adminUser.id, () => q(`select public.admin_overview()`));
   assert.equal(o.students.total, 3);
@@ -205,13 +205,12 @@ await test("admin: só o papel admin chama as funções (aluno e professora são
   assert.equal(o.monthly.length, 12);
 });
 
-await test("admin não é aluno nem lê tabelas de alunos; funções não vazam conteúdo", async () => {
-  // `students` virou leitura do admin na migração de mensalidades (nome/status para a tabela de pagamentos)
-  for (const table of ["sessions", "productions", "teacher_notes", "assignments", "consents"]) {
-    assert.equal((await as(adminUser.id, () => q(`select * from public.${table}`))).length, 0, `admin lendo ${table}`);
+await test("admin não é aluno, mas entra no painel da professora (lê o mesmo que ela); funções não vazam conteúdo", async () => {
+  // equipe nos dois painéis (migração equipe_nos_dois_paineis): admin lê o mesmo que a professora
+  for (const table of ["sessions", "productions", "teacher_notes", "assignments", "consents", "materials"]) {
+    const asTeacher = (await as(teacher.id, () => q(`select * from public.${table}`))).length;
+    assert.equal((await as(adminUser.id, () => q(`select * from public.${table}`))).length, asTeacher, `admin lendo ${table}`);
   }
-  // a biblioteca geral (sem aluno, publicada) é de todos os logados; material PESSOAL de aluno nunca
-  assert.deepEqual((await as(adminUser.id, () => q(`select title from public.materials`))).map((r) => r.title), ["Biblioteca geral"]);
   assert.equal((await q(`select count(*)::int as n from public.students where profile_id = $1`, [adminUser.id]))[0].n, 0, "admin sem vínculo com students");
   const [{ admin_students: list }] = await as(adminUser.id, () => q(`select public.admin_students()`));
   assert.equal(list.length, 3);
@@ -363,7 +362,7 @@ await test("aulas particulares: aluno só lê as próprias; regras do link, hor�
   assert.equal((await as(teacher.id, () => q(`select * from public.lesson_links`))).length, 2);
   assert.equal((await as(teacher.id, () => q(`select * from public.lesson_slots`))).length, 3);
   await fails(() => as(null, () => q(`select * from public.lesson_links`)), "anônimo lendo links");
-  assert.equal((await as(adminUser.id, () => q(`select * from public.lesson_links`))).length, 0, "admin não lê aulas");
+  assert.equal((await as(adminUser.id, () => q(`select * from public.lesson_links`))).length, 2, "admin no painel da professora lê aulas");
 
   // aluno nunca grava
   await fails(() => as(anaUser.id, () => q(`insert into public.lesson_slots (student_id, weekday, start_time) values ($1,1,'10:00')`, [ana.id])), "aluno criando horário");
@@ -452,37 +451,34 @@ await test('gestão pedagógica: vínculos entre alunos são recusados e rascunh
   await as(teacher.id,()=>q(`update public.productions set status='draft' where id=$1`,[p.id]));
   assert.equal((await as(anaUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,0);
 });
-await test("mensalidades: só o admin lê e grava planos e pagamentos; professora e aluno não veem valores", async () => {
+await test("mensalidades: a equipe lê e grava planos e pagamentos; aluno não vê valores", async () => {
   await as(adminUser.id, () => q(`insert into public.student_plans (student_id, period, weekly_lessons, lessons_per_month, monthly_fee, contract_start, contract_end) values ($1,'annual',2,8,400,'2026-01-06','2027-01-06')`, [ana.id]));
   await as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, amount_paid, paid_on) values ($1,'2026-11-01',400,400,'2026-11-05')`, [ana.id]));
   assert.equal((await as(adminUser.id, () => q(`select * from public.student_plans`))).length, 1);
   assert.ok((await as(adminUser.id, () => q(`select full_name from public.students`))).length >= 2, "admin lê nomes");
-  for (const who of [teacher.id, anaUser.id, betoUser.id]) {
+  assert.equal((await as(teacher.id, () => q(`select * from public.student_plans`))).length, 1, "professora no painel técnico lê planos");
+  for (const who of [anaUser.id, betoUser.id]) {
     assert.equal((await as(who, () => q(`select * from public.student_plans`))).length, 0, "plano invisível");
     assert.equal((await as(who, () => q(`select * from public.payments`))).length, 0, "pagamento invisível");
   }
-  await fails(() => as(teacher.id, () => q(`insert into public.payments (student_id, ref_month, amount_due) values ($1,'2026-12-01',400)`, [beto.id])), "professora gravando pagamento");
   await fails(() => as(anaUser.id, () => q(`insert into public.student_plans (student_id, monthly_fee) values ($1, 1)`, [ana.id])), "aluno gravando plano");
   // forma: mês sempre no dia 1; pago exige valor e data juntos
   await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due) values ($1,'2026-12-05',400)`, [ana.id])), "mês fora do dia 1");
   await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, paid_on) values ($1,'2026-12-01',400,'2026-12-05')`, [ana.id])), "data sem valor pago");
-  // admin lê a agenda, mas não grava nela
+  // admin lê a agenda (e, no painel da professora, também grava, como ela)
   assert.ok((await as(adminUser.id, () => q(`select * from public.lesson_slots`))).length > 0, "admin lê horários");
-  const changed = await as(adminUser.id, () => q(`update public.lesson_slots set start_time = '07:00' returning id`));
-  assert.equal(changed.length, 0, "admin não altera horário");
 });
 
-await test("mensalidades: recesso é gerido pelo admin e lido por todos os logados", async () => {
+await test("mensalidades: recesso é gerido pela equipe e lido por todos os logados", async () => {
   await as(adminUser.id, () => q(`insert into public.recess_periods (starts_on, ends_on, label) values ('2026-12-16','2027-01-01','Fim de ano')`));
   assert.equal((await as(anaUser.id, () => q(`select * from public.recess_periods`))).length, 1);
   assert.equal((await as(teacher.id, () => q(`select * from public.recess_periods`))).length, 1);
-  await fails(() => as(teacher.id, () => q(`insert into public.recess_periods (starts_on, ends_on) values ('2027-07-01','2027-07-15')`)), "professora criando recesso");
   await fails(() => as(adminUser.id, () => q(`insert into public.recess_periods (starts_on, ends_on) values ('2027-07-15','2027-07-01')`)), "período invertido");
   await fails(() => as(null, () => q(`select * from public.recess_periods`)), "anônimo");
 });
 
-await test("mensalidades: admin_finance só para admin, com agregados e faixas de preço", async () => {
-  await fails(() => as(teacher.id, () => q(`select public.admin_finance()`)), "professora");
+await test("mensalidades: admin_finance para a equipe, com agregados e faixas de preço", async () => {
+  await as(teacher.id, () => q(`select public.admin_finance()`)); // professora no painel técnico
   await fails(() => as(anaUser.id, () => q(`select public.admin_finance()`)), "aluno");
   await as(adminUser.id, () => q(`insert into public.student_plans (student_id, weekly_lessons, lessons_per_month, monthly_fee) values ($1,1,4,200)`, [beto.id]));
   const [{ admin_finance: f }] = await as(adminUser.id, () => q(`select public.admin_finance()`));
@@ -509,7 +505,7 @@ await test("revisão espaçada: aluno lê só os próprios cartões ativos e nã
   assert.equal(changed.length, 0, "aluno não altera o cartão direto");
   await fails(() => as(anaUser.id, () => q(`insert into public.flashcards (student_id, front, back) values ($1,'x','y')`, [ana.id])), "aluno criando cartão");
   await fails(() => as(anaUser.id, () => q(`insert into public.review_attempts (flashcard_id, student_id, result, step_before, step_after) select id, student_id, 'good', 0, 1 from public.flashcards limit 1`)), "aluno gravando tentativa");
-  assert.equal((await as(adminUser.id, () => q(`select * from public.flashcards`))).length, 0, "admin não lê cartões");
+  assert.equal((await as(adminUser.id, () => q(`select * from public.flashcards`))).length, (await as(teacher.id, () => q(`select * from public.flashcards`))).length, "admin lê os cartões como a professora");
   await fails(() => as(null, () => q(`select * from public.flashcards`)), "anônimo");
 });
 
@@ -536,8 +532,8 @@ await test("revisão espaçada: ninguém revisa cartão alheio ou pausado", asyn
   const [session] = await q(`select id from public.sessions where student_id = $1 limit 1`, [beto.id]);
   await fails(() => as(teacher.id, () => q(`insert into public.flashcards (student_id, session_id, front, back) values ($1,$2,'x','y')`, [ana.id, session.id])), "encontro de outro aluno");
 });
-await test("revisão espaçada: admin_review_usage só para admin, com agregados e sem texto dos cartões", async () => {
-  await fails(() => as(teacher.id, () => q(`select public.admin_review_usage()`)), "professora");
+await test("revisão espaçada: admin_review_usage para a equipe, com agregados e sem texto dos cartões", async () => {
+  await as(teacher.id, () => q(`select public.admin_review_usage()`)); // professora no painel técnico
   await fails(() => as(anaUser.id, () => q(`select public.admin_review_usage()`)), "aluno");
   const [{ admin_review_usage: u }] = await as(adminUser.id, () => q(`select public.admin_review_usage()`));
   assert.ok(Number(u.cards) >= 3);

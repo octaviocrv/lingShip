@@ -2,13 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, LogOut, ShieldCheck } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 import { Avatar } from "../ui";
 
-/** Perfil na barra superior, com menu para sair da conta. */
-export function UserMenu({ user, links = [] }: { user: { name: string; role: string; initials?: string; photo?: string }; links?: { label: string; href: string }[] }) {
+/** Atalho para o outro painel da equipe (professora <-> métricas), sem sair da conta. */
+export type PanelSwitch = { label: string; href: string };
+
+/** Perfil na barra superior, com menu para sair da conta e, para a equipe, trocar de painel. */
+export function UserMenu({
+  user,
+  links = [],
+  panelSwitch,
+}: {
+  user: { name: string; role: string; initials?: string; photo?: string };
+  links?: { label: string; href: string }[];
+  panelSwitch?: PanelSwitch;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -70,6 +81,20 @@ export function UserMenu({ user, links = [] }: { user: { name: string; role: str
               Sair da conta
             </button>
           </form>
+          {panelSwitch && (
+            <>
+              <div aria-hidden className="my-1 h-px bg-hairline" />
+              <Link
+                href={panelSwitch.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[0.86rem] font-semibold text-purple transition hover:bg-canvas"
+              >
+                <ArrowLeftRight aria-hidden className="size-4" />
+                {panelSwitch.label}
+              </Link>
+            </>
+          )}
         </div>
       )}
     </div>

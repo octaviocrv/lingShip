@@ -13,6 +13,12 @@ export const homeFor = (role: Role) =>
   role === "teacher" ? routes.platform.teacher.home : role === "admin" ? routes.platform.admin.home : routes.platform.student.home;
 
 /**
+ * Equipe = professora e administração técnica. Os papéis continuam separados (cada um abre no
+ * próprio painel), mas a equipe entra nos dois painéis: a separação é de PAINEL, não de permissão.
+ */
+export const isStaff = (role: Role) => role === "teacher" || role === "admin";
+
+/**
  * Sessão do usuário atual, ou null. É a ÚNICA fonte de "quem é e o que pode" no servidor
  * (camada de acesso a dados). O papel vem do banco (`profiles.role`), nunca do navegador.
  */
@@ -50,16 +56,18 @@ export async function requireRole(role: Role): Promise<Session> {
 
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  if (session.role !== role) redirect(homeFor(session.role));
+  // painel da professora: a administração técnica também entra
+  const allowed = role === "teacher" ? isStaff(session.role) : session.role === role;
+  if (!allowed) redirect(homeFor(session.role));
   return session;
 }
 
-/** Exige o papel admin (administração técnica). Os demais voltam para o início do próprio papel. */
+/** Exige a equipe no painel técnico (admin ou professora). Aluno volta para o próprio início. */
 export async function requireAdmin(): Promise<Session> {
   if (backendMode !== "supabase") redirect(routes.auth.login);
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  if (session.role !== "admin") redirect(homeFor(session.role));
+  if (!isStaff(session.role)) redirect(homeFor(session.role));
   return session;
 }
 

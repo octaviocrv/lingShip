@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { routes } from "@/config/routes";
-import { getSession } from "@/server/auth/session";
+import { getSession, isStaff } from "@/server/auth/session";
 import { resolveLessonLink } from "@/server/repositories/lessons";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * Entrada da aula particular: /aula/<endereço-do-aluno>.
  *  - sem login: vai para o login e volta aqui;
  *  - aluno: só encontra o PRÓPRIO endereço (o RLS esconde os outros, que dão 404);
- *  - professora: abre o Meet de qualquer aluno;
+ *  - equipe (professora ou admin): abre o Meet de qualquer aluno;
  *  - sem link cadastrado: explica em vez de falhar.
  * O endereço é relativo: funciona em qualquer domínio onde a plataforma estiver publicada.
  */
@@ -24,14 +24,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     login.searchParams.set("next", routes.lesson(slug));
     return NextResponse.redirect(login);
   }
-  if (session.role !== "student" && session.role !== "teacher") notFound();
+  if (session.role !== "student" && !isStaff(session.role)) notFound();
 
   const link = await resolveLessonLink(slug);
   if (!link) notFound();
 
   if (!link.meetUrl) {
     const back =
-      session.role === "teacher"
+      isStaff(session.role)
         ? `${routes.platform.teacher.student(link.studentId)}?aba=aulas`
         : `${routes.platform.student.classes}?aviso=sem-link`;
     return NextResponse.redirect(new URL(back, request.url));

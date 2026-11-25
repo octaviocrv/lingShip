@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bell, Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { UserMenu } from "./user-menu";
+import { UserMenu, type PanelSwitch } from "./user-menu";
 
 /**
  * Barra superior: busca, avisos e perfil. A busca é um formulário GET de verdade: leva
@@ -14,6 +14,7 @@ export function Topbar({
   showSearch = true,
   user,
   menuLinks,
+  panelSwitch,
   hasNotifications = false,
 }: {
   homeHref: string;
@@ -22,6 +23,7 @@ export function Topbar({
   showSearch?: boolean;
   user: { name: string; role: string; initials?: string; photo?: string };
   menuLinks?: { label: string; href: string }[];
+  panelSwitch?: PanelSwitch;
   hasNotifications?: boolean;
 }) {
   return (
@@ -54,7 +56,7 @@ export function Topbar({
           {hasNotifications && <span aria-hidden className="absolute right-3 top-2.5 size-2 rounded-full bg-orange ring-2 ring-card" />}
         </button>
 
-        <UserMenu user={user} links={menuLinks} />
+        <UserMenu user={user} links={menuLinks} panelSwitch={panelSwitch} />
       </div>
     </header>
   );

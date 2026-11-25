@@ -39,7 +39,7 @@ export async function signInAction(input: { email: string; password: string }, n
   const role = profile.role as Role;
   const requested = safeNext(next);
   // só honra o destino pedido se for da área do papel (aluno não "aterrissa" na área da professora)
-  const redirectTo = requested && requested.startsWith(homeFor(role)) ? requested : homeFor(role);
+  const redirectTo = requested && (requested.startsWith(homeFor(role)) || requested.startsWith("/aula/")) ? requested : homeFor(role);
   return { ok: true, redirectTo };
 }
 

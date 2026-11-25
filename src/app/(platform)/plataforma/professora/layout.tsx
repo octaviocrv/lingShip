@@ -3,6 +3,7 @@ import { backendMode } from "@/config/env";
 import { routes } from "@/config/routes";
 import { PlatformShell } from "@/features/platform/components/shell/platform-shell";
 import { teacher } from "@/features/platform/content/teacher";
+import { initialsOf } from "@/lib/format";
 import { requireRole } from "@/server/auth/session";
 
 /** Painel da professora. Entra a equipe: professora ou admin (conferido no servidor). */
@@ -15,8 +16,8 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
       searchAction={routes.platform.teacher.contents}
       searchPlaceholder="Buscar no acervo por pergunta"
       // o painel de métricas só existe com o banco real (no modo demonstração não há admin)
-      panelSwitch={backendMode === "supabase" ? { label: "Ir para o painel de métricas", href: routes.platform.admin.home } : undefined}
-      user={{ name: session.fullName, role: session.role === "admin" ? "Administração" : teacher.role, photo: session.demo ? teacher.photo : undefined, initials: session.fullName.split(" ").map((w) => w[0]).slice(0, 2).join("") }}
+      panelSwitch={backendMode === "supabase" ? { label: "Ir para a Administração", href: routes.platform.admin.home } : undefined}
+      user={{ name: session.fullName, role: session.role === "admin" ? "Administração" : "Professora · Teacher", photo: session.demo ? teacher.photo : undefined, initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>

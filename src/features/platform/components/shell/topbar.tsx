@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bell, Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import type { PlatformArea } from "./sidebar";
 import { UserMenu, type PanelSwitch } from "./user-menu";
 
 /**
@@ -8,6 +9,7 @@ import { UserMenu, type PanelSwitch } from "./user-menu";
  * para o catálogo (aluno) ou para o acervo (professora) com `?q=`.
  */
 export function Topbar({
+  area,
   homeHref,
   searchAction,
   searchPlaceholder,
@@ -17,6 +19,7 @@ export function Topbar({
   panelSwitch,
   hasNotifications = false,
 }: {
+  area: PlatformArea;
   homeHref: string;
   searchAction: string;
   searchPlaceholder: string;
@@ -56,7 +59,7 @@ export function Topbar({
           {hasNotifications && <span aria-hidden className="absolute right-3 top-2.5 size-2 rounded-full bg-orange ring-2 ring-card" />}
         </button>
 
-        <UserMenu user={user} links={menuLinks} panelSwitch={panelSwitch} />
+        <UserMenu area={area} user={user} links={menuLinks} panelSwitch={panelSwitch} />
       </div>
     </header>
   );

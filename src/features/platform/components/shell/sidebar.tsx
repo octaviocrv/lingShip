@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { UserRound, X } from "lucide-react";
+import { Menu, UserRound, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
@@ -28,6 +28,7 @@ const menus: Record<PlatformArea, { nav: NavItem[]; secondary: NavItem[]; labels
   teacher: { nav: teacherNav, secondary: teacherNavSecondary },
   admin: { nav: adminNav, secondary: adminNavSecondary },
 };
+
 
 const isActive = (pathname: string, item: NavItem) =>
   item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -75,6 +76,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex h-11 items-center gap-3 rounded-tile px-3.5 text-[0.9rem] font-medium transition-colors",
+        item.nested && "ml-5 border-l border-hairline text-sm",
         active ? "bg-surface text-purple" : "text-ink hover:bg-canvas hover:text-midnight",
       )}
     >
@@ -95,7 +97,37 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
  * Professora: abas roláveis abaixo da barra superior.
  */
 export function MobileNav({ area }: { area: PlatformArea }) {
+  if (area === "admin") return <AdminMobileNav />;
   return area === "student" ? <StudentTabBar /> : <ScrollTabs area={area} />;
+}
+
+function AdminMobileNav() {
+  const pathname = usePathname();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { dialog.current?.close(); }, [pathname]);
+  return (
+    <div className="mb-5 flex items-center gap-3 lg:hidden">
+      <button type="button" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => { dialog.current?.showModal(); setOpen(true); }}
+        className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card px-4 py-2 text-sm font-semibold">
+        <Menu aria-hidden className="size-4" /> Menu da Administração
+      </button>
+      <dialog ref={dialog} aria-label="Menu da Administração" onClose={() => setOpen(false)}
+        onClick={e => { if (e.target === dialog.current) dialog.current?.close(); }}
+        className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-dvh w-72 max-w-[85vw] bg-card p-0 text-midnight shadow-xl backdrop:bg-midnight/40">
+        <div className="min-h-full p-4">
+          <div className="mb-4 flex items-center justify-between">
+            <strong>Administração</strong>
+            <button type="button" aria-label="Fechar menu" onClick={() => dialog.current?.close()} className="rounded-full p-2"><X aria-hidden className="size-5" /></button>
+          </div>
+          <nav aria-label="Navegação administrativa" onClick={e => { if (e.target instanceof Element && e.target.closest("a")) dialog.current?.close(); }}>
+            {adminNav.map(item => <NavLink key={item.href} item={item} active={isActive(pathname,item)} />)}
+          </nav>
+        </div>
+      </dialog>
+    </div>
+  );
 }
 
 function ScrollTabs({ area }: { area: PlatformArea }) {

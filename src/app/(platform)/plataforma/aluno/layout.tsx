@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { routes } from "@/config/routes";
 import { PlatformShell } from "@/features/platform/components/shell/platform-shell";
-import { initialsOf, requireRole } from "@/server/auth/session";
+import { initialsOf } from "@/lib/format";
+import { requireRole } from "@/server/auth/session";
 
 /** Área do aluno. Só entra quem tem o papel "student" (conferido no servidor). */
 export default async function StudentLayout({ children }: { children: ReactNode }) {
@@ -14,7 +15,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
       searchAction={routes.platform.student.conversations}
       searchPlaceholder="Busque com suas palavras: “como sair do good”"
       showSearch={false}
-      user={{ name: session.fullName, role: "Aluno", initials: initialsOf(session.fullName) }}
+      user={{ name: session.fullName, role: "Aluno · Student", initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>

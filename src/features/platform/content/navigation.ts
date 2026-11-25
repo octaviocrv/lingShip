@@ -15,7 +15,6 @@ import {
   Settings,
   Users,
   Video,
-  ReceiptText,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +28,7 @@ export type NavItem = {
   icon: LucideIcon;
   badge?: string;
   exact?: boolean;
+  nested?: boolean;
 };
 
 const s = routes.platform.student;
@@ -43,7 +43,7 @@ const ad = routes.platform.admin;
 export const studentNav: NavItem[] = [
   { label: "Início", href: s.home, icon: House, exact: true },
   { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
-  { label: "Exercícios", short: "Práticas", href: s.exercises, icon: ClipboardList },
+  { label: "Exercícios", short: "Exercícios", href: s.exercises, icon: ClipboardList },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
   { label: "Revisão", short: "Revisão", href: s.review, icon: Layers },
   // MVP futuro: reativar a aba Explorar junto da curadoria de conteúdos externos.
@@ -76,10 +76,9 @@ export const teacherNavSecondary: NavItem[] = [
 
 /** Administração técnica e métricas (papel admin). */
 export const adminNav: NavItem[] = [
-  { label: "Visão geral", href: ad.home, icon: LayoutDashboard, exact: true },
-  { label: "Alunos", href: ad.students, icon: Users },
-  { label: "Mensalidades", short: "Pagamentos", href: ad.billing, icon: ReceiptText },
-  { label: "Financeiro", href: ad.finance, icon: Wallet },
+  { label: "Métricas", href: ad.metrics, icon: LayoutDashboard, exact: true },
+  { label: "Financeiro", href: ad.finance, icon: Wallet, nested: true },
+  { label: "Cadastros e acessos", href: ad.students, icon: Users },
   { label: "Sistema", href: ad.system, icon: ShieldCheck },
 ];
 

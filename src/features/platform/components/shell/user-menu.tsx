@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeftRight, ChevronDown, LogOut, ShieldCheck } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
+import type { PlatformArea } from "./sidebar";
 import { Avatar } from "../ui";
 
 /** Atalho para o outro painel da equipe (professora <-> métricas), sem sair da conta. */
@@ -12,14 +13,17 @@ export type PanelSwitch = { label: string; href: string };
 
 /** Perfil na barra superior, com menu para sair da conta e, para a equipe, trocar de painel. */
 export function UserMenu({
+  area,
   user,
   links = [],
   panelSwitch,
 }: {
+  area: PlatformArea;
   user: { name: string; role: string; initials?: string; photo?: string };
   links?: { label: string; href: string }[];
   panelSwitch?: PanelSwitch;
 }) {
+  const panel = { student: "Área do aluno", teacher: "Painel da professora", admin: "Administração" }[area];
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -43,6 +47,7 @@ export function UserMenu({
     <div ref={ref} className="relative">
       <button
         type="button"
+        aria-label={`Menu de ${user.name}, ${user.role}. Painel atual: ${panel}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -58,7 +63,12 @@ export function UserMenu({
 
       {open && (
         <div role="menu" className="absolute right-0 top-full z-40 mt-2 w-56 rounded-tile bg-card p-1.5 shadow-card ring-1 ring-hairline">
-          <p className="truncate px-3 pb-2 pt-1.5 text-[0.74rem] text-muted sm:hidden">{user.name}</p>
+          <div className="border-b border-hairline px-3 py-2">
+            <p className="truncate text-sm font-semibold text-midnight sm:hidden">{user.name}</p>
+            <p className="text-xs text-muted sm:hidden">{user.role}</p>
+            <p className="text-xs text-muted">Painel atual</p>
+            <p className="text-sm font-semibold text-midnight">{panel}</p>
+          </div>
           {links.map((link) => (
             <Link
               key={link.href}
@@ -71,16 +81,6 @@ export function UserMenu({
               {link.label}
             </Link>
           ))}
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              role="menuitem"
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[0.86rem] font-semibold text-midnight transition hover:bg-canvas"
-            >
-              <LogOut aria-hidden className="size-4 text-purple" />
-              Sair da conta
-            </button>
-          </form>
           {panelSwitch && (
             <>
               <div aria-hidden className="my-1 h-px bg-hairline" />
@@ -95,6 +95,16 @@ export function UserMenu({
               </Link>
             </>
           )}
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              role="menuitem"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[0.86rem] font-semibold text-midnight transition hover:bg-canvas"
+            >
+              <LogOut aria-hidden className="size-4 text-purple" />
+              Sair da conta
+            </button>
+          </form>
         </div>
       )}
     </div>

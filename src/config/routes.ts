@@ -48,6 +48,7 @@ export const routes = {
     /** administração técnica e métricas (papel `admin`: conta técnica separada) */
     admin: {
       home: admin,
+      metrics: `${admin}/metricas`,
       students: `${admin}/alunos`,
       student: (id: string) => `${admin}/alunos/${id}`,
       users: `${admin}/acessos`,

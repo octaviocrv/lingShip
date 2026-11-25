@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { brl } from "@/lib/format";
 import { simulatePricing, type PriceBand } from "@/lib/billing";
 import { Card, CardHeader, Table, Td, Th } from "../components/ui";
-import { inputClass } from "../courses/new-course-form";
+import { inputClass } from "../components/form-styles";
 
 const caps = [
   { value: 0, label: "Sem teto (tudo de uma vez)" },

@@ -43,3 +43,20 @@ export const dateBR = (iso: string | null | undefined) => {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return y && m && d ? `${d}/${m}/${y}` : "Sem data";
 };
+
+/** "Ana Souza Lima" -> "AS" (iniciais do avatar). */
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
+const dayTimeFormat = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+/** Instante ISO -> "25 de nov., 14:30" (horário de Brasília). */
+export const dayTimeBR = (iso: string) => dayTimeFormat.format(new Date(iso));
+
+const weekdayTimeFormat = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+/** Instante ISO -> "qua., 25/11, 14:30" (horário de Brasília). */
+export const weekdayTimeBR = (iso: string) => weekdayTimeFormat.format(new Date(iso));

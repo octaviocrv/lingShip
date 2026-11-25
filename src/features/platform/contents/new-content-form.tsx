@@ -7,7 +7,7 @@ import { ActionFeedback } from "@/components/feedback";
 import { Field } from "@/components/ui/form/text-field";
 import { cn } from "@/lib/cn";
 import { Btn, Card, CardHeader } from "../components/ui";
-import { inputClass } from "../courses/new-course-form";
+import { inputClass } from "../components/form-styles";
 import { createContentAction } from "./actions";
 
 const types = [

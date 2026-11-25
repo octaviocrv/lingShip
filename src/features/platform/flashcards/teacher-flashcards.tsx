@@ -6,7 +6,7 @@ import { flashcardCategoryLabel, reviewStepLabel, type Flashcard, type Flashcard
 import { dateBR } from "@/lib/format";
 import type { StudentFlashcards } from "@/server/repositories/flashcards";
 import { Btn, Card, CardHeader, Pill } from "../components/ui";
-import { inputClass, textareaClass } from "../courses/new-course-form";
+import { inputClass, textareaClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
 import { deleteFlashcardAction, restartFlashcardAction, saveFlashcardAction, setFlashcardStatusAction } from "./actions";
 

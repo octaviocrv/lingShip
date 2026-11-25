@@ -8,7 +8,7 @@ import { productionKindLabel, referenceKindLabel } from '@/domain/types';
 import { routes } from '@/config/routes';
 import { dateBR } from '@/lib/format';
 import { Card, CardHeader, Pill, Btn } from '../components/ui';
-import { inputClass, textareaClass } from '../courses/new-course-form';
+import { inputClass, textareaClass } from '../components/form-styles';
 import { Toast, useAction } from '../courses/use-action';
 import { FileUpload } from '../courses/file-upload';
 import { NewContent } from '../contents/new-content-form';

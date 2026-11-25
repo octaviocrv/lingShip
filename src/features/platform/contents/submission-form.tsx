@@ -9,7 +9,7 @@ import { Btn } from "../components/ui";
 import { ConfirmButton } from "../courses/confirm-button";
 import { FileUpload } from "../courses/file-upload";
 import { maxLabel } from "../courses/limits";
-import { textareaClass } from "../courses/new-course-form";
+import { textareaClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
 import { prepareSubmissionUploadAction, saveSubmissionAction } from "./actions";
 

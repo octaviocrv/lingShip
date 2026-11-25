@@ -10,7 +10,7 @@ import { dayLabel, everyWeeksLabel, hourLabel, localDate, localTime, weekdayName
 import type { LessonConfig } from "@/server/repositories/lessons";
 import { Btn, Card, CardHeader } from "../components/ui";
 import { ConfirmButton } from "../courses/confirm-button";
-import { inputClass } from "../courses/new-course-form";
+import { inputClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
 import { addChangeAction, deleteChangeAction, deleteSlotAction, saveLessonLinkAction, saveSlotAction } from "./actions";
 import { OccurrenceBadges, whenText } from "./lesson-card";

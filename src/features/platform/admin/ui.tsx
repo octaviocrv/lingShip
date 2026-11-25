@@ -8,38 +8,6 @@ import { Card, IconTile, Pill } from "../components/ui";
 
 /** Peças da área administrativa. Só apresentação: nenhuma consulta aqui. */
 
-export function StatCard({
-  icon,
-  label,
-  value,
-  hint,
-  action,
-  tone = "purple",
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  action?: ReactNode;
-  tone?: "purple" | "success" | "orange" | "coral";
-}) {
-  return (
-    <Card as="div" className="lg:p-5">
-      <div className="flex items-center gap-3.5">
-        <IconTile icon={icon} tone={tone} />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-[0.8rem] text-muted">{label}</p>
-            {action}
-          </div>
-          <p className="text-[1.45rem] font-semibold tabular-nums leading-tight text-midnight">{value}</p>
-        </div>
-      </div>
-      {hint && <p className="mt-3 text-[0.76rem] leading-relaxed text-muted">{hint}</p>}
-    </Card>
-  );
-}
-
 /**
  * Métrica prevista, ainda sem fonte de dados: aparece ZERADA e identificada (não é número inventado).
  * `source` diz o que a alimentará; `real` indica que a tabela já existe e o zero é um zero de verdade.

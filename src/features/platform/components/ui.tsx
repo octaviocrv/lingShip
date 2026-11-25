@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowRight,
   CheckCircle2,
   CircleDashed,
   Clapperboard,
@@ -9,6 +10,7 @@ import {
   Lightbulb,
   NotebookPen,
   PenLine,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 import { Spinner } from "@/components/feedback";
@@ -154,6 +156,44 @@ export function BtnLink({
   ...rest
 }: ComponentProps<typeof Link> & { variant?: BtnVariant; size?: BtnSize }) {
   return <Link className={btnClass(variant, size, className)} {...rest} />;
+}
+
+/*
+ * Quem abre algo (ficha, detalhes, modal) tem sempre um botão visível: nunca só o nome ou a linha
+ * clicável. `DetailsButton` abre um modal ou ação na mesma tela; `DetailsLink` leva a outra página.
+ * O texto padrão é "Ver detalhes"; troque `label` quando a ação for mais específica (Corrigir, Abrir).
+ */
+type DetailsOwnProps = { label?: string; icon?: LucideIcon };
+
+export function DetailsButton({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & DetailsOwnProps) {
+  return (
+    <Btn size="sm" variant="soft" {...rest}>
+      <Icon aria-hidden />
+      {label}
+    </Btn>
+  );
+}
+
+export function DetailsLink({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ComponentProps<typeof Link>, "children"> & DetailsOwnProps) {
+  return (
+    <BtnLink size="sm" variant="soft" {...rest}>
+      <Icon aria-hidden />
+      {label}
+    </BtnLink>
+  );
+}
+
+/**
+ * Indicação visual ("Abrir →") para cartões inteiros clicáveis (link esticado sobre o cartão).
+ * Não é um controle: o link do título é quem recebe o clique e o foco. O cartão precisa da classe `group`.
+ */
+export function OpenCue({ label = "Abrir" }: { label?: string }) {
+  return (
+    <span aria-hidden className="inline-flex items-center gap-1 text-[0.8rem] font-semibold text-purple">
+      {label}
+      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+    </span>
+  );
 }
 
 /* Selos */
@@ -364,4 +404,64 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {
   return <td className={cn("border-b border-hairline px-5 py-3.5 align-middle text-ink lg:px-6", className)}>{children}</td>;
+}
+
+/** Cartão de número: ícone, rótulo, valor e uma linha de apoio. */
+export function StatCard({
+  icon,
+  label,
+  value,
+  hint,
+  action,
+  tone = "purple",
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  action?: ReactNode;
+  tone?: "purple" | "success" | "orange" | "coral";
+}) {
+  return (
+    <Card as="div" className="lg:p-5">
+      <div className="flex items-center gap-3.5">
+        <IconTile icon={icon} tone={tone} />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-[0.8rem] text-muted">{label}</p>
+            {action}
+          </div>
+          <p className="text-[1.45rem] font-semibold tabular-nums leading-tight text-midnight">{value}</p>
+        </div>
+      </div>
+      {hint && <p className="mt-3 text-[0.76rem] leading-relaxed text-muted">{hint}</p>}
+    </Card>
+  );
+}
+
+/** Campo de busca padrão das listas (filtro local por texto). */
+export function SearchField({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="flex h-10 w-full max-w-xs items-center gap-2.5 rounded-full border border-hairline bg-snow/60 px-4 focus-within:border-purple/40">
+      <Search aria-hidden className="size-4 text-muted" />
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="h-full min-w-0 flex-1 bg-transparent text-[0.86rem] outline-none placeholder:text-muted/80"
+      />
+    </label>
+  );
+}
+
+/** Par rótulo/valor das fichas (dentro de um <dl>). Sem valor, mostra "Não informado". */
+export function DetailRow({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div>
+      <dt className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt>
+      <dd className="mt-0.5 text-ink">{value ?? <span className="text-muted">Não informado</span>}</dd>
+    </div>
+  );
 }

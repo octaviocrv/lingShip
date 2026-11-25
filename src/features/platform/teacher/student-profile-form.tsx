@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { studentStatusLabel, type StudentStatus } from "@/domain/types";
 import { Btn, Card, CardHeader } from "../components/ui";
-import { inputClass } from "../courses/new-course-form";
+import { inputClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
 import { updateStudentAction } from "./actions";
 import type { StudentProfile } from "./pedagogy-model";

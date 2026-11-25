@@ -47,7 +47,7 @@ import { COURSE_BUCKET } from "@/server/repositories/courses.constants";
 import { ConfirmButton } from "./confirm-button";
 import { FileUpload } from "./file-upload";
 import { fileSize, maxLabel } from "./limits";
-import { inputClass, textareaClass } from "./new-course-form";
+import { inputClass, textareaClass } from "../components/form-styles";
 import { Toast, useAction } from "./use-action";
 
 /* ----------------------------------------------------------------------------------------- */

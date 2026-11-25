@@ -41,7 +41,7 @@ export function PlatformShell({
         <div className="mx-auto max-w-[1360px]">
           <Topbar area={area} homeHref={homeHref} searchAction={searchAction} searchPlaceholder={searchPlaceholder} showSearch={showSearch} user={user} menuLinks={menuLinks} panelSwitch={panelSwitch} />
           <MobileNav area={area} />
-          <main className="pt-2 lg:pt-4">{children}</main>
+          <main className="plataforma-conteudo pt-2 lg:pt-4">{children}</main>
         </div>
       </div>
     </div>

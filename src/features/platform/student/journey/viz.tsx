@@ -38,7 +38,7 @@ export const HEAT_EMPTY = "#efeaf5";
 
 /** Tema do Nivo com a tipografia e as cores da plataforma. */
 const theme = {
-  text: { fontFamily: "var(--font-montserrat), ui-sans-serif, system-ui, sans-serif", fontSize: 11, fill: "#6f6479" },
+  text: { fontFamily: "var(--font-inter), ui-sans-serif, system-ui, sans-serif", fontSize: 11, fill: "#6f6479" },
   axis: {
     domain: { line: { stroke: "transparent" } },
     ticks: { line: { stroke: "transparent" }, text: { fill: "#6f6479", fontSize: 11 } },

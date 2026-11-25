@@ -846,3 +846,22 @@
     transition: none;
   }
 }
+
+/*
+ * Conteúdo da área logada (aluno, professora e administração), sem o menu lateral nem a barra do topo:
+ * títulos em DM Sans e todo o resto em Inter. As fontes entram trocando as duas variáveis, então
+ * `font-serif` (títulos) e `font-sans` (texto) continuam valendo nos componentes. A LP não usa esta classe.
+ */
+.plataforma-conteudo {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.plataforma-conteudo :is(h1, h2, h3) {
+  letter-spacing: -0.012em;
+}
+
+.plataforma-conteudo :is(table, dl) {
+  font-variant-numeric: tabular-nums;
+}

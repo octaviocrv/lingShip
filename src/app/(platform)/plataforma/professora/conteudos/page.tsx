@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Contents } from "@/features/platform/teacher/contents";
+import { TeacherContents } from "@/features/platform/contents/teacher-contents";
 
 export const metadata: Metadata = { title: "Conteúdos" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = await searchParams;
-  return <Contents key={q ?? ""} initialQuery={q ?? ""} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ tipo?: string; q?: string }> }) {
+  const { tipo, q } = await searchParams;
+  const filter = tipo === "material" || tipo === "atividade" ? tipo : "todos";
+  return <TeacherContents filter={filter} query={q ?? ""} />;
 }

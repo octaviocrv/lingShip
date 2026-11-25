@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Materials } from "@/features/platform/student/materials";
+import { StudentMaterials } from "@/features/platform/contents/student-contents";
 
 export const metadata: Metadata = { title: "Materiais" };
 
 export default function Page() {
-  return <Materials />;
+  return <StudentMaterials />;
 }

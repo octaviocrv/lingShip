@@ -21,7 +21,7 @@ export function StudentReview({ review }: { review: MyReview }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const header = <PageHeader title="Revisão" description="Cartões de vocabulário, expressões e estruturas preparados pela Vanessa para você revisar entre os encontros." />;
+  const header = <PageHeader title="Revisão" description="Cartões para revisar entre os encontros." />;
 
   if (review.pendingMigration) {
     return (

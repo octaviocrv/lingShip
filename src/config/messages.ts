@@ -39,11 +39,11 @@ export const messages = {
     },
     productions: {
       title: "Nada por aqui ainda",
-      description: "Registre sua primeira produção ao lado, ou aguarde a Vanessa publicar as dos seus encontros.",
+      description: "Registre sua primeira prática ao lado, ou aguarde a Vanessa publicar as dos seus encontros.",
     },
     timeline: {
       title: "Nenhum encontro registrado",
-      description: "Quando houver um encontro, ele aparece aqui com o que foi produzido.",
+      description: "Quando houver um encontro, ele aparece aqui com o que foi feito.",
     },
     activity: {
       title: "Nenhuma alteração registrada",

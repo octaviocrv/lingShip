@@ -8,9 +8,10 @@ import type { ActionState } from "@/domain/types";
 import { ActionFeedback } from "@/components/feedback";
 import { Field } from "@/components/ui/form/text-field";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/validation";
+import { initialsOf } from "@/lib/format";
 import type { MyAccount } from "@/server/repositories/account";
 import { Avatar, Btn, btnClass, Card, CardHeader, PageHeader } from "../components/ui";
-import { inputClass } from "../courses/new-course-form";
+import { inputClass } from "../components/form-styles";
 import { changeMyPasswordAction, updateMyNameAction } from "./account-actions";
 
 const purposeLabel: Record<string, string> = {
@@ -21,20 +22,17 @@ const purposeLabel: Record<string, string> = {
 const dateBR = (value: string | null) =>
   value ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(value.length === 10 ? `${value}T12:00:00` : value)) : null;
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
-
 /** Configurações do aluno com dados reais: perfil, senha e privacidade (LGPD). */
 export function SettingsLive({ account }: { account: MyAccount }) {
   const since = dateBR(account.enrollment?.startedOn ?? null);
   return (
     <>
-      <PageHeader title="Configurações" description="Seus dados de acesso, sua senha e a privacidade das suas informações." />
+      <PageHeader title="Configurações" description="Dados de acesso, senha e privacidade." />
       <div className="grid gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader title="Perfil" icon={UserRound} />
           <div className="mb-6 flex items-center gap-4">
-            <Avatar initials={initials(account.fullName) || "?"} size="lg" />
+            <Avatar initials={initialsOf(account.fullName) || "?"} size="lg" />
             <div>
               <p className="font-semibold text-midnight">{account.fullName}</p>
               {since && <p className="text-[0.8rem] text-muted">Na LingShip desde {since}</p>}
@@ -59,20 +57,20 @@ export function SettingsLive({ account }: { account: MyAccount }) {
         <Card className="xl:col-span-2">
           <CardHeader title="Privacidade e dados" icon={ShieldCheck} />
           <p className="text-[0.88rem] leading-relaxed text-ink">
-            Suas produções, encontros e atividades são visíveis só para você e para a Vanessa. Você pode baixar uma cópia de tudo o que
+            Suas práticas, encontros e atividades são visíveis só para você e para a Vanessa. Você pode baixar uma cópia de tudo o que
             a plataforma guarda sobre você ou pedir a exclusão dos seus dados quando quiser.
           </p>
 
-          <h3 className="mt-6 text-[0.8rem] font-bold uppercase tracking-[0.12em] text-purple">Consentimentos registrados</h3>
+          <h3 className="mt-6 text-[0.8rem] font-bold uppercase tracking-[0.12em] text-purple">Autorizações registradas</h3>
           {account.consents.length === 0 ? (
-            <p className="mt-2 text-[0.84rem] text-muted">Nenhum consentimento registrado ainda.</p>
+            <p className="mt-2 text-[0.84rem] text-muted">Nenhuma autorização registrada ainda.</p>
           ) : (
             <ul className="mt-2 divide-y divide-hairline">
               {account.consents.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-[0.86rem]">
                   <span className="text-ink">{purposeLabel[c.purpose] ?? c.purpose}</span>
                   <span className="text-[0.78rem] text-muted">
-                    {c.revokedAt ? `Revogado em ${dateBR(c.revokedAt)}` : `Aceito por ${c.grantedBy} em ${dateBR(c.grantedAt)}`}
+                    {c.revokedAt ? `Cancelado em ${dateBR(c.revokedAt)}` : `Aceito por ${c.grantedBy} em ${dateBR(c.grantedAt)}`}
                   </span>
                 </li>
               ))}

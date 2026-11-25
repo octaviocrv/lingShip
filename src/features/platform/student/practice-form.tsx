@@ -19,7 +19,7 @@ export function PracticeForm() {
       <div role="status" className="flex items-start gap-3 rounded-tile bg-success-soft px-4 py-4 text-[0.88rem] text-ink">
         <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
         <p>
-          <span className="font-semibold text-midnight">Produção registrada no seu percurso.</span> Ela fica visível só para você
+          <span className="font-semibold text-midnight">Prática registrada no seu percurso.</span> Ela fica visível só para você
           (e para a Vanessa, se você estiver na mentoria). <span className="text-muted">Demonstração: nada foi enviado.</span>
         </p>
       </div>
@@ -29,7 +29,7 @@ export function PracticeForm() {
   return (
     <form onSubmit={onSubmit}>
       <label htmlFor="pratica" className="sr-only">
-        Sua produção
+        Sua prática
       </label>
       <textarea
         id="pratica"

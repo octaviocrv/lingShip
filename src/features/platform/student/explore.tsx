@@ -41,7 +41,7 @@ export function Explore() {
       <PageHeader
         eyebrow="Primeira versão · conteúdo demonstrativo"
         title="Explorar"
-        description="Descubra inglês que combina com você e leve esse interesse para o seu feed nas redes."
+        description="Inglês que combina com você."
       />
 
       <section className="mb-7 grid gap-5 xl:grid-cols-[1.5fr_.9fr]">

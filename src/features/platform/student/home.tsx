@@ -125,7 +125,7 @@ function StudentSpace() {
     <section aria-labelledby="seu-espaco">
       <SectionTitle id="seu-espaco">Seu espaço</SectionTitle>
       <p className="mt-3 max-w-2xl text-[0.92rem] leading-relaxed text-muted">
-        Suas aulas, materiais e produções vão aparecer aqui conforme você usar a plataforma.
+        Suas aulas, materiais e práticas vão aparecer aqui conforme você usar a plataforma.
       </p>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {destinations.map(({ icon, title, description, href }) => (

@@ -7,7 +7,7 @@ import { Btn, Card, CardHeader, IconTile, PageHeader, Pill, Table, Td, Th } from
 export function Purchases() {
   return (
     <>
-      <PageHeader title="Compras" description="Sua assinatura, seus pedidos e recibos, num lugar só." />
+      <PageHeader title="Compras" description="Assinatura, pedidos e recibos." />
 
       <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="bg-lilac shadow-none">

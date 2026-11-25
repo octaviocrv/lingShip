@@ -94,7 +94,7 @@ export function ConversationPage({ conversation: c }: { conversation: Conversati
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-[0.72rem] text-muted">Passos ilustrativos: a estratégia real é escrita pela professora.</p>
+            <p className="mt-3 text-[0.72rem] text-muted">Passos de exemplo: os passos reais são escritos pela professora.</p>
           </Block>
 
           <Block icon={BookOpen} title="Exemplos em outras situações">
@@ -115,7 +115,7 @@ export function ConversationPage({ conversation: c }: { conversation: Conversati
               <PracticeForm />
             </Card>
             <Card>
-              <CardHeader title="O que observar" icon={Eye} description="Critérios além de acertei ou errei." />
+              <CardHeader title="O que observar" icon={Eye} description="Olhe além de acertar ou errar." />
               <ul className="space-y-3">
                 {body.observe.map((item) => (
                   <li key={item} className="flex gap-3 text-[0.88rem] leading-relaxed text-ink">
@@ -162,7 +162,7 @@ export function ConversationPage({ conversation: c }: { conversation: Conversati
                 <div className="mt-4 grid gap-2.5">
                   <SaveButton variant="button" initial={student.saved.includes(c.slug)} className="w-full" />
                   <BtnLink href="#pratica" variant="soft" className="w-full">
-                    Registrar minha produção
+                    Registrar minha prática
                   </BtnLink>
                 </div>
               </>

@@ -4,7 +4,7 @@ import { routes } from "@/config/routes";
 import type { ContentItem } from "@/domain/types";
 import { dateBR } from "@/lib/format";
 import { localDate } from "@/lib/lessons";
-import { BtnLink, Card, CardHeader, CardLink, Pill } from "../components/ui";
+import { BtnLink, Card, CardHeader, CardLink, OpenCue, Pill } from "../components/ui";
 
 /**
  * "Para estudar agora" no início do aluno: o que ele tem para fazer (atividades sem entrega,
@@ -38,9 +38,12 @@ export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activi
                 const late = a.dueOn !== null && a.dueOn < today;
                 return (
                   <li key={a.id}>
-                    <Link href={routes.platform.student.exercise(a.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-md py-3 transition-colors hover:bg-surface/60">
+                    <Link href={routes.platform.student.exercise(a.id)} className="group flex flex-wrap items-center justify-between gap-2 rounded-md py-3 transition-colors hover:bg-surface/60">
                       <span className="text-[0.92rem] font-semibold text-midnight">{a.title}</span>
-                      {a.dueOn ? <Pill tone={late ? "warning" : "neutral"}>{late ? `Prazo era ${dateBR(a.dueOn)}` : `Até ${dateBR(a.dueOn)}`}</Pill> : <Pill tone="neutral">Sem prazo</Pill>}
+                      <span className="flex items-center gap-3">
+                        {a.dueOn ? <Pill tone={late ? "warning" : "neutral"}>{late ? `Venceu em ${dateBR(a.dueOn)}` : `Até ${dateBR(a.dueOn)}`}</Pill> : <Pill tone="neutral">Sem prazo</Pill>}
+                        <OpenCue label="Fazer" />
+                      </span>
                     </Link>
                   </li>
                 );
@@ -51,14 +54,15 @@ export function StudyNow({ activities, materials, now, reviewDue = 0 }: { activi
             <>
               <h3 className="mt-5 flex items-center gap-2 text-[0.78rem] font-bold uppercase tracking-[0.12em] text-purple">
                 <MessageSquareText aria-hidden className="size-4" />
-                Devolutivas da Vanessa
+                Comentários da Vanessa
               </h3>
               <ul className="mt-2 space-y-3">
                 {feedback.map((a) => (
                   <li key={a.id}>
-                    <Link href={routes.platform.student.exercise(a.id)} className="block rounded-tile bg-surface p-4 transition-colors hover:bg-surface/70">
+                    <Link href={routes.platform.student.exercise(a.id)} className="group block rounded-tile bg-surface p-4 transition-colors hover:bg-surface/70">
                       <p className="text-[0.84rem] font-semibold text-midnight">{a.title}</p>
                       <p className="mt-1 line-clamp-3 text-[0.84rem] leading-relaxed text-ink">{a.submission?.feedback}</p>
+                      <p className="mt-2"><OpenCue label="Ler tudo" /></p>
                     </Link>
                   </li>
                 ))}

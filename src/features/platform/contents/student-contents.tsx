@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/feedback";
 import type { AttachmentFile, ContentItem } from "@/domain/types";
 import { requireRole } from "@/server/auth/session";
 import { getContent, listMyActivities, listMyMaterials } from "@/server/repositories/contents";
-import { btnClass, Card, CardHeader, IconTile, PageHeader, Pill } from "../components/ui";
+import { btnClass, Card, CardHeader, IconTile, OpenCue, PageHeader, Pill } from "../components/ui";
 import { fileSize } from "../courses/limits";
 import { SubmissionForm } from "./submission-form";
 
@@ -72,7 +72,7 @@ export async function StudentMaterials({ filter = {} }: { filter?: MaterialFilte
   const filtering = Boolean(filter.q?.trim() || filter.tipo);
   return (
     <>
-      <PageHeader title="Materiais" description="Arquivos, leituras e indicações da Vanessa para você consultar quando precisar." />
+      <PageHeader title="Materiais" description="Arquivos, leituras e indicações da Vanessa." />
       {all.length > 0 && (
         <form method="get" role="search" aria-label="Buscar nos materiais" className="mb-6 flex flex-wrap items-end gap-3">
           <label htmlFor="materiais-busca" className="min-w-56 flex-1 text-[0.8rem] font-semibold text-midnight">
@@ -143,7 +143,7 @@ function Section({ title, list }: { title: string; list: ContentItem[] }) {
         <h2 className="mb-4 font-sans text-[1.05rem] font-semibold text-midnight">{title}</h2>
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {list.map((a) => (
-            <Card key={a.id} as="article" className="relative flex min-h-44 flex-col">
+            <Card key={a.id} as="article" className="group relative flex min-h-44 flex-col">
               <div className="flex items-start justify-between gap-3">
                 <IconTile icon={ClipboardList} tone="orange" />
                 <ActivityStatus item={a} />
@@ -153,12 +153,15 @@ function Section({ title, list }: { title: string; list: ContentItem[] }) {
                   {a.title}
                 </Link>
               </h3>
-              {a.dueOn && (
-                <p className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[0.78rem] text-muted">
-                  <CalendarClock aria-hidden className="size-3.5" />
-                  Prazo: {day(a.dueOn)}
-                </p>
-              )}
+              <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                {a.dueOn ? (
+                  <p className="inline-flex items-center gap-1.5 text-[0.78rem] text-muted">
+                    <CalendarClock aria-hidden className="size-3.5" />
+                    Prazo: {day(a.dueOn)}
+                  </p>
+                ) : <span />}
+                <OpenCue label="Fazer" />
+              </div>
             </Card>
           ))}
         </div>
@@ -174,7 +177,7 @@ export async function StudentActivities() {
 
   return (
     <>
-      <PageHeader title="Exercícios" description="Atividades que a Vanessa preparou. Entregue por aqui, no seu tempo." />
+      <PageHeader title="Exercícios" description="Atividades da Vanessa para entregar no seu tempo." />
       {items.length === 0 ? (
         <EmptyState icon={ClipboardList} title="Nenhuma atividade por aqui ainda" description="Quando a Vanessa publicar uma atividade, ela aparece aqui." />
       ) : (
@@ -219,7 +222,7 @@ export async function ActivityDetail({ activityId }: { activityId: string }) {
           {item.description ? (
             <p className="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink">{item.description}</p>
           ) : (
-            <p className="text-[0.9rem] text-muted">A Vanessa não escreveu um enunciado. Veja os arquivos abaixo, se houver.</p>
+            <p className="text-[0.9rem] text-muted">A Vanessa não escreveu as instruções. Veja os arquivos abaixo, se houver.</p>
           )}
           {item.attachments.length > 0 && (
             <div className="mt-5 border-t border-hairline pt-4">
@@ -235,7 +238,7 @@ export async function ActivityDetail({ activityId }: { activityId: string }) {
             description={item.submission?.feedback ? 'Entrega revisada pela Vanessa.' : item.submission ? "Já recebemos. Você pode editar e enviar de novo enquanto ela não for revisada." : "Escreva, anexe um áudio ou os dois."}
           />
           {item.submission?.feedback ? <div>{item.submission.body && <p className="whitespace-pre-line text-sm">{item.submission.body}</p>}{item.submission.fileUrl && <a className="mt-3 inline-block text-sm font-semibold text-purple" href={item.submission.fileUrl}>Baixar {item.submission.fileName ?? 'entrega'}</a>}<p className="mt-3 text-xs text-muted">Para reenviar esta entrega revisada, peça à Vanessa para reabrir a revisão.</p></div> : <SubmissionForm assignmentId={item.id} submission={item.submission} />}
-          {item.submission?.feedback && <section className="mt-5 rounded-tile bg-surface p-4"><h3 className="font-semibold text-purple">Devolutiva da Vanessa</h3><p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{item.submission.feedback}</p></section>}
+          {item.submission?.feedback && <section className="mt-5 rounded-tile bg-surface p-4"><h3 className="font-semibold text-purple">Comentário da Vanessa</h3><p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{item.submission.feedback}</p></section>}
         </Card>
       </div>
     </div>

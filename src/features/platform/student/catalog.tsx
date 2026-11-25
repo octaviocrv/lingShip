@@ -47,7 +47,7 @@ export function Catalog({ initialQuery = "", initialSituation }: { initialQuery?
     <>
       <PageHeader
         title="Conversas"
-        description="Encontre a conversa pela situação que você está vivendo, com as suas palavras."
+        description="Encontre a conversa pela situação que você vive."
       />
 
       <Card className="mb-6">

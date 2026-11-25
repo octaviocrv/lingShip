@@ -31,7 +31,7 @@ export function StudentMentoring() {
               Mentoria individual
             </h1>
             <p className="mt-3 max-w-lg text-[0.98rem] leading-relaxed text-snow/75">
-              Um espaço limitado para a Vanessa observar a sua produção, entender sua situação e ajustar a estratégia com você.
+              Um espaço limitado para a Vanessa ver como você usa o inglês, entender sua situação e ajustar o caminho com você.
             </p>
             <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-[1.7rem] font-semibold">{brl(offers.mentoring.price)}</span>
@@ -117,7 +117,7 @@ export function StudentMentoring() {
               <textarea id="expectativa" rows={3} className={fieldClass} />
             </Field>
             <div className="lg:col-span-2">
-              <p className="mb-2 text-[0.86rem] font-semibold text-midnight">Produção inicial</p>
+              <p className="mb-2 text-[0.86rem] font-semibold text-midnight">Sua prática inicial</p>
               <div className="flex flex-col items-center justify-center rounded-tile border-2 border-dashed border-purple/20 bg-surface/40 px-6 py-8 text-center">
                 <Upload aria-hidden className="size-6 text-purple" />
                 <p className="mt-2 text-[0.9rem] font-semibold text-midnight">Envie um áudio de até 3 minutos ou um texto</p>
@@ -126,7 +126,7 @@ export function StudentMentoring() {
             </div>
             <label className="flex items-start gap-3 text-[0.84rem] text-ink lg:col-span-2">
               <input type="checkbox" required className="mt-0.5 size-4 accent-purple" />
-              Concordo que minhas respostas e produções sejam usadas só para avaliar a candidatura.
+              Concordo que minhas respostas e práticas sejam usadas só para avaliar a candidatura.
             </label>
             <div className="lg:col-span-2">
               <Btn type="submit">Enviar candidatura</Btn>

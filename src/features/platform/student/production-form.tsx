@@ -35,7 +35,7 @@ export function ProductionForm() {
         </select>
       </Field>
 
-      <Field label="Sua produção" htmlFor="producao" error={error} className="mt-4">
+      <Field label="Sua prática" htmlFor="producao" error={error} className="mt-4">
         <textarea
           id="producao"
           name="content"

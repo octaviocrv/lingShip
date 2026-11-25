@@ -21,7 +21,7 @@ export function Settings() {
     <>
       <PageHeader
         title="Configurações"
-        description="Seus dados, preferências de estudo, avisos e privacidade."
+        description="Dados, preferências, avisos e privacidade."
         actions={
           <Btn onClick={() => setSaved(true)}>
             {saved ? (
@@ -93,7 +93,7 @@ export function Settings() {
       {section === "Privacidade" && <Card>
           <CardHeader title="Privacidade e dados" icon={ShieldCheck} />
           <p className="text-[0.88rem] leading-relaxed text-ink">
-            Suas produções e anotações são visíveis só para você (e para a Vanessa, se você estiver na mentoria). Você pode baixar
+            Suas práticas e anotações são visíveis só para você (e para a Vanessa, se você estiver na mentoria). Você pode baixar
             ou pedir a exclusão dos seus dados quando quiser.
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">

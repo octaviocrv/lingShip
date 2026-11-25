@@ -31,7 +31,7 @@ export function OccurrenceBadges({ occurrence, now }: { occurrence: Occurrence; 
       {occurrence.kind === "moved" && <Pill tone="warning">Remarcada</Pill>}
       {occurrence.kind === "extra" && <Pill tone="purple">Aula extra</Pill>}
       {occurrence.kind === "cancelled" && <Pill tone="neutral">Cancelada</Pill>}
-      {occurrence.kind === "cancelled" && occurrence.charged && <Pill tone="warning">Cobrada (menos de 24h)</Pill>}
+      {occurrence.kind === "cancelled" && occurrence.charged && <Pill tone="warning">Sem reposição</Pill>}
     </>
   );
 }

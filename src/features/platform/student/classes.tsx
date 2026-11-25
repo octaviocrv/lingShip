@@ -6,7 +6,7 @@ import { dateBR } from "@/lib/format";
 import { hourLabel, localTime } from "@/lib/lessons";
 import type { Journey } from "@/server/repositories/journey";
 import type { StudentLessons } from "@/server/repositories/lessons";
-import { Card, CardHeader, CardLink, PageHeader } from "../components/ui";
+import { Card, CardHeader, CardLink, OpenCue, PageHeader } from "../components/ui";
 import { NextLessonCard, OccurrenceBadges, whenText } from "../lessons/lesson-card";
 import { journeyHref, sessionAnchor } from "./journey/sections";
 
@@ -24,7 +24,7 @@ export function MyClasses({ lessons, journey, notice }: { lessons: StudentLesson
 
   return (
     <>
-      <PageHeader title="Minhas aulas" description={`Seus encontros ao vivo com a ${teacherName}: quando são, como entrar e o que já aconteceu.`} />
+      <PageHeader title="Minhas aulas" description={`Seus encontros com a ${teacherName}: horários, link e histórico.`} />
 
       {notice === "sem-link" && (
         <Notice tone="info" className="mb-6" title="O link da aula ainda não foi cadastrado">
@@ -60,14 +60,17 @@ export function MyClasses({ lessons, journey, notice }: { lessons: StudentLesson
         <Card>
           <CardHeader title="Encontros anteriores" icon={History} action={past.length > 0 ? <CardLink href={journeyHref("encontros")}>Ver todos</CardLink> : undefined} />
           {past.length === 0 ? (
-            <EmptyState size="inline" title="Nada por aqui ainda" description="Os encontros que a Vanessa publicar aparecem aqui, com o que foi produzido." />
+            <EmptyState size="inline" title="Nada por aqui ainda" description="Os encontros que a Vanessa publicar aparecem aqui, com o que você fez." />
           ) : (
             <ul className="divide-y divide-hairline">
               {past.map((s) => (
                 <li key={s.id} className="py-3 first:pt-0 last:pb-0">
-                  <a href={journeyHref("encontros", {}, sessionAnchor(s.heldOn))} className="group block">
-                    <span className="block text-[0.74rem] font-semibold text-purple">{dateBR(s.heldOn)}</span>
-                    <span className="block text-[0.9rem] font-semibold text-midnight group-hover:text-purple">{s.title ?? "Encontro"}</span>
+                  <a href={journeyHref("encontros", {}, sessionAnchor(s.heldOn))} className="group flex items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-[0.74rem] font-semibold text-purple">{dateBR(s.heldOn)}</span>
+                      <span className="block text-[0.9rem] font-semibold text-midnight group-hover:text-purple">{s.title ?? "Encontro"}</span>
+                    </span>
+                    <OpenCue label="Abrir" />
                   </a>
                 </li>
               ))}

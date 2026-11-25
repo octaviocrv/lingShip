@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import type { CourseLesson, CourseModule, CourseSummary } from "@/domain/types";
 import { requireRole } from "@/server/auth/session";
 import { flattenLessons, getCourse, listCourses } from "@/server/repositories/courses";
-import { BtnLink, Card, CardHeader, PageHeader, Pill, ProgressBar } from "../components/ui";
+import { BtnLink, Card, CardHeader, OpenCue, PageHeader, Pill, ProgressBar } from "../components/ui";
 import { LessonDoneButton } from "./lesson-done-button";
 import { fileSize } from "./limits";
 
@@ -88,7 +88,7 @@ export async function MyCourses() {
 
   return (
     <>
-      <PageHeader title="Meus cursos" description="Os cursos que a Vanessa liberou para você, com o seu progresso em cada um." />
+      <PageHeader title="Meus cursos" description="Cursos liberados para você e o seu progresso." />
       {courses.length === 0 ? (
         <EmptyState icon={GraduationCap} title="Nenhum curso liberado ainda" description="Quando a Vanessa liberar um curso para você, ele aparece aqui." />
       ) : (
@@ -132,6 +132,7 @@ function LessonList({ courseId, lessons, currentId, compact }: { courseId: strin
                   {l.attachments.length} {l.attachments.length === 1 ? "material" : "materiais"}
                 </span>
               )}
+              {!compact && !current && <OpenCue label={l.done ? "Rever" : "Abrir"} />}
             </Link>
           </li>
         );

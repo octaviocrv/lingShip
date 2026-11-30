@@ -97,6 +97,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 7.75rem;
+    }
+  }
+
   /* nunca há rolagem horizontal (clip não cria área de rolagem; o header fixo segue ok) */
   html,
   body {

@@ -66,13 +66,7 @@ export function SiteHeader() {
           "max-lg:rounded-b-[1.75rem] max-lg:border-transparent max-lg:bg-snow/80 max-lg:shadow-[0_16px_36px_-22px_rgb(43_33_64/0.45)] max-lg:backdrop-blur-md",
         )}
       >
-        <div
-          className={cn(
-            "hidden overflow-hidden transition-[height,opacity] duration-500 ease-out lg:block",
-            scrolled || open ? "h-0 opacity-0" : "h-9 opacity-100",
-          )}
-          inert={scrolled || open}
-        >
+        <div className="hidden h-9 lg:block">
           <div className="mx-auto flex h-9 max-w-[1280px] items-center justify-end gap-2 border-b border-line/70 px-10 text-[0.74rem] 2xl:px-12">
             <span className="text-ink/70">{studentAccess.question}</span>
             <a

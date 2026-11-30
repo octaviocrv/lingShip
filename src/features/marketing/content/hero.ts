@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { BadgeCheck, CalendarDays, Clock, MessagesSquare, Presentation } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 /** Verbete de dicionário que abre o hero do celular. */
 export const heroEntry = {
@@ -78,7 +79,7 @@ export const heroFloating = {
     eyebrow: "Acontecendo agora",
     title: "Aula ao vivo comigo",
     label: "Tema do mês: reuniões de trabalho",
-    cta: { label: "Quero participar", href: "#contato" },
+    cta: { label: "Quero participar", href: siteConfig.whatsappUrl },
   },
   bubble: { icon: MessagesSquare, label: "Chat de discussão" },
 };

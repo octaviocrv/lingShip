@@ -1,5 +1,9 @@
+"use client";
+
+import type { FormEvent } from "react";
 import { Mail, Mic } from "lucide-react";
 import { ActionButton, Container, Eyebrow } from "@/components/ui/primitives";
+import { whatsappHref } from "@/config/site";
 import { contatoForm, contatoSection } from "@/features/marketing/content/contato";
 
 const fieldClass =
@@ -7,11 +11,26 @@ const fieldClass =
 const labelClass = "text-[0.66rem] font-bold uppercase tracking-[0.2em] text-ink";
 
 /**
- * "Fale com a Vanessa". O formulário ainda não envia nada: o botão "Enviar mensagem"
- * fica sem ação até a integração (e-mail, WhatsApp ou outro destino) ser definida.
+ * "Fale com a Vanessa". O formulário organiza os campos numa mensagem e abre a conversa
+ * diretamente no WhatsApp oficial da Vanessa.
  */
 export function Contato() {
   const badgeIcons = [Mail, Mic];
+
+  const submitToWhatsApp = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const message = [
+      `Olá, Vanessa! Meu nome é ${data.get("nome") || ""}.`,
+      `E-mail: ${data.get("email") || ""}`,
+      `WhatsApp: ${data.get("whatsapp") || ""}`,
+      `Assunto: ${data.get("assunto") || ""}`,
+      "",
+      String(data.get("mensagem") || ""),
+    ].join("\n");
+
+    window.open(whatsappHref(message), "_blank", "noopener,noreferrer");
+  };
 
   return (
     <section id="contato" className="bg-aura py-14 sm:py-24 lg:py-28">
@@ -33,15 +52,15 @@ export function Contato() {
           </ul>
         </div>
 
-        <form data-reveal className="glass rounded-panel p-6 sm:p-9" noValidate aria-label="Formulário de contato">
+        <form data-reveal className="glass rounded-panel p-6 sm:p-9" aria-label="Formulário de contato" onSubmit={submitToWhatsApp}>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block">
               <span className={labelClass}>{contatoForm.nome.label}</span>
-              <input type="text" name="nome" autoComplete="name" placeholder={contatoForm.nome.placeholder} className={fieldClass} />
+              <input required type="text" name="nome" autoComplete="name" placeholder={contatoForm.nome.placeholder} className={fieldClass} />
             </label>
             <label className="block">
               <span className={labelClass}>{contatoForm.email.label}</span>
-              <input type="email" name="email" autoComplete="email" placeholder={contatoForm.email.placeholder} className={fieldClass} />
+              <input required type="email" name="email" autoComplete="email" placeholder={contatoForm.email.placeholder} className={fieldClass} />
             </label>
             <label className="block">
               <span className={labelClass}>{contatoForm.whatsapp.label}</span>
@@ -58,6 +77,7 @@ export function Contato() {
             <label className="block sm:col-span-2">
               <span className={labelClass}>{contatoForm.mensagem.label}</span>
               <textarea
+                required
                 name="mensagem"
                 rows={4}
                 placeholder={contatoForm.mensagem.placeholder}
@@ -65,7 +85,7 @@ export function Contato() {
               />
             </label>
           </div>
-          <ActionButton size="lg" className="mt-7 w-full">
+          <ActionButton type="submit" size="lg" className="mt-7 w-full">
             {contatoSection.submit}
           </ActionButton>
         </form>

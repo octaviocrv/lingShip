@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+
 /**
  * MVP futuro — seção comercial temporariamente fora da interface.
  * Planos e pacotes preservados, com os preços do protótipo.
@@ -23,7 +25,7 @@ export const planosSection = {
   liveClass: {
     lead: "Aula ao vivo exclusiva comigo:",
     text: "todo assinante tem direito a um encontro ao vivo por mês, diretamente comigo, com um tema novo a cada mês. Quem compra qualquer material também garante a sua vaga. É o seu acesso direto a mim.",
-    cta: { label: "Falar com a Vanessa", href: "#contato" },
+    cta: { label: "Falar com a Vanessa", href: siteConfig.whatsappUrl },
   },
 };
 

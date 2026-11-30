@@ -781,6 +781,55 @@
   86% { transform: scale(0.9); }
 }
 
+/* Botão flutuante do WhatsApp: entrada única e um convite breve a cada ciclo longo. */
+@keyframes whatsapp-float-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes whatsapp-icon-pulse {
+  0%, 76%, 100% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.07);
+  }
+  84% {
+    transform: scale(0.985);
+  }
+  88% {
+    transform: scale(1.045);
+  }
+  92% {
+    transform: scale(1);
+  }
+}
+
+.whatsapp-float-enter {
+  animation: whatsapp-float-enter 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  transform-origin: bottom right;
+}
+
+.whatsapp-icon-pulse {
+  animation: whatsapp-icon-pulse 7s ease-in-out 1.8s infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-float-enter,
+  .whatsapp-icon-pulse {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /*
  * MEU PERCURSO (features/platform/student/journey). Movimento só na entrada e na troca de
  * período/aba, curto e sem loop. Com movimento reduzido, tudo aparece pronto.

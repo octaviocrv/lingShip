@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { LinkButton } from "@/components/ui/primitives";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 /**
@@ -49,7 +50,7 @@ export function MobileDock() {
           <BookOpen className="size-4" aria-hidden />
           Materiais grátis
         </LinkButton>
-        <LinkButton href="#contato" size="sm" tabIndex={show ? 0 : -1} className="h-11 flex-1 px-3">
+        <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" size="sm" tabIndex={show ? 0 : -1} className="h-11 flex-1 px-3">
           Quero saber mais
         </LinkButton>
       </div>

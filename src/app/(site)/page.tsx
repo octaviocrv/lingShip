@@ -4,6 +4,7 @@ import { SoundSystem } from "@/features/marketing/components/effects/sound-syste
 import { MobileDock } from "@/features/marketing/components/layout/mobile-dock";
 import { SiteFooter } from "@/features/marketing/components/layout/site-footer";
 import { SiteHeader } from "@/features/marketing/components/layout/site-header";
+import { WhatsAppFloat } from "@/features/marketing/components/layout/whatsapp-float";
 import { Comunidade } from "@/features/marketing/components/sections/comunidade";
 import { Contato } from "@/features/marketing/components/sections/contato";
 import { Praticas } from "@/features/marketing/components/sections/desafios";
@@ -40,6 +41,7 @@ export default function Home() {
         <Contato />
       </main>
       <SiteFooter />
+      <WhatsAppFloat />
       <MobileDock />
       <SoundSystem />
       <RevealObserver />

@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+
 /**
  * Apresentações e depoimentos da comunidade.
  * Textos e nomes vieram do protótipo da Vanessa: confirmar com ela se são de estudantes
@@ -13,7 +15,7 @@ export const comunidadeSection = {
   cta: {
     text: "Quer subir no palco também? A gente te ajuda a preparar a sua primeira apresentação na comunidade.",
     label: "Falar com a LingShip",
-    href: "#contato",
+    href: siteConfig.whatsappUrl,
   },
 };
 

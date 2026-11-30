@@ -24,9 +24,3 @@ export const contatoForm = {
   },
   mensagem: { label: "Mensagem", placeholder: "Conte um pouco sobre o seu momento com o inglês" },
 };
-
-export const footerContact = [
-  "Aula ao vivo mensal com a Vanessa",
-  "Mentorias e pacotes de conversação sob agendamento",
-  "Resposta em até 1 dia útil",
-];

@@ -5,7 +5,7 @@ import { Mail } from "lucide-react";
 import { Notice, Spinner, type NoticeTone } from "@/components/feedback";
 import { Field, TextInput } from "@/components/ui/form/text-field";
 import { PasswordInput } from "@/components/ui/form/password-input";
-import { homeAnchors } from "@/config/routes";
+import { siteConfig } from "@/config/site";
 import { loginContent } from "../content/login";
 import { authService, validateLoginFields } from "../services/auth-service";
 import type { AuthResult } from "../types";
@@ -200,7 +200,9 @@ export function LoginForm({ next, initialNotice }: { next?: string | null; initi
       <p className="auth-in mt-[calc(var(--s)*2.6)] flex flex-wrap items-baseline justify-center gap-x-[1em] gap-y-[0.3em] text-center text-[0.971em] text-ink-deep [--d:1100ms]">
         {form.signUpQuestion}
         <a
-          href={homeAnchors.contato}
+          href={siteConfig.whatsappUrl}
+          target="_blank"
+          rel="noreferrer"
           className="rounded-md text-[1.15em] font-bold text-purple-ink underline-offset-4 transition-colors hover:text-purple hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple"
         >
           {form.signUpCta}

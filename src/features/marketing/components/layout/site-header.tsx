@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, LogIn } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/primitives";
+import { siteConfig } from "@/config/site";
 import { mobileNavigation, navigation, studentAccess } from "@/features/marketing/config/navigation";
 import { cn } from "@/lib/cn";
 
@@ -110,12 +111,12 @@ export function SiteHeader() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* o "esconder" fica num invólucro: na mesma tag, hidden e inline-flex brigavam e o botão aparecia no celular */}
             <span className="hidden xl:block">
-              <LinkButton href="#contato" variant="light" size="sm" className="shadow-[0_10px_30px_rgb(43_33_64/0.12)]">
+              <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" variant="light" size="sm" className="shadow-[0_10px_30px_rgb(43_33_64/0.12)]">
                 Fale comigo
               </LinkButton>
             </span>
             <span className="hidden lg:block">
-              <LinkButton href="#contato" size="sm">
+              <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" size="sm">
                 Quero saber mais
               </LinkButton>
             </span>
@@ -197,7 +198,7 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <LinkButton href="#contato" size="lg" onClick={() => setOpen(false)}>
+            <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" size="lg" onClick={() => setOpen(false)}>
               Quero saber mais
             </LinkButton>
             <a

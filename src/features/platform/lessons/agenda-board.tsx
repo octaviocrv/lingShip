@@ -51,34 +51,48 @@ function LessonRow({ item, now, onBlocked }: { item: AgendaItem; now: number; on
   const support = supportText(item, state);
   const details = routes.platform.teacher.schedule(item.studentId);
 
+  const chip = live ? <Chip tone="violet">Em andamento</Chip> : cancelled ? <Chip tone="neutral">Cancelada</Chip> : state.kind !== "ended" && !item.joinHref ? <Chip tone="amber">Sem link</Chip> : null;
+  const hasActions = !cancelled && state.kind !== "ended";
+
+  /*
+   * Layout responsivo pela largura do CARTÃO da agenda (container query), não da tela: com a lista
+   * ao lado de um painel, o cartão fica estreito mesmo em telas grandes.
+   *  - estreito: hora + menu, depois avatar + nome (com a etiqueta embaixo) e, por fim, os botões
+   *    lado a lado, em largura total;
+   *  - largo (cartão a partir de 50rem): tudo numa linha só.
+   */
   return (
     <li
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border px-4 py-3",
+        "grid grid-cols-[40px_minmax(0,1fr)_44px] items-center gap-x-3 gap-y-3 rounded-[14px] border px-4 py-3",
+        "@[50rem]:grid-cols-[88px_40px_minmax(0,1fr)_auto_auto_44px] @[50rem]:gap-x-4",
         live ? "border-[#cdbdf5] bg-[#f1ebff]" : "border-[#ece8f5] bg-[#f8f6fc]",
       )}
     >
-      <span className="w-[88px] shrink-0 text-[0.92rem] font-semibold text-[#241b3a] tabular-nums">
+      <span className="col-span-2 col-start-1 row-start-1 text-[0.92rem] font-semibold text-[#241b3a] tabular-nums @[50rem]:col-span-1 @[50rem]:col-start-1">
         {hourLabel(localTime(item.start))} – {hourLabel(localTime(item.end))}
       </span>
-      {item.studentPhoto ? (
-        <Avatar src={item.studentPhoto} alt="" className="ring-0" />
-      ) : (
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e4dcfa] text-[0.74rem] font-bold text-[#3b1590]">
-          {initialsOf(item.studentName)}
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className={cn("block truncate text-[0.95rem] font-semibold", cancelled ? "text-[#5a5370] line-through" : "text-[#241b3a]")}>{item.studentName}</span>
-        <span className={cn("block truncate text-[0.8rem]", support.strong ? "font-semibold text-[#4c1fb0]" : "text-[#5a5370]")}>{cancelled ? "Aula cancelada" : support.text}</span>
+
+      <span className="col-start-1 row-start-2 @[50rem]:col-start-2 @[50rem]:row-start-1">
+        {item.studentPhoto ? (
+          <Avatar src={item.studentPhoto} alt="" className="ring-0" />
+        ) : (
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e4dcfa] text-[0.74rem] font-bold text-[#3b1590]">
+            {initialsOf(item.studentName)}
+          </span>
+        )}
       </span>
 
-      {live && <Chip tone="violet">Em andamento</Chip>}
-      {cancelled && <Chip tone="neutral">Cancelada</Chip>}
-      {!live && !cancelled && state.kind !== "ended" && !item.joinHref && <Chip tone="amber">Sem link</Chip>}
+      <span className="col-span-2 col-start-2 row-start-2 min-w-0 @[50rem]:col-span-1 @[50rem]:col-start-3 @[50rem]:row-start-1">
+        <span className={cn("block truncate text-[0.95rem] font-semibold", cancelled ? "text-[#5a5370] line-through" : "text-[#241b3a]")}>{item.studentName}</span>
+        <span className={cn("block truncate text-[0.8rem]", support.strong ? "font-semibold text-[#4c1fb0]" : "text-[#5a5370]")}>{cancelled ? "Aula cancelada" : support.text}</span>
+        {chip && <span className="mt-1.5 flex @[50rem]:hidden">{chip}</span>}
+      </span>
 
-      {!cancelled && state.kind !== "ended" && (
-        <>
+      {chip && <span className="hidden @[50rem]:col-start-4 @[50rem]:row-start-1 @[50rem]:flex">{chip}</span>}
+
+      {hasActions && (
+        <div className="col-span-3 col-start-1 row-start-3 flex gap-2 [&>*]:flex-1 @[50rem]:col-span-1 @[50rem]:col-start-5 @[50rem]:row-start-1 @[50rem]:[&>*]:flex-none">
           {!item.joinHref && (
             <Link href={routes.platform.teacher.schedule(item.studentId, "link")} replace scroll={false} className={actionOutline}>
               <Link2 aria-hidden />
@@ -100,7 +114,7 @@ function LessonRow({ item, now, onBlocked }: { item: AgendaItem; now: number; on
               <span className="sr-only"> de {item.studentName}</span>
             </button>
           )}
-        </>
+        </div>
       )}
 
       {/* TODO: virar menu com mais ações (remarcar, cancelar); por ora só abre os detalhes das aulas do aluno. */}
@@ -110,7 +124,7 @@ function LessonRow({ item, now, onBlocked }: { item: AgendaItem; now: number; on
         scroll={false}
         aria-haspopup="dialog"
         aria-label={`Detalhes das aulas de ${item.studentName}`}
-        className={cn("grid size-11 shrink-0 place-items-center rounded-full text-[#5a5370] transition-colors hover:bg-[#ede7ff] hover:text-[#4c1fb0]", focus)}
+        className={cn("col-start-3 row-start-1 grid size-11 place-items-center justify-self-end rounded-full text-[#5a5370] transition-colors hover:bg-[#ede7ff] hover:text-[#4c1fb0] @[50rem]:col-start-6", focus)}
       >
         <MoreHorizontal aria-hidden className="size-5" />
       </Link>
@@ -154,7 +168,7 @@ export function AgendaBoard({ today, tomorrow, now: serverNow }: { today: Agenda
   }, []);
 
   return (
-    <section id="agenda" aria-labelledby="agenda-titulo" className="rounded-[20px] border border-[#e6e1f0] bg-white p-6">
+    <section id="agenda" aria-labelledby="agenda-titulo" className="@container rounded-[20px] border border-[#e6e1f0] bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div>
           <h2 id="agenda-titulo" className="text-[1.15rem] font-semibold text-[#241b3a]">Agenda</h2>

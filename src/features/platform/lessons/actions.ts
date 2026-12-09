@@ -6,7 +6,7 @@ import { contractPolicy } from "@/config/contract-policy";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import type { ActionState } from "@/domain/types";
-import { addDays, localDate, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
+import { addDays, localDate, normalizeMeet, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
 import { requireRole } from "@/server/auth/session";
 import { createClient } from "@/server/supabase/server";
 import { isMissingSchema } from "@/server/repositories/lessons";
@@ -42,16 +42,6 @@ function refresh(studentId: string) {
 /* ----------------------------------------------------------------------------------------- */
 /* Link do Meet e endereço /aula/<slug>                                                      */
 /* ----------------------------------------------------------------------------------------- */
-
-const MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9?=&_./-]+$/;
-
-/** Aceita "meet.google.com/abc-defg-hij" ou o link completo; devolve null se vazio. */
-function normalizeMeet(raw: string): string | null | "invalid" {
-  const value = raw.trim();
-  if (!value) return null;
-  const full = /^https?:\/\//i.test(value) ? value.replace(/^http:/i, "https:") : `https://${value}`;
-  return MEET.test(full) ? full : "invalid";
-}
 
 /** Primeiro nome sem acento, para o endereço curto. */
 function slugBase(name: string) {

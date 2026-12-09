@@ -3,7 +3,7 @@ import { backendMode } from "@/config/env";
 import { routes } from "@/config/routes";
 import { nextOccurrence, occurrencesBetween, windowFrom, type LessonChange, type LessonSlot, type Occurrence, type RecessRange } from "@/lib/lessons";
 import { createClient } from "../supabase/server";
-import { signPaths } from "./storage";
+import { signStudentPhotos } from "./student-photos";
 
 /**
  * Aulas particulares. Lê com o RLS do usuário logado: a professora vê todos os alunos; o aluno
@@ -182,18 +182,8 @@ export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: 
   ]);
   const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
   const linkOf = new Map((links.data ?? []).map((l) => [l.student_id as string, l]));
-  // foto de perfil: profiles.avatar_path (bucket privado `avatars`); URL assinada a cada leitura, então a foto nova aparece sempre
-  const photoOf = new Map<string, string>();
-  if (photos) {
-    const profileIds = (students.data ?? []).map((s) => s.profile_id as string | null).filter((id): id is string => Boolean(id));
-    const { data: profiles } = profileIds.length ? await supabase.from("profiles").select("id, avatar_path").in("id", profileIds) : { data: [] };
-    const signed = await signPaths(supabase, "avatars", (profiles ?? []).map((p) => p.avatar_path as string).filter(Boolean));
-    const pathOf = new Map((profiles ?? []).map((p) => [p.id as string, p.avatar_path as string | null]));
-    for (const s of students.data ?? []) {
-      const url = s.profile_id ? signed.get(pathOf.get(s.profile_id as string) ?? "") : undefined;
-      if (url) photoOf.set(s.id as string, url);
-    }
-  }
+  // foto de perfil dos alunos (URL assinada a cada leitura: a foto nova aparece sempre)
+  const photoOf = photos ? await signStudentPhotos(supabase, (students.data ?? []) as { id: string; profile_id: string | null }[]) : new Map<string, string>();
   const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot).filter((s) => names.has(s.studentId));
   const changeList = changes.filter((c) => names.has(c.studentId));
   const [from] = windowFrom();

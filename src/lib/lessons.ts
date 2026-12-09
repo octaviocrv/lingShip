@@ -223,3 +223,20 @@ export function slotSummary(slot: Pick<LessonSlot, "weekday" | "startTime" | "du
   const day = weekdayNames[slot.weekday].replace("-feira", "");
   return `${day}s · ${hourLabel(slot.startTime)} às ${hourLabel(end)} · ${everyWeeksLabel(slot.everyWeeks)}`;
 }
+
+/* ----------------------------------------------------------------------------------------- */
+/* Link do Google Meet                                                                       */
+/* ----------------------------------------------------------------------------------------- */
+
+const MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9?=&_./-]+$/;
+
+/**
+ * Aceita "meet.google.com/abc-defg-hij" ou o link completo. Devolve o endereço https, `null`
+ * se estiver vazio ou "invalid". É a mesma regra no navegador (validação ao digitar) e no servidor.
+ */
+export function normalizeMeet(raw: string): string | null | "invalid" {
+  const value = raw.trim();
+  if (!value) return null;
+  const full = /^https?:\/\//i.test(value) ? value.replace(/^http:/i, "https:") : `https://${value}`;
+  return MEET.test(full) ? full : "invalid";
+}

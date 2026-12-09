@@ -19,29 +19,6 @@ const selectClass = `${inputClass} cursor-pointer`;
 const durations = [30, 45, 60, 90, 120];
 const frequencies = [1, 2, 3, 4];
 
-const plannerSections = [
-  ["dates", "Aula avulsa e próximas datas"],
-  ["slots", "Horários fixos"],
-  ["link", "Link da aula"],
-] as const;
-
-export function LessonPlanner({ studentId, config, initialSection }: { studentId: string; config: LessonConfig; initialSection: "dates" | "link" }) {
-  const [section, setSection] = useState<(typeof plannerSections)[number][0]>(initialSection);
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">O horário salvo aparece em Minhas aulas do aluno. Cadastre o link do Google Meet para ele poder entrar.</p>
-      <nav aria-label="Configuração da agenda" className="flex flex-wrap gap-2">
-        {plannerSections.map(([key, title]) => (
-          <Btn key={key} size="sm" variant={key === section ? "soft" : "secondary"} aria-pressed={key === section} onClick={() => setSection(key)}>{title}</Btn>
-        ))}
-      </nav>
-      {section === "dates" && <UpcomingCard studentId={studentId} config={config} startAdding={!config.upcoming.length} />}
-      {section === "slots" && <SlotsCard studentId={studentId} slots={config.slots} startAdding={!config.slots.length} />}
-      {section === "link" && <LinkCard studentId={studentId} config={config} />}
-    </div>
-  );
-}
-
 /** Aba "Aulas" da ficha: link do Meet, horários fixos e mudanças pontuais. Tudo numa tela. */
 export function LessonsTab({ studentId, config }: { studentId: string; config: LessonConfig }) {
   return (
@@ -124,7 +101,7 @@ function LinkCard({ studentId, config }: { studentId: string; config: LessonConf
 
 type SlotDraft = { weekday: number; startTime: string; durationMin: number; everyWeeks: number };
 
-function SlotsCard({ studentId, slots, startAdding = false }: { studentId: string; slots: LessonSlot[]; startAdding?: boolean }) {
+export function SlotsCard({ studentId, slots, startAdding = false }: { studentId: string; slots: LessonSlot[]; startAdding?: boolean }) {
   const [adding, setAdding] = useState(startAdding);
   return (
     <Card>
@@ -227,7 +204,7 @@ function SlotForm({ studentId, slotId, initial, onDone }: { studentId: string; s
 /* Próximas aulas: remarcar, cancelar, aula extra                                            */
 /* ----------------------------------------------------------------------------------------- */
 
-function UpcomingCard({ studentId, config, startAdding = false }: { studentId: string; config: LessonConfig; startAdding?: boolean }) {
+export function UpcomingCard({ studentId, config, startAdding = false }: { studentId: string; config: LessonConfig; startAdding?: boolean }) {
   const { run, pending, result, setResult } = useAction();
   const [extra, setExtra] = useState(startAdding);
   const [confirmation, setConfirmation] = useState("");

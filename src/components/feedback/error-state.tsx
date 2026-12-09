@@ -43,7 +43,7 @@ export function ErrorState({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-orange px-5 text-[0.86rem] font-semibold text-midnight shadow-[0_8px_20px_-8px_rgb(249_115_22/0.6)] transition hover:bg-orange-hover"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-orange-deep px-5 text-[0.86rem] font-semibold text-white shadow-[0_2px_6px_-2px_rgb(194_65_12/0.35)] transition hover:bg-[#9a3412]"
           >
             <RotateCw aria-hidden className="size-4" />
             Tentar de novo

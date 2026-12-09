@@ -10,14 +10,14 @@ export const metadata: Metadata = { title: "Visão geral" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ agendar?: string; secao?: string }> }) {
   await requireRole("teacher");
-  const [students, agenda, reviews] = await Promise.all([listStudents(), getTeacherAgenda(7), listPendingReviews()]);
+  const [students, agenda, reviews] = await Promise.all([listStudents(), getTeacherAgenda(2, { photos: true }), listPendingReviews()]);
   const active = students.filter((student) => student.status === "active");
   const { agendar, secao } = await searchParams;
   const selected = active.find((student) => student.id === agendar);
   const config = selected ? await getLessonConfig(selected.id) : null;
   return (
     <>
-      <TeacherOverview agenda={agenda} reviews={reviews} live={{ activeStudents: active.length, totalStudents: students.length, pendingPublication: students.reduce((total, student) => total + student.drafts, 0) }} />
+      <TeacherOverview agenda={agenda} reviews={reviews} />
       {agendar && <ScheduleDialog students={active.map(({ id, fullName }) => ({ id, fullName }))} selectedId={selected?.id} config={config} initialSection={secao === "link" ? "link" : "dates"} />}
     </>
   );

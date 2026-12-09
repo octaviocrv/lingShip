@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!link.meetUrl) {
     const back =
       isStaff(session.role)
-        ? `${routes.platform.teacher.student(link.studentId)}?aba=aulas`
+        ? routes.platform.teacher.schedule(link.studentId, "link") // abre o cadastro do link na Visão geral
         : `${routes.platform.student.classes}?aviso=sem-link`;
     return NextResponse.redirect(new URL(back, request.url));
   }

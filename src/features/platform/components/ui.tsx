@@ -110,11 +110,11 @@ export function PageHeader({
 /* Botões */
 
 type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost";
-type BtnSize = "sm" | "md";
+type BtnSize = "sm" | "md" | "lg";
 
 const btnVariants: Record<BtnVariant, string> = {
-  // laranja com texto grafite: o mesmo par dos botões do site e do login
-  primary: "bg-orange text-midnight shadow-[0_8px_20px_-8px_rgb(249_115_22/0.6)] hover:bg-orange-hover",
+  // laranja escuro (#c2410c) com texto branco: contraste de 5,2:1 e o mesmo botão da Visão geral
+  primary: "bg-orange-deep text-white shadow-[0_2px_6px_-2px_rgb(194_65_12/0.35)] hover:bg-[#9a3412]",
   secondary: "border border-hairline bg-card text-midnight hover:border-purple/30 hover:bg-snow",
   soft: "bg-surface text-purple hover:bg-lilac",
   dark: "bg-midnight text-snow hover:bg-ink-deep",
@@ -124,6 +124,8 @@ const btnVariants: Record<BtnVariant, string> = {
 const btnSizes: Record<BtnSize, string> = {
   sm: "h-9 px-4 text-[0.8rem]",
   md: "h-11 px-5 text-[0.86rem]",
+  /** destaque do cabeçalho da página (ex.: Agendar aula) */
+  lg: "h-12 px-6 text-[0.95rem]",
 };
 
 export function btnClass(variant: BtnVariant = "primary", size: BtnSize = "md", className?: string) {

@@ -24,6 +24,11 @@ export const messages = {
       description: "O endereço pode ter mudado ou a página não existe mais. Volte ao início e continue de lá.",
     },
   },
+  lesson: {
+    noLinkTitle: "Não é possível abrir a aula",
+    /** `name` = primeiro nome do aluno */
+    noLink: (name: string) => `O link da aula de ${name} ainda não foi criado. Cadastre o link do Google Meet para poder entrar.`,
+  },
   loading: {
     default: "Carregando",
     saving: "Salvando",

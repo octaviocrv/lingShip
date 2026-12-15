@@ -1,4 +1,5 @@
 import "server-only";
+import { timed } from "../perf";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { backendMode } from "@/config/env";
@@ -26,11 +27,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (backendMode !== "supabase") return null;
 
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  const { data } = await timed("sessão.getClaims", supabase.auth.getClaims());
   const userId = data?.claims?.sub;
   if (!userId) return null;
 
-  const { data: profile } = await supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle();
+  const { data: profile } = await timed("sessão.perfil", supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle());
   // conta sem perfil = estado inconsistente: tratar como não autenticado
   if (!profile) return null;
 
@@ -42,7 +43,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   let avatarUrl: string | null = null;
   if (profile.avatar_path) {
-    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 60 * 60 * 3);
+    const { data: signed } = await timed("sessão.avatar", supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 60 * 60 * 3));
     avatarUrl = signed?.signedUrl ?? null;
   }
 

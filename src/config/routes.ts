@@ -68,6 +68,8 @@ export const routes = {
       home: teacher,
       schedule: (studentId = "novo", section?: "link") => `${teacher}?agendar=${encodeURIComponent(studentId)}${section ? "&secao=link" : ""}`,
       contents: `${teacher}/conteudos`,
+      /** edição de um conteúdo geral em modal sobre a lista (conteúdo exclusivo de aluno usa `content`) */
+      editContent: (type: "material" | "activity", id: string) => `${teacher}/conteudos?editar=${type === "material" ? "material" : "atividade"}:${id}`,
       /** edição de um material ou atividade */
       content: (type: "material" | "activity", id: string) => `${teacher}/conteudos/${type === "material" ? "material" : "atividade"}/${id}`,
       courses: `${teacher}/cursos`,

@@ -100,7 +100,7 @@ export async function createContentAction(_prev: ActionState, formData: FormData
   if (error || !data) return fail(messages.error.saveFailed);
 
   refresh();
-  redirect(studentId ? T.studentDetails(studentId, "materiais", data.id) : editorPath(type, data.id));
+  redirect(studentId ? T.studentDetails(studentId, "materiais", data.id) : T.editContent(type, data.id));
 }
 
 const optional = (max: number) =>

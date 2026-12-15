@@ -30,6 +30,17 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   return months === 1 ? "há 1 mês" : `há ${months} meses`;
 }
 
+/** "hoje", "ontem", "há 3 dias", "há 1 semana", "há 2 semanas", "há 1 mês". */
+export function agoWeeks(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "Nunca";
+  const days = Math.floor((now - new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).getTime()) / 86_400_000);
+  if (days >= 7 && days < 30) {
+    const weeks = Math.floor(days / 7);
+    return weeks === 1 ? "há 1 semana" : `há ${weeks} semanas`;
+  }
+  return ago(iso, now);
+}
+
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 /** "2026-11" -> "nov/26" */
 export const monthLabel = (ym: string) => {

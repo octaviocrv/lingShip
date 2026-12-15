@@ -227,6 +227,8 @@ export type ContentItem = {
   dueOn: string | null;
   status: PublishStatus;
   createdAt: string;
+  /** última alteração (a lista da professora mostra "Atualizado há…") */
+  updatedAt: string;
   attachments: AttachmentFile[];
   /** entregas recebidas (visão da professora) */
   deliveries: number;

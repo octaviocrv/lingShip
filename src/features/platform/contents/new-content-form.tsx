@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { ClipboardList, FilePlus2, FolderOpen, Plus } from "lucide-react";
 import type { ActionState } from "@/domain/types";
 import { ActionFeedback } from "@/components/feedback";
@@ -14,6 +14,7 @@ const types = [
   { id: "material", label: "Material", hint: "Arquivo ou link para consulta (PDF, áudio, leitura)", icon: FolderOpen },
   { id: "activity", label: "Tarefa", hint: "Para o aluno fazer e entregar", icon: ClipboardList },
 ] as const;
+type ContentTypeId = (typeof types)[number]["id"];
 
 /** "Novo conteúdo": botão que abre o modal para escolher o tipo e dar o título (nasce como rascunho). */
 export function NewContent({ studentId }: { studentId?: string } = {}) {
@@ -29,24 +30,40 @@ export function NewContent({ studentId }: { studentId?: string } = {}) {
   );
 }
 
+/** Botão dos cartões do estado vazio: abre o mesmo modal, já com o tipo escolhido (sem a escolha de tipo). */
+export function StartContent({ type, children }: { type: ContentTypeId; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="inline-flex h-11 cursor-pointer items-center rounded-full border-2 border-[#5b2bd0] bg-white px-5 text-[0.86rem] font-bold text-[#4c1fb0] transition-colors outline-none hover:bg-[#ede7ff] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8]">
+        {children}
+      </button>
+      {open && <NewContentDialog fixedType={type} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 /** Modal do "Novo conteúdo". Ao criar, a ação leva direto para a tela de edição do conteúdo. */
-function NewContentDialog({ onClose, studentId }: { onClose: () => void; studentId?: string }) {
+function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => void; studentId?: string; /** tipo já escolhido (vindo dos cartões do estado vazio): some a escolha de tipo */ fixedType?: ContentTypeId }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createContentAction, null);
-  const [type, setType] = useState<(typeof types)[number]["id"]>("material");
+  const [type, setType] = useState<ContentTypeId>(fixedType ?? "material");
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   return (
     <FormDialog
-      title="Novo conteúdo"
-      subtitle={`${studentId ? "Exclusivo deste aluno" : "Vale para todos os alunos"} · começa como rascunho`}
-      icon={<FilePlus2 strokeWidth={1.8} />}
+      title={fixedType === "material" ? "Novo material" : fixedType === "activity" ? "Nova tarefa" : "Novo conteúdo"}
+      subtitle={studentId ? "Exclusivo deste aluno" : "Vale para todos os alunos"}
+      icon={fixedType === "activity" ? <ClipboardList strokeWidth={1.8} /> : fixedType === "material" ? <FolderOpen strokeWidth={1.8} /> : <FilePlus2 strokeWidth={1.8} />}
       action={action}
       pending={pending}
       onClose={onClose}
-      submitLabel="Criar e continuar"
+      submitLabel={fixedType === "material" ? "Criar material" : fixedType === "activity" ? "Criar tarefa" : "Criar e continuar"}
       pendingLabel="Criando"
     >
       {studentId && <input type="hidden" name="studentId" value={studentId} />}
+      {fixedType ? (
+        <input type="hidden" name="type" value={fixedType} />
+      ) : (
       <fieldset>
         <legend className="mb-1.5 text-[0.8rem] font-semibold text-[#241b3a]">Tipo</legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -73,6 +90,7 @@ function NewContentDialog({ onClose, studentId }: { onClose: () => void; student
           })}
         </div>
       </fieldset>
+      )}
 
       <div>
         <Label htmlFor="content-title">Título</Label>
@@ -83,7 +101,7 @@ function NewContentDialog({ onClose, studentId }: { onClose: () => void; student
           required
           autoComplete="off"
           maxLength={160}
-          placeholder="Ex.: Phrasal verbs do dia a dia"
+          placeholder={fixedType === "activity" ? "Ex.: Escreva sobre o seu fim de semana" : "Ex.: Phrasal verbs do dia a dia"}
           className={cn(field, errors.title && "border-coral-deep")}
           aria-invalid={Boolean(errors.title) || undefined}
           aria-describedby={errors.title ? "content-title-erro" : undefined}

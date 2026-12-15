@@ -24,6 +24,7 @@ type Row = {
   due_on?: string | null;
   status: ContentItem["status"];
   created_at: string;
+  updated_at: string;
 };
 type AttachmentRow = {
   id: string;
@@ -45,8 +46,8 @@ type SubmissionRow = {
   submitted_at: string;
 };
 
-const MATERIAL_COLUMNS = "id, student_id, session_id, title, description, url, status, created_at";
-const ACTIVITY_COLUMNS = "id, student_id, session_id, title, instruction, due_on, status, created_at";
+const MATERIAL_COLUMNS = "id, student_id, session_id, title, description, url, status, created_at, updated_at";
+const ACTIVITY_COLUMNS = "id, student_id, session_id, title, instruction, due_on, status, created_at, updated_at";
 
 async function attachmentsFor(supabase: Client, type: ContentType, ids: string[]) {
   const byOwner = new Map<string, AttachmentFile[]>();
@@ -86,6 +87,7 @@ function toItem(type: ContentType, r: Row, attachments: AttachmentFile[], delive
     dueOn: r.due_on ?? null,
     status: r.status,
     createdAt: r.created_at,
+    updatedAt: r.updated_at ?? r.created_at,
     attachments,
     deliveries,
     submission,

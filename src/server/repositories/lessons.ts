@@ -4,7 +4,8 @@ import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import { hourLabel, localDate, localTime, nextOccurrence, occurrencesBetween, weekdayNames, weekdayOf, windowFrom, type LessonChange, type LessonSlot, type Occurrence, type RecessRange } from "@/lib/lessons";
 import { createClient } from "../supabase/server";
-import { signStudentPhotos } from "./student-photos";
+import { signPaths } from "./storage";
+import { timed } from "../perf";
 
 /**
  * Aulas particulares. Lê com o RLS do usuário logado: a professora vê todos os alunos; o aluno
@@ -171,28 +172,42 @@ export async function getMyLessons(studentId: string | null): Promise<StudentLes
 export type AgendaItem = Occurrence & { studentName: string; joinHref: string | null; /** URL assinada da foto de perfil do aluno (só com `photos: true`) */ studentPhoto: string | null };
 
 /** `failed`: a leitura não funcionou (a tela mostra o erro no bloco da agenda, em vez de uma agenda vazia que mentiria). */
-export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: boolean } = {}): Promise<{ now: number; items: AgendaItem[]; failed?: boolean }> {
+export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: boolean } = {}): Promise<{ now: number; items: AgendaItem[]; /** aluno ativo -> URL assinada da foto (só com `photos: true`) */ photos: Record<string, string>; failed?: boolean }> {
   const now = Date.now();
-  if (backendMode !== "supabase") return { now, items: [] };
+  if (backendMode !== "supabase") return { now, items: [], photos: {} };
   const supabase = await createClient();
   let loaded;
   try {
-    loaded = await Promise.all([
-      supabase.from("students").select("id, full_name, status, profile_id").eq("status", "active"),
+    // o caminho da foto vem junto do aluno (relação com profiles): economiza uma ida ao banco
+    loaded = await timed("agenda.consultas", Promise.all([
+      supabase.from("students").select("id, full_name, status, profile_id, profiles(avatar_path)").eq("status", "active"),
       supabase.from("lesson_links").select("student_id, slug, meet_url"),
       supabase.from("lesson_slots").select(SLOT_COLUMNS),
       selectLessonChanges(supabase),
       loadRecess(supabase),
-    ]);
+    ]));
   } catch {
-    return { now, items: [], failed: true };
+    return { now, items: [], photos: {}, failed: true };
   }
   const [students, links, slots, changes, recess] = loaded;
-  if (students.error || links.error || slots.error) return { now, items: [], failed: true };
+  if (students.error || links.error || slots.error) return { now, items: [], photos: {}, failed: true };
   const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
   const linkOf = new Map((links.data ?? []).map((l) => [l.student_id as string, l]));
   // foto de perfil dos alunos (URL assinada a cada leitura: a foto nova aparece sempre)
-  const photoOf = photos ? await signStudentPhotos(supabase, (students.data ?? []) as { id: string; profile_id: string | null }[]) : new Map<string, string>();
+  const photoOf = new Map<string, string>();
+  if (photos) {
+    type Row = { id: string; profiles: { avatar_path: string | null } | { avatar_path: string | null }[] | null };
+    const pathOf = new Map<string, string>();
+    for (const row of (students.data ?? []) as unknown as Row[]) {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      if (profile?.avatar_path) pathOf.set(row.id, profile.avatar_path);
+    }
+    const signed = await timed("agenda.fotos", signPaths(supabase, "avatars", [...pathOf.values()]));
+    for (const [id, path] of pathOf) {
+      const url = signed.get(path);
+      if (url) photoOf.set(id, url);
+    }
+  }
   const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot).filter((s) => names.has(s.studentId));
   const changeList = changes.filter((c) => names.has(c.studentId));
   const [from] = windowFrom();
@@ -202,7 +217,7 @@ export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: 
     const link = linkOf.get(o.studentId);
     return { ...o, studentName: names.get(o.studentId) ?? "Aluno", joinHref: link?.slug && link.meet_url ? joinHref(link.slug) : null, studentPhoto: photoOf.get(o.studentId) ?? null };
   });
-  return { now, items };
+  return { now, items, photos: Object.fromEntries(photoOf) };
 }
 
 /**

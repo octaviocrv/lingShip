@@ -24,6 +24,11 @@ export const messages = {
       description: "O endereço pode ter mudado ou a página não existe mais. Volte ao início e continue de lá.",
     },
   },
+  /** Recurso ainda não ligado: o botão aparece, mas só avisa (toast "info"). */
+  notImplemented: {
+    title: "Ainda não implementado",
+    description: "Essa função ainda não está disponível. Assim que estiver pronta, ela aparece aqui.",
+  },
   lesson: {
     noLinkTitle: "Não é possível abrir a aula",
     /** `name` = primeiro nome do aluno */

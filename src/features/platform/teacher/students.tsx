@@ -2,17 +2,20 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, Download, FileClock, Search, UserPlus, Users } from "lucide-react";
-import { EmptyState } from "@/components/feedback";
+import { Check, ChevronRight, Download, FileText, Search, UserPlus, Users } from "lucide-react";
+import { EmptyState, useToast } from "@/components/feedback";
 import { messages } from "@/config/messages";
-import { dateBR, initialsOf, weekdayTimeBR } from "@/lib/format";
+import { ago, dateBR, initialsOf, weekdayTimeBR } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import { routes } from "@/config/routes";
 import { studentStatusLabel, type StudentSummary } from "@/domain/types";
-import { Avatar, Btn, Card, DetailsButton, IconTile, PageHeader, Pill, SearchField, Table, Td, Th } from "../components/ui";
+import { Avatar, Btn, Card, IconTile, PageHeader, Pill, SearchField } from "../components/ui";
 import { TierPill } from "../components/tier-pill";
 import type { StudentTiers } from "@/server/repositories/tiers";
 import { NewStudentForm } from "./new-student-form";
 
+/** Guardada para quando o botão "Exportar acompanhamento" for liberado (hoje ele só avisa que não está implementado). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function exportStudents(students: StudentSummary[], tiers: StudentTiers) {
   const header = ["Nome", "Categoria", "Status", "Encontros", "Produções", "Último encontro"];
   const lines = students.map((s) => [s.fullName, tiers[s.id]?.name ?? "", studentStatusLabel[s.status], s.sessions, s.productions, dateBR(s.lastSessionOn)].map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(";"));
@@ -31,61 +34,108 @@ export type StudentFollowUp = { nextLessonAt: string | null; pendingReviews: num
 const nextLessonLabel = (iso: string | null) => (iso ? weekdayTimeBR(iso) : "Sem aula marcada");
 
 /** Lista da professora: somente acompanhamento pedagógico; acesso e comercial ficam no admin. */
-export function StudentsAndSales({ students, followUp = {}, tiers = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers }) {
+export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers; photos?: Record<string, string> }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const closeForm = useCallback(() => setAdding(false), []);
-  const filtered = students.filter((s) => !query || s.fullName.toLowerCase().includes(query.toLowerCase()));
+  const pendingOf = (s: StudentSummary) => s.drafts + (followUp[s.id]?.pendingReviews ?? 0);
+  const filters = [
+    { id: "all", label: "Todos", count: students.length },
+    { id: "pending", label: "Com pendência", count: students.filter((s) => pendingOf(s) > 0).length },
+    { id: "ok", label: "Em dia", count: students.filter((s) => pendingOf(s) === 0).length },
+  ] as const;
+  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const filtered = students
+    .filter((s) => !query || s.fullName.toLowerCase().includes(query.toLowerCase()))
+    .filter((s) => filter === "all" || (filter === "pending" ? pendingOf(s) > 0 : pendingOf(s) === 0));
   const active = students.filter((s) => s.status === "active").length;
   const withDrafts = students.filter((s) => s.drafts > 0).length;
+  const cols = "grid grid-cols-[minmax(12rem,1.5fr)_5.5rem_5.5rem_minmax(8.5rem,1fr)_minmax(9.5rem,1.1fr)_minmax(9rem,1fr)_5.5rem_9.5rem] items-center gap-x-6";
 
   return (
     <>
-      <PageHeader title="Alunos" description="Encontros, produções, evolução e o que falta publicar." actions={<><Btn variant="secondary" onClick={() => exportStudents(students, tiers)} disabled={students.length === 0}><Download aria-hidden />Exportar acompanhamento</Btn><Btn onClick={() => setAdding(true)}><UserPlus aria-hidden />Novo aluno</Btn></>} />
+      <PageHeader title="Alunos" description="Encontros, produções, evolução e o que falta publicar." actions={<><Btn variant="secondary" onClick={() => toast({ tone: "info", title: messages.notImplemented.title, description: messages.notImplemented.description })}><Download aria-hidden />Exportar acompanhamento</Btn><Btn onClick={() => setAdding(true)}><UserPlus aria-hidden />Novo aluno</Btn></>} />
       {adding && <NewStudentForm onDone={closeForm} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Mini icon={Users} tone="purple" label="Alunos ativos" value={String(active)} />
-        <Mini icon={FileClock} tone="orange" label="Com conteúdo a publicar" value={String(withDrafts)} />
+        <Mini icon={FileText} tone="orange" label="Com conteúdo a publicar" value={String(withDrafts)} />
         <Mini icon={Users} tone="success" label="Alunos acompanhados" value={String(students.length)} />
       </div>
-      <Card>
-        <div className="mb-5 flex justify-end">
-          <SearchField label="Buscar aluno" placeholder="Buscar por nome" value={query} onChange={setQuery} />
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div role="group" aria-label="Filtrar alunos" className="inline-flex rounded-full border border-hairline bg-card p-1">
+          {filters.map((f) => {
+            const on = filter === f.id;
+            return (
+              <button key={f.id} type="button" aria-pressed={on} onClick={() => setFilter(f.id)}
+                className={cn("inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-5 text-[0.84rem] font-semibold transition-colors", on ? "bg-midnight text-snow" : "text-ink hover:text-purple")}>
+                {f.label}
+                <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold", on ? "bg-white/20 text-snow" : "bg-surface text-muted")}>{f.count}</span>
+              </button>
+            );
+          })}
         </div>
-        {filtered.length === 0 ? (
-          <EmptyState size="inline" icon={Search} title={messages.empty.studentsFilter.title} description={messages.empty.studentsFilter.description} />
-        ) : (
-          <Table>
-            <thead><tr>
-              <Th>Aluno</Th><Th>Categoria</Th><Th className="text-right">Encontros</Th><Th className="text-right">Produções</Th>
-              <Th>Último encontro</Th><Th>Próxima aula</Th><Th>Pendências</Th><Th>Status</Th><Th><span className="sr-only">Detalhes</span></Th>
-            </tr></thead>
-            <tbody>{filtered.map((s) => (
-              <tr key={s.id} className="transition-colors hover:bg-snow/60">
-                <Td><span className="flex items-center gap-3"><Avatar initials={initialsOf(s.fullName)} size="sm" /><strong className="font-semibold text-midnight">{s.fullName}</strong></span></Td>
-                <Td>{tiers[s.id] ? <TierPill tier={tiers[s.id]} /> : <span className="text-muted">Sem categoria</span>}</Td>
-                <Td className="text-right tabular-nums">{s.sessions}</Td>
-                <Td className="text-right tabular-nums">{s.productions}</Td>
-                <Td className="text-muted">{dateBR(s.lastSessionOn)}</Td>
-                <Td className="whitespace-nowrap text-muted">{nextLessonLabel(followUp[s.id]?.nextLessonAt ?? null)}</Td>
-                <Td><Pending drafts={s.drafts} reviews={followUp[s.id]?.pendingReviews ?? 0} /></Td>
-                <Td>{s.status === "active" ? <Pill tone="success" icon={CheckCircle2}>{studentStatusLabel.active}</Pill> : <Pill icon={Clock}>{studentStatusLabel[s.status]}</Pill>}</Td>
-                <Td className="text-right">
-                  <DetailsButton id={`detalhes-${s.id}`} aria-haspopup="dialog" aria-label={`Ver detalhes de ${s.fullName}`}
-                    onClick={() => router.replace(routes.platform.teacher.studentDetails(s.id), { scroll: false })} />
-                </Td>
-              </tr>
-            ))}</tbody>
-          </Table>
-        )}
-      </Card>
+        <SearchField label="Buscar aluno" placeholder="Buscar por nome" value={query} onChange={setQuery} />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState size="inline" icon={Search} title={messages.empty.studentsFilter.title} description={messages.empty.studentsFilter.description} />
+      ) : (
+        <div className="overflow-x-auto">
+          <div className="min-w-[74rem]">
+            <div aria-hidden className={cn(cols, "border border-transparent px-5 pb-2 text-[0.72rem] font-bold uppercase tracking-[0.1em] text-[#5a5370]")}>
+              <span>Aluno</span><span className="pl-[0.1em] text-center">Encontros</span><span className="pl-[0.1em] text-center">Produções</span>
+              <span className="pl-[0.1em] text-center">Último encontro</span><span>Próxima aula</span><span>Pendências</span><span>Status</span><span />
+            </div>
+            <ul className="space-y-2.5">
+              {filtered.map((s) => (
+                <li key={s.id} className={cn(cols, "rounded-box border border-hairline bg-card px-5 py-3 text-[0.9rem] text-[#241b3a] transition-colors hover:bg-snow/60")}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Avatar src={photos[s.id]} initials={initialsOf(s.fullName)} alt={photos[s.id] ? s.fullName : undefined} size="sm" />
+                    <span className="min-w-0">
+                      <strong className="block truncate text-[0.98rem] font-semibold text-[#241b3a]">{s.fullName}</strong>
+                      <span className="mt-1 block">{tiers[s.id] ? <TierPill tier={tiers[s.id]} /> : <span className="text-[0.8rem] text-[#5a5370]">Sem categoria</span>}</span>
+                    </span>
+                  </span>
+                  <span className="text-center tabular-nums">{s.sessions}</span>
+                  <span className="text-center tabular-nums">{s.productions}</span>
+                  <span className="text-center">
+                    {s.lastSessionOn ? (
+                      <>
+                        <span className="block">{dateBR(s.lastSessionOn)}</span>
+                        <span className="block text-[0.74rem] text-[#5a5370]">{ago(s.lastSessionOn)}</span>
+                      </>
+                    ) : <span className="text-[#5a5370]">Sem data</span>}
+                  </span>
+                  <span className="whitespace-nowrap">{nextLessonLabel(followUp[s.id]?.nextLessonAt ?? null)}</span>
+                  <Pending drafts={s.drafts} reviews={followUp[s.id]?.pendingReviews ?? 0} />
+                  <span className={cn("inline-flex items-center gap-1.5 text-[0.84rem] font-semibold", s.status === "active" ? "text-[#166534]" : "text-[#5a5370]")}>
+                    <span aria-hidden className={cn("size-1.5 rounded-full", s.status === "active" ? "bg-[#16a34a]" : "bg-[#8f84ab]")} />
+                    {studentStatusLabel[s.status]}
+                  </span>
+                  <span className="flex justify-end">
+                    <button type="button" id={`detalhes-${s.id}`} aria-haspopup="dialog" aria-label={`Ver detalhes de ${s.fullName}`}
+                      onClick={() => router.replace(routes.platform.teacher.studentDetails(s.id), { scroll: false })}
+                      className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#ede7ff] px-5 text-[0.84rem] font-bold text-[#4c1fb0] outline-none transition-colors hover:bg-[#5b2bd0] hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8]">
+                      Ver detalhes
+                      <ChevronRight aria-hidden className="size-4" />
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[0.8rem] text-[#5a5370]">Mostrando {filtered.length} de {students.length} alunos</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 function Pending({ drafts, reviews }: { drafts: number; reviews: number }) {
-  if (!drafts && !reviews) return <span className="text-muted">Em dia</span>;
+  if (!drafts && !reviews) return <span className="flex"><Pill tone="success" icon={Check}>Em dia</Pill></span>;
   return (
     <span className="flex flex-wrap gap-1.5">
       {drafts > 0 && <Pill tone="warning">{drafts} a publicar</Pill>}
@@ -95,5 +145,16 @@ function Pending({ drafts, reviews }: { drafts: number; reviews: number }) {
 }
 
 function Mini({ icon, tone, label, value }: { icon: typeof Users; tone: "purple" | "success" | "orange"; label: string; value: string }) {
-  return <Card as="div" className="flex items-center gap-4 lg:p-5"><IconTile icon={icon} tone={tone} size="lg" /><div><p className="text-[0.8rem] text-muted">{label}</p><p className="text-[1.4rem] font-semibold tabular-nums text-midnight">{value}</p></div></Card>;
+  const alert = tone === "orange";
+  const body = (
+    <>
+      <IconTile icon={icon} tone={tone} size="lg" />
+      <div>
+        <p className={cn("text-[0.8rem] font-semibold", alert ? "text-[#9a3412]" : "text-[#5a5370]")}>{label}</p>
+        <p className={cn("text-[2rem] font-bold leading-none tabular-nums", alert ? "text-[#9a3412]" : "text-[#241b3a]")}>{value}</p>
+      </div>
+    </>
+  );
+  if (alert) return <div className="flex items-center gap-4 rounded-box border border-[#f1c7a6] bg-[#fff6ef] p-5">{body}</div>;
+  return <Card as="div" className="flex items-center gap-4 lg:p-5">{body}</Card>;
 }

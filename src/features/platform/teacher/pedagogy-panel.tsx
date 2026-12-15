@@ -38,10 +38,10 @@ export function PedagogyPanel({studentId,data,contents,lessons,flashcards,tab='v
   const records = (kind:PedagogyKind,rows=data[kind]) => rows.map(row=><RecordEditor key={row.id} kind={kind} row={row} studentId={studentId} data={data} />);
   const photoUpload = (sessionId:string|null) => <FileUpload kind="cover" bucket="student-media" label="Adicionar foto (até 10 MB)" prepare={file=>prepareStudentPhoto(studentId,file)} onUploaded={file=>registerStudentPhoto(studentId,sessionId,file)} />;
   return <div className="space-y-6">
-    <nav aria-label="Ficha pedagógica" className="flex flex-wrap gap-2">
+    <nav aria-label="Ficha pedagógica" className="sticky -top-6 z-10 -mx-6 -mt-6 flex gap-6 overflow-x-auto border-b border-[#e6e1f0] bg-white px-6">
       {tabs.map(([key, label]) => (
         <button key={key} type="button" onClick={() => setActive(key)} aria-pressed={active === key}
-          className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold ${active === key ? 'bg-midnight text-snow' : 'bg-card text-purple hover:bg-surface'}`}>
+          className={`inline-flex h-12 shrink-0 cursor-pointer items-center whitespace-nowrap border-b-[3px] text-[0.9rem] outline-none transition-colors focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[#8b6be8] ${active === key ? 'border-[#5b2bd0] font-bold text-[#241b3a]' : 'border-transparent font-semibold text-[#5a5370] hover:text-[#241b3a]'}`}>
           {label}
         </button>
       ))}

@@ -12,6 +12,7 @@ import { StudentsAndSales, type StudentFollowUp } from "@/features/platform/teac
 import { requireRole } from "@/server/auth/session";
 import { listStudents } from "@/server/repositories/students";
 import { getStudentTiers } from "@/server/repositories/tiers";
+import { getStudentPhotos } from "@/server/repositories/student-photos";
 
 export const metadata: Metadata = { title: "Alunos" };
 
@@ -27,13 +28,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sel
     const f = followUp[item.studentId];
     if (f && !f.nextLessonAt && item.kind !== "cancelled" && Date.parse(item.end) > agenda.now) f.nextLessonAt = item.start;
   }
+  const photos = await getStudentPhotos(students.map((s) => s.id)).catch(() => ({}) as Record<string, string>);
   const student = students.find((item) => item.id === selection.aluno);
   if (selection.aluno && !student) notFound();
   return (
     <>
-      <StudentsAndSales students={students} followUp={followUp} tiers={tiers} />
+      <StudentsAndSales students={students} followUp={followUp} tiers={tiers} photos={photos} />
       {student && (
-        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null}>
+        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null} photo={photos[student.id]}>
           <Suspense key={selection.conteudo ?? student.id} fallback={<p role="status">Carregando ficha…</p>}>
             <StudentWorkspace studentId={student.id} selection={selection} />
           </Suspense>

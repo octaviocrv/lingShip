@@ -52,11 +52,11 @@ export function CardHeader({
   return (
     <div className={cn("mb-5 flex items-start justify-between gap-4", className)}>
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2.5 font-sans text-[1rem] font-semibold leading-tight text-midnight">
+        <h2 className="flex items-center gap-2.5 font-sans text-[1.1rem] font-semibold leading-tight text-[#241b3a]">
           {Icon && <Icon aria-hidden className="size-[18px] text-purple" strokeWidth={2} />}
           {title}
         </h2>
-        {description && <p className="mt-1.5 text-[0.82rem] leading-relaxed text-muted">{description}</p>}
+        {description && <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -93,13 +93,13 @@ export function PageHeader({
   below?: ReactNode;
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 max-w-3xl">
         {eyebrow && <div className="mb-2 text-[0.78rem] font-semibold text-purple">{eyebrow}</div>}
-        <h1 className="font-serif text-[clamp(1.6rem,1.2rem+1.1vw,2.15rem)] font-semibold leading-[1.15] text-midnight">
+        <h1 className="font-sans text-[2rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#241b3a]">
           {title}
         </h1>
-        {description && <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{description}</p>}
+        {description && <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{description}</p>}
         {below}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}

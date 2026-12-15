@@ -17,8 +17,6 @@ export type SheetTab = (typeof sheetTabs)[number][0];
 type SheetState = {
   active: SheetTab;
   setActive: (tab: SheetTab) => void;
-  /** próxima aula não cancelada do aluno (ISO) */
-  nextLessonAt: string | null;
 };
 
 export const SheetContext = createContext<SheetState | null>(null);

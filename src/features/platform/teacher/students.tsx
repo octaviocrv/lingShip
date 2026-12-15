@@ -3,9 +3,9 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Download, FileText, Search, UserPlus, Users } from "lucide-react";
-import { EmptyState, useToast } from "@/components/feedback";
+import { EmptyState, Notice, useToast } from "@/components/feedback";
 import { messages } from "@/config/messages";
-import { ago, dateBR, initialsOf, weekdayTimeBR } from "@/lib/format";
+import { ago, dateBR, initialsOf } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { routes } from "@/config/routes";
 import { studentStatusLabel, type StudentSummary } from "@/domain/types";
@@ -28,10 +28,8 @@ function exportStudents(students: StudentSummary[], tiers: StudentTiers) {
   URL.revokeObjectURL(url);
 }
 
-/** Próxima aula e pendências de cada aluno (calculadas no servidor). */
-export type StudentFollowUp = { nextLessonAt: string | null; pendingReviews: number };
-
-const nextLessonLabel = (iso: string | null) => (iso ? weekdayTimeBR(iso) : "Sem aula marcada");
+/** Pendências de cada aluno (calculadas no servidor). Agenda e remarcação ficam só em Visão geral. */
+export type StudentFollowUp = { pendingReviews: number };
 
 /** Lista da professora: somente acompanhamento pedagógico; acesso e comercial ficam no admin. */
 export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers; photos?: Record<string, string> }) {
@@ -52,12 +50,16 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
     .filter((s) => filter === "all" || (filter === "pending" ? pendingOf(s) > 0 : pendingOf(s) === 0));
   const active = students.filter((s) => s.status === "active").length;
   const withDrafts = students.filter((s) => s.drafts > 0).length;
-  const cols = "grid grid-cols-[minmax(12rem,1.5fr)_5.5rem_5.5rem_minmax(8.5rem,1fr)_minmax(9.5rem,1.1fr)_minmax(9rem,1fr)_5.5rem_9.5rem] items-center gap-x-6";
+  const cols = "grid grid-cols-[minmax(12rem,1.5fr)_5.5rem_5.5rem_minmax(8.5rem,1fr)_minmax(9rem,1fr)_5.5rem_9.5rem] items-center gap-x-6";
 
   return (
     <>
       <PageHeader title="Alunos" description="Encontros, produções, evolução e o que falta publicar." actions={<><Btn variant="secondary" onClick={() => toast({ tone: "info", title: messages.notImplemented.title, description: messages.notImplemented.description })}><Download aria-hidden />Exportar acompanhamento</Btn><Btn onClick={() => setAdding(true)}><UserPlus aria-hidden />Novo aluno</Btn></>} />
       {adding && <NewStudentForm onDone={closeForm} />}
+
+      <Notice tone="info" className="mb-6" title="Como ler esta tela">
+        <strong>Ativos</strong> são os alunos com cadastro em andamento. <strong>A publicar</strong> são encontros, produções e outros registros que você deixou em rascunho: o aluno só vê depois que você publicar. <strong>A corrigir</strong> são entregas do aluno esperando a sua devolutiva. Quem não tem nenhum dos dois está <strong>em dia</strong>. Agenda, horários e link da aula ficam na aba Aulas, dentro de “Ver detalhes”.
+      </Notice>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Mini icon={Users} tone="purple" label="Alunos ativos" value={String(active)} />
         <Mini icon={FileText} tone="orange" label="Com conteúdo a publicar" value={String(withDrafts)} />
@@ -84,10 +86,10 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
         <EmptyState size="inline" icon={Search} title={messages.empty.studentsFilter.title} description={messages.empty.studentsFilter.description} />
       ) : (
         <div className="overflow-x-auto">
-          <div className="min-w-[74rem]">
+          <div className="min-w-[64rem]">
             <div aria-hidden className={cn(cols, "border border-transparent px-5 pb-2 text-[0.72rem] font-bold uppercase tracking-[0.1em] text-[#5a5370]")}>
               <span>Aluno</span><span className="pl-[0.1em] text-center">Encontros</span><span className="pl-[0.1em] text-center">Produções</span>
-              <span className="pl-[0.1em] text-center">Último encontro</span><span>Próxima aula</span><span>Pendências</span><span>Status</span><span />
+              <span className="pl-[0.1em] text-center">Último encontro</span><span>Pendências</span><span>Status</span><span />
             </div>
             <ul className="space-y-2.5">
               {filtered.map((s) => (
@@ -109,7 +111,6 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
                       </>
                     ) : <span className="text-[#5a5370]">Sem data</span>}
                   </span>
-                  <span className="whitespace-nowrap">{nextLessonLabel(followUp[s.id]?.nextLessonAt ?? null)}</span>
                   <Pending drafts={s.drafts} reviews={followUp[s.id]?.pendingReviews ?? 0} />
                   <span className={cn("inline-flex items-center gap-1.5 text-[0.84rem] font-semibold", s.status === "active" ? "text-[#166534]" : "text-[#5a5370]")}>
                     <span aria-hidden className={cn("size-1.5 rounded-full", s.status === "active" ? "bg-[#16a34a]" : "bg-[#8f84ab]")} />

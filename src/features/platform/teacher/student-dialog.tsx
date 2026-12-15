@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { routes } from "@/config/routes";
-import { ago, dateBR, initialsOf, timeBR, weekdayDayBR } from "@/lib/format";
+import { initialsOf } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { studentStatusLabel, type StudentSummary } from "@/domain/types";
 import type { PlanTier } from "@/config/plan-tiers";
@@ -14,7 +14,7 @@ import { SheetContext, sheetTabs, type SheetTab } from "./student-sheet";
 const focus = "outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8]";
 
 /** Ficha do aluno (professora): modal flutuante, aberto pela rota `?aluno=<id>`. */
-export function StudentDialog({ student, tier, photo, nextLessonAt = null, tab = "visao", showTabs = true, children }: { student: StudentSummary; tier?: PlanTier | null; photo?: string; nextLessonAt?: string | null; tab?: string; showTabs?: boolean; children: ReactNode }) {
+export function StudentDialog({ student, tier, photo, tab = "visao", showTabs = true, children }: { student: StudentSummary; tier?: PlanTier | null; photo?: string; tab?: string; showTabs?: boolean; children: ReactNode }) {
   const router = useRouter();
   const tabsId = useId();
   const close = () => router.replace(routes.platform.teacher.students, { scroll: false });
@@ -40,8 +40,7 @@ export function StudentDialog({ student, tier, photo, nextLessonAt = null, tab =
   const stats = [
     { label: "Encontros", value: String(student.sessions) },
     { label: "Produções", value: String(student.productions) },
-    { label: "Último encontro", value: student.lastSessionOn ? dateBR(student.lastSessionOn) : "Sem data", hint: student.lastSessionOn ? ago(student.lastSessionOn) : undefined },
-    { label: "Próxima aula", value: nextLessonAt ? weekdayDayBR(nextLessonAt) : "Sem aula marcada", hint: nextLessonAt ? `às ${timeBR(nextLessonAt)}` : undefined },
+    { label: "A publicar", value: String(student.drafts) },
   ];
 
   return (
@@ -62,13 +61,12 @@ export function StudentDialog({ student, tier, photo, nextLessonAt = null, tab =
         </span>
       }
       stats={
-        <dl className="grid grid-cols-2 gap-y-4 py-5 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-y-4 py-5 sm:grid-cols-3">
           {stats.map((s, i) => (
             <div key={s.label} className={cn("min-w-0 px-5 first:pl-0", i > 0 && "sm:border-l sm:border-white/15")}>
               <dt className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#d9d2ee]">{s.label}</dt>
               <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[1.35rem] font-bold leading-tight text-white">
                 {s.value}
-                {s.hint && <span className="text-[0.82rem] font-medium text-[#d9d2ee]">{s.hint}</span>}
               </dd>
             </div>
           ))}
@@ -94,7 +92,7 @@ export function StudentDialog({ student, tier, photo, nextLessonAt = null, tab =
       returnFocusId={`detalhes-${student.id}`}
       onClose={close}
     >
-      <SheetContext.Provider value={{ active, setActive, nextLessonAt }}>
+      <SheetContext.Provider value={{ active, setActive }}>
         <div id={`${tabsId}-panel`} role={showTabs ? "tabpanel" : undefined} aria-labelledby={showTabs ? `${tabsId}-${active}` : undefined}>
           {children}
         </div>

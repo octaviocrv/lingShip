@@ -3,21 +3,21 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, ChevronRight, FileText, ImageIcon, Mic, Pencil, Plus } from 'lucide-react';
+import { Check, ChevronRight, FileText, ImageIcon, Mic, Pencil, Plus } from 'lucide-react';
 import type { ContentItem } from '@/domain/types';
 import { productionKindLabel, referenceKindLabel, studentStatusLabel } from '@/domain/types';
 import { routes } from '@/config/routes';
 import { cn } from '@/lib/cn';
-import { dateBR, dateTileBR, timeBR } from '@/lib/format';
+import { dateBR } from '@/lib/format';
 import { Card, CardHeader } from '../components/ui';
 import { inputClass, textareaClass } from '../components/form-styles';
 import { Toast, useAction } from '../courses/use-action';
 import { FileUpload } from '../courses/file-upload';
 import { NewContent } from '../contents/new-content-form';
-import { LessonsTab } from '../lessons/teacher-lessons';
 import { Chip, dangerAction, focus, primaryAction } from '../lessons/modal-ui';
-import type { LessonConfig } from '@/server/repositories/lessons';
 import type { StudentFlashcards } from '@/server/repositories/flashcards';
+import { LessonsTab } from '../lessons/teacher-lessons';
+import type { LessonConfig } from '@/server/repositories/lessons';
 import { FlashcardsTab } from '../flashcards/teacher-flashcards';
 import { pedagogyFields, pedagogyLabel, type PedagogyData, type PedagogyKind, type PedagogyRow, type StudentProfile } from './pedagogy-model';
 import { StudentProfileForm } from './student-profile-form';
@@ -111,7 +111,7 @@ function DraftChip({ kind, row }: Draft) {
 }
 
 function Overview({ studentId, data }: { studentId: string; data: PanelData }) {
-  const { setActive, nextLessonAt } = useSheet();
+  const { setActive } = useSheet();
   const drafts: Draft[] = (['session', 'production', 'photo', 'milestone', 'reference'] as PedagogyKind[]).flatMap((kind) => data[kind].filter((row) => row.status === 'draft').map((row) => ({ kind, row })));
   const firstName = (data.profile?.displayName || data.profile?.fullName || 'O aluno').split(/\s+/)[0];
   return <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]'>
@@ -153,7 +153,6 @@ function Overview({ studentId, data }: { studentId: string; data: PanelData }) {
       </Section>
     </div>
     <aside className='min-w-0 space-y-6'>
-      <NextLessonCard nextLessonAt={nextLessonAt} onOpen={() => setActive('aulas')} />
       {data.profile && <ProfileCard studentId={studentId} profile={data.profile} />}
     </aside>
   </div>;
@@ -195,27 +194,6 @@ function Goals({ studentId, initialGoal, initialFocus }: { studentId: string; in
       {cell('focus', 'Foco atual', focusText, setFocusText, 'Ainda não definido. O que estão trabalhando agora?', 'Definir foco')}
     </div>
     <Toast result={result} onClose={() => setResult(null)} />
-  </section>;
-}
-
-function NextLessonCard({ nextLessonAt, onOpen }: { nextLessonAt: string | null; onOpen: () => void }) {
-  const tile = nextLessonAt ? dateTileBR(nextLessonAt) : null;
-  return <section aria-labelledby='proxima-aula-titulo' className={card}>
-    <h3 id='proxima-aula-titulo' className='text-[1.1rem] font-semibold text-[#241b3a]'>Próxima aula</h3>
-    {tile && nextLessonAt ? (
-      <div className='mt-4 flex items-center gap-4'>
-        <span aria-hidden className='grid h-[4.5rem] w-16 shrink-0 place-items-center rounded-[14px] bg-[#5b2bd0] py-2 text-center text-white'>
-          <span className='block text-[0.64rem] font-bold tracking-[0.12em]'>{tile.weekday}</span>
-          <span className='block text-[1.6rem] font-bold leading-none'>{tile.day}</span>
-          <span className='block text-[0.64rem] font-bold tracking-[0.12em]'>{tile.month}</span>
-        </span>
-        <p className='text-[1.4rem] font-bold text-[#241b3a]'>{timeBR(nextLessonAt)}</p>
-      </div>
-    ) : <div className='mt-4'><Empty>Nenhuma aula marcada.</Empty></div>}
-    <div className='mt-4 flex flex-wrap gap-2'>
-      <button type='button' onClick={onOpen} className={outlineBtn}>Remarcar</button>
-      <button type='button' onClick={onOpen} className={lavenderBtn}><CalendarDays aria-hidden />Agendar</button>
-    </div>
   </section>;
 }
 

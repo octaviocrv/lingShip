@@ -6,12 +6,12 @@ import { PedagogyPanel } from "@/features/platform/teacher/pedagogy-panel";
 import { TeacherContentPage } from "@/features/platform/contents/teacher-content-page";
 import { getPedagogy } from "@/server/repositories/pedagogy";
 import { listContents, pendingReviewsByStudent } from "@/server/repositories/contents";
-import { getLessonConfig, getTeacherAgenda } from "@/server/repositories/lessons";
 import { getStudentFlashcards } from "@/server/repositories/flashcards";
 import { StudentsAndSales, type StudentFollowUp } from "@/features/platform/teacher/students";
 import { requireRole } from "@/server/auth/session";
 import { listStudents } from "@/server/repositories/students";
 import { getStudentTiers } from "@/server/repositories/tiers";
+import { getLessonConfig } from "@/server/repositories/lessons";
 import { getStudentPhotos } from "@/server/repositories/student-photos";
 
 export const metadata: Metadata = { title: "Alunos" };
@@ -20,14 +20,10 @@ type Selection = { aluno?: string; aba?: string; conteudo?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Selection> }) {
   await requireRole("teacher");
-  const [students, selection, agenda, reviews, tiers] = await Promise.all([listStudents(), searchParams, getTeacherAgenda(60), pendingReviewsByStudent(), getStudentTiers()]);
-  // próxima aula (não cancelada) de cada aluno nos próximos 60 dias + entregas sem devolutiva
+  const [students, selection, reviews, tiers] = await Promise.all([listStudents(), searchParams, pendingReviewsByStudent(), getStudentTiers()]);
+  // entregas sem devolutiva de cada aluno
   const followUp: Record<string, StudentFollowUp> = {};
-  for (const s of students) followUp[s.id] = { nextLessonAt: null, pendingReviews: reviews[s.id] ?? 0 };
-  for (const item of agenda.items) {
-    const f = followUp[item.studentId];
-    if (f && !f.nextLessonAt && item.kind !== "cancelled" && Date.parse(item.end) > agenda.now) f.nextLessonAt = item.start;
-  }
+  for (const s of students) followUp[s.id] = { pendingReviews: reviews[s.id] ?? 0 };
   const photos = await getStudentPhotos(students.map((s) => s.id)).catch(() => ({}) as Record<string, string>);
   const student = students.find((item) => item.id === selection.aluno);
   if (selection.aluno && !student) notFound();
@@ -35,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sel
     <>
       <StudentsAndSales students={students} followUp={followUp} tiers={tiers} photos={photos} />
       {student && (
-        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null} photo={photos[student.id]} nextLessonAt={followUp[student.id]?.nextLessonAt ?? null} tab={selection.aba} showTabs={!selection.conteudo}>
+        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null} photo={photos[student.id]} tab={selection.aba} showTabs={!selection.conteudo}>
           <Suspense key={selection.conteudo ?? student.id} fallback={<p role="status">Carregando ficha…</p>}>
             <StudentWorkspace studentId={student.id} selection={selection} />
           </Suspense>

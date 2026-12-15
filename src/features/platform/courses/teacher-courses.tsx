@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, CheckCircle2, GraduationCap, Layers, Pencil, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, Layers, Pencil, Users } from "lucide-react";
 import { routes } from "@/config/routes";
 import { EmptyState } from "@/components/feedback";
 import { listCourses } from "@/server/repositories/courses";
-import { Card, OpenCue, PageHeader, Pill } from "../components/ui";
+import { Card, PageHeader, Pill } from "../components/ui";
 import { NewCourse } from "./new-course-form";
 
 export const StatusPill = ({ status }: { status: "draft" | "published" | "archived" }) =>
@@ -53,27 +53,32 @@ export async function TeacherCourses() {
                 </span>
               </div>
               <div className="flex flex-1 flex-col p-5 lg:p-6">
-                <h2 className="font-serif text-[1.25rem] font-semibold leading-snug text-midnight">
+                <h2 className="font-sans text-[1.1rem] font-semibold leading-snug text-[#241b3a]">
                   <Link href={routes.platform.teacher.course(c.id)} className="outline-none after:absolute after:inset-0 after:rounded-box hover:text-purple focus-visible:after:outline-2 focus-visible:after:outline-purple">
                     {c.title}
                   </Link>
                 </h2>
-                {c.description && <p className="mt-2 line-clamp-2 text-[0.84rem] leading-relaxed text-muted">{c.description}</p>}
-                <p className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 pt-5 text-[0.8rem] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Layers aria-hidden className="size-4" />
-                    {c.modules} {c.modules === 1 ? "módulo" : "módulos"}
+                {c.description && <p className="mt-2 line-clamp-2 text-[0.9rem] leading-relaxed text-[#5a5370]">{c.description}</p>}
+                <div className="mt-auto flex items-end justify-between gap-4 pt-5">
+                  <p className="flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8rem] text-[#5a5370]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Layers aria-hidden className="size-4" />
+                      {c.modules} {c.modules === 1 ? "módulo" : "módulos"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen aria-hidden className="size-4" />
+                      {c.lessons} {c.lessons === 1 ? "aula" : "aulas"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users aria-hidden className="size-4" />
+                      {c.students} {c.students === 1 ? "aluno" : "alunos"}
+                    </span>
+                  </p>
+                  <span aria-hidden className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#ede7ff] px-5 text-[0.84rem] font-bold text-[#4c1fb0] transition-colors group-hover:bg-[#5b2bd0] group-hover:text-white">
+                    Editar curso
+                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpen aria-hidden className="size-4" />
-                    {c.lessons} {c.lessons === 1 ? "aula" : "aulas"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users aria-hidden className="size-4" />
-                    {c.students} {c.students === 1 ? "aluno" : "alunos"}
-                  </span>
-                  <span className="ml-auto"><OpenCue /></span>
-                </p>
+                </div>
               </div>
             </Card>
           ))}

@@ -220,7 +220,7 @@ function ModuleBlock({ courseId, module: m, index, total, run, pending }: { cour
   return (
     <li className="rounded-box border border-hairline bg-canvas/50 p-3 sm:p-4">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-midnight font-serif text-[0.95rem] font-semibold text-snow">{index + 1}</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-midnight font-sans text-[0.95rem] font-semibold text-snow">{index + 1}</span>
         {editing ? (
           <form
             className="flex min-w-0 flex-1 gap-2"
@@ -238,7 +238,7 @@ function ModuleBlock({ courseId, module: m, index, total, run, pending }: { cour
             </Btn>
           </form>
         ) : (
-          <h3 className="min-w-0 flex-1 truncate font-serif text-[1.05rem] font-semibold text-midnight">{m.title}</h3>
+          <h3 className="min-w-0 flex-1 truncate font-sans text-[1.05rem] font-semibold text-[#241b3a]">{m.title}</h3>
         )}
         {!editing && (
           <div className="flex shrink-0 items-center">

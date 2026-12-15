@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RotateCw, TriangleAlert } from "lucide-react";
+import { CircleAlert, RotateCw, TriangleAlert } from "lucide-react";
 import { messages } from "@/config/messages";
 import { cn } from "@/lib/cn";
 
@@ -17,6 +17,8 @@ export function ErrorState({
   actions,
   reference,
   framed = true,
+  size = "page",
+  retrying = false,
   className,
 }: {
   title?: ReactNode;
@@ -26,8 +28,37 @@ export function ErrorState({
   actions?: ReactNode;
   reference?: string;
   framed?: boolean;
+  /** `inline`: erro dentro de um bloco da tela (agenda, relatório, lista); só ele mostra o erro */
+  size?: "page" | "inline";
+  /** `inline`: refazendo a leitura (desabilita o botão e avisa) */
+  retrying?: boolean;
   className?: string;
 }) {
+  if (size === "inline") {
+    return (
+      <div role="alert" className={cn("flex flex-col items-center rounded-[14px] border border-hairline bg-card px-6 py-8 text-center", className)}>
+        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-coral/10 text-coral-deep">
+          <CircleAlert className="size-[18px]" strokeWidth={2.2} />
+        </span>
+        <h3 className="mt-3 text-[0.95rem] font-bold leading-snug text-midnight">{title}</h3>
+        <p className="mt-1 max-w-sm text-[0.84rem] leading-relaxed text-ink">{description}</p>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            aria-busy={retrying || undefined}
+            className="mt-4 inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-[#5b2bd0] bg-white px-6 text-[0.86rem] font-bold text-[#4c1fb0] transition-colors outline-none hover:bg-[#ede7ff] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8] disabled:cursor-wait disabled:opacity-70"
+          >
+            <RotateCw aria-hidden className={cn("size-4", retrying && "animate-spin")} />
+            {retrying ? "Tentando…" : "Tentar novamente"}
+          </button>
+        )}
+        {actions}
+      </div>
+    );
+  }
+
   return (
     <div
       role="alert"

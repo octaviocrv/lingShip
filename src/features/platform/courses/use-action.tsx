@@ -14,14 +14,23 @@ export function useAction() {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionState>(null);
 
-  const run = (fn: () => Promise<Result>, onOk?: () => void) =>
+  /**
+   * `onFail` recebe o resultado de erro; se devolver `true`, a tela já tratou (ex.: abriu um
+   * diálogo) e o aviso padrão deste hook não é guardado.
+   */
+  const run = (fn: () => Promise<Result>, onOk?: () => void, onFail?: (result: Extract<Result, { ok: false }>) => boolean | void) =>
     start(async () => {
+      let r: Result;
       try {
-        const r = await fn();
-        setResult(r);
-        if (r.ok) onOk?.();
+        r = await fn();
       } catch {
-        setResult({ ok: false, message: "Não foi possível concluir agora. Tente novamente em instantes." });
+        r = { ok: false, message: "Não foi possível concluir agora. Tente novamente em instantes." };
+      }
+      if (r.ok) {
+        setResult(r);
+        onOk?.();
+      } else if (!onFail?.(r)) {
+        setResult(r);
       }
     });
 

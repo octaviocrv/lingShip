@@ -28,6 +28,14 @@ export const messages = {
     noLinkTitle: "Não é possível abrir a aula",
     /** `name` = primeiro nome do aluno */
     noLink: (name: string) => `O link da aula de ${name} ainda não foi criado. Cadastre o link do Google Meet para poder entrar.`,
+    conflictTitle: "Não foi possível agendar a aula",
+    /** `when` = "quinta (11/12), às 10h" */
+    conflict: (name: string, when: string) => `Você já tem uma aula com ${name} ${when}. Escolha outro horário ou remarque a existente.`,
+    conflictAction: "Escolher outro horário",
+    saveLinkFailedTitle: "Não foi possível salvar o link",
+    linkSaved: "Link da aula salvo",
+    agendaFailedTitle: "Não foi possível carregar a agenda",
+    agendaFailed: "Ocorreu um problema ao buscar suas aulas. Tente novamente.",
   },
   loading: {
     default: "Carregando",

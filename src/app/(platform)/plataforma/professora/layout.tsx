@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { backendMode } from "@/config/env";
 import { routes } from "@/config/routes";
+import { ToastProvider } from "@/components/feedback/toast";
 import { PlatformShell } from "@/features/platform/components/shell/platform-shell";
 import { teacher } from "@/features/platform/content/teacher";
 import { initialsOf } from "@/lib/format";
@@ -19,7 +20,7 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
       panelSwitch={backendMode === "supabase" ? { label: "Ir para a Administração", href: routes.platform.admin.home } : undefined}
       user={{ name: session.fullName, role: session.role === "admin" ? "Administração" : "Professora · Teacher", photo: session.demo ? teacher.photo : (session.avatarUrl ?? undefined), initials: initialsOf(session.fullName) }}
     >
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </PlatformShell>
   );
 }

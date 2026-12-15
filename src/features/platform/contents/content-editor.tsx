@@ -113,7 +113,7 @@ export function ContentAttachments({ item }: { item: ContentItem }) {
                 )}
                 <span className="text-[0.72rem] text-muted">{fileSize(a.sizeBytes)}</span>
               </span>
-              <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => removeContentAttachmentAction(item.type, item.id, a.id))}>
+              <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => removeContentAttachmentAction(item.type, item.id, a.id))}>
                 <Trash2 aria-hidden />
                 <span className="sr-only">Remover {a.name}</span>
               </ConfirmButton>

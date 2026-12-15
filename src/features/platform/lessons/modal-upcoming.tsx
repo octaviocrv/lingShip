@@ -82,7 +82,7 @@ function LessonCard({ studentId, occurrence: o, now, run, pending }: { studentId
               </button>
               <ConfirmAction
                 label="Cancelar"
-                confirmLabel="Sim, cancelar"
+                confirmLabel="Cancelar aula"
                 pending={pending}
                 onConfirm={() => run(() => addChangeAction(studentId, { kind: "cancelled", slotId: o.slotId as string, originalDate: o.originalDate as string }))}
               />
@@ -95,7 +95,7 @@ function LessonCard({ studentId, occurrence: o, now, run, pending }: { studentId
             </button>
           )}
           {o.kind === "extra" && o.changeId && (
-            <ConfirmAction label="Excluir" confirmLabel="Sim, excluir" icon={<Trash2 aria-hidden />} pending={pending} onConfirm={() => run(() => deleteChangeAction(studentId, o.changeId as string))} />
+            <ConfirmAction label="Excluir" confirmLabel="Excluir" icon={<Trash2 aria-hidden />} pending={pending} onConfirm={() => run(() => deleteChangeAction(studentId, o.changeId as string))} />
           )}
         </>
       }

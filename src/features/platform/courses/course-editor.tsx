@@ -112,7 +112,7 @@ export function CourseDetailsCard({ course }: { course: Pick<CourseDetail, "id" 
             onUploaded={(f) => registerCoverAction(course.id, f.path)}
           />
           {course.coverUrl && (
-            <ConfirmButton confirmLabel="Sim, remover" pending={cover.pending} onConfirm={() => cover.run(() => removeCoverAction(course.id))}>
+            <ConfirmButton confirmLabel="Remover" pending={cover.pending} onConfirm={() => cover.run(() => removeCoverAction(course.id))}>
               Remover capa
             </ConfirmButton>
           )}
@@ -277,7 +277,7 @@ function ModuleBlock({ courseId, module: m, index, total, run, pending }: { cour
         <div className="min-w-0 flex-1">
           <AddRow placeholder="Título da nova aula" label="Adicionar aula" pending={pending} onAdd={(t) => run(() => addLessonAction(courseId, m.id, t))} />
         </div>
-        <ConfirmButton confirmLabel="Sim, excluir módulo" pending={pending} onConfirm={() => run(() => deleteModuleAction(courseId, m.id))}>
+        <ConfirmButton confirmLabel="Excluir módulo" pending={pending} onConfirm={() => run(() => deleteModuleAction(courseId, m.id))}>
           <Trash2 aria-hidden />
           Excluir módulo
         </ConfirmButton>
@@ -395,7 +395,7 @@ function LessonEditor({ courseId, lesson, run, pending }: { courseId: string; le
             onUploaded={(f) => registerVideoAction(courseId, lesson.id, f.path, f.name)}
           />
           {lesson.videoName && (
-            <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => removeVideoAction(courseId, lesson.id))}>
+            <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => removeVideoAction(courseId, lesson.id))}>
               Remover vídeo
             </ConfirmButton>
           )}
@@ -423,7 +423,7 @@ function LessonEditor({ courseId, lesson, run, pending }: { courseId: string; le
                   )}
                   <span className="text-[0.72rem] text-muted">{fileSize(a.sizeBytes)}</span>
                 </span>
-                <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => removeAttachmentAction(courseId, a.id))}>
+                <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => removeAttachmentAction(courseId, a.id))}>
                   <Trash2 aria-hidden />
                   <span className="sr-only">Remover {a.name}</span>
                 </ConfirmButton>
@@ -443,7 +443,7 @@ function LessonEditor({ courseId, lesson, run, pending }: { courseId: string; le
       </section>
 
       <div className="flex justify-end border-t border-hairline pt-4">
-        <ConfirmButton confirmLabel="Sim, excluir aula" pending={pending} onConfirm={() => run(() => deleteLessonAction(courseId, lesson.id))}>
+        <ConfirmButton confirmLabel="Excluir aula" pending={pending} onConfirm={() => run(() => deleteLessonAction(courseId, lesson.id))}>
           <Trash2 aria-hidden />
           Excluir aula
         </ConfirmButton>

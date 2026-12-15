@@ -301,7 +301,7 @@ function RecessCard({ data }: { data: BillingOverview }) {
                 <p className="text-[0.9rem] font-semibold text-midnight">
                   {r.label} <span className="font-normal text-muted">· {dateBR(r.startsOn)} a {dateBR(r.endsOn)}</span>
                 </p>
-                <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => deleteRecessAction(r.id))}>
+                <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => deleteRecessAction(r.id))}>
                   <Trash2 aria-hidden />
                   Remover
                 </ConfirmButton>

@@ -86,7 +86,7 @@ function SlotCard({ studentId, slot }: { studentId: string; slot: LessonSlot }) 
             Editar
             <span className="sr-only"> horário de {weekdayNames[slot.weekday]}, {slot.startTime}</span>
           </button>
-          <ConfirmAction label="Remover" confirmLabel="Sim, remover" icon={<Trash2 aria-hidden />} pending={pending} onConfirm={() => run(() => deleteSlotAction(studentId, slot.id))} />
+          <ConfirmAction label="Remover" confirmLabel="Remover" icon={<Trash2 aria-hidden />} pending={pending} onConfirm={() => run(() => deleteSlotAction(studentId, slot.id))} />
         </>
       }
     >

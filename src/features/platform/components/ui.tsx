@@ -109,7 +109,7 @@ export function PageHeader({
 
 /* Botões */
 
-type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost";
+type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost" | "danger" | "dangerGhost" | "dangerOutline";
 type BtnSize = "sm" | "md" | "lg";
 
 const btnVariants: Record<BtnVariant, string> = {
@@ -119,6 +119,10 @@ const btnVariants: Record<BtnVariant, string> = {
   soft: "bg-surface text-purple hover:bg-lilac",
   dark: "bg-midnight text-snow hover:bg-ink-deep",
   ghost: "text-purple hover:bg-surface",
+  // ação destrutiva: vermelho. Preenchido = confirmar; texto/contorno = o gatilho que abre a confirmação
+  danger: "bg-danger text-white hover:bg-danger-hover",
+  dangerGhost: "text-danger hover:bg-danger-soft",
+  dangerOutline: "border border-danger/40 bg-card text-danger hover:bg-danger-soft",
 };
 
 const btnSizes: Record<BtnSize, string> = {

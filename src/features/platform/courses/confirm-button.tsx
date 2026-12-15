@@ -3,11 +3,15 @@
 import { useState, type ReactNode } from "react";
 import { Btn } from "../components/ui";
 
-/** Botão de ação destrutiva com confirmação em dois cliques (sem janela do navegador). */
+/**
+ * Botão de ação destrutiva com confirmação em dois cliques (sem janela do navegador).
+ * Tudo em vermelho: o gatilho em texto/contorno e a confirmação preenchida, com o verbo da ação
+ * (ex.: "Excluir módulo"). "Voltar" desiste.
+ */
 export function ConfirmButton({
   onConfirm,
   children,
-  confirmLabel = "Sim, excluir",
+  confirmLabel = "Excluir",
   pending,
   className,
   variant = "ghost",
@@ -24,7 +28,7 @@ export function ConfirmButton({
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Btn variant={variant} size={size} className={className} onClick={() => setAsking(true)} disabled={pending}>
+      <Btn variant={variant === "secondary" ? "dangerOutline" : "dangerGhost"} size={size} className={className} onClick={() => setAsking(true)} disabled={pending}>
         {children}
       </Btn>
     );
@@ -33,7 +37,7 @@ export function ConfirmButton({
     <span className="inline-flex items-center gap-1.5">
       <Btn
         size={size}
-        variant="dark"
+        variant="danger"
         loading={pending}
         onClick={() => {
           onConfirm();
@@ -42,8 +46,8 @@ export function ConfirmButton({
       >
         {confirmLabel}
       </Btn>
-      <Btn size={size} variant="ghost" onClick={() => setAsking(false)}>
-        Cancelar
+      <Btn size={size} variant="secondary" onClick={() => setAsking(false)}>
+        Voltar
       </Btn>
     </span>
   );

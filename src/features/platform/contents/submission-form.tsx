@@ -45,7 +45,7 @@ export function SubmissionForm({ assignmentId, submission }: { assignmentId: str
           <p className="mb-3 flex items-center gap-2 rounded-tile bg-canvas px-3 py-2.5 text-[0.84rem]">
             <FileText aria-hidden className="size-4 shrink-0 text-purple" />
             <span className="min-w-0 flex-1 truncate font-medium text-midnight">{submission.fileName}</span>
-            <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => saveSubmissionAction(assignmentId, { body, file: null, removeFile: true }))}>
+            <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => saveSubmissionAction(assignmentId, { body, file: null, removeFile: true }))}>
               <Trash2 aria-hidden />
               <span className="sr-only">Remover arquivo</span>
             </ConfirmButton>

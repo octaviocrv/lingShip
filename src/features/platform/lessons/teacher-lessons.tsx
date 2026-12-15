@@ -189,7 +189,7 @@ function SlotForm({ studentId, slotId, initial, onDone }: { studentId: string; s
             Cancelar
           </Btn>
         ) : (
-          <ConfirmButton confirmLabel="Sim, remover" pending={pending} onConfirm={() => run(() => deleteSlotAction(studentId, slotId))}>
+          <ConfirmButton confirmLabel="Remover" pending={pending} onConfirm={() => run(() => deleteSlotAction(studentId, slotId))}>
             <Trash2 aria-hidden />
             <span className="sr-only">Remover horário</span>
           </ConfirmButton>
@@ -267,7 +267,7 @@ function OccurrenceRow({ studentId, occurrence: o, now, run, pending }: { studen
                 Remarcar
               </Btn>
               <ConfirmButton
-                confirmLabel="Sim, cancelar"
+                confirmLabel="Cancelar aula"
                 pending={pending}
                 onConfirm={() => run(() => addChangeAction(studentId, { kind: "cancelled", slotId: o.slotId as string, originalDate: o.originalDate as string }))}
               >
@@ -281,7 +281,7 @@ function OccurrenceRow({ studentId, occurrence: o, now, run, pending }: { studen
             </Btn>
           )}
           {o.kind === "extra" && o.changeId && (
-            <ConfirmButton confirmLabel="Sim, excluir" pending={pending} onConfirm={() => run(() => deleteChangeAction(studentId, o.changeId as string))}>
+            <ConfirmButton confirmLabel="Excluir" pending={pending} onConfirm={() => run(() => deleteChangeAction(studentId, o.changeId as string))}>
               <Trash2 aria-hidden />
               Excluir
             </ConfirmButton>

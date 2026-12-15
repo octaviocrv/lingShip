@@ -15,7 +15,7 @@ export const field = "h-11 w-full rounded-[12px] border-[1.5px] border-[#8f84ab]
 /** ações de texto das linhas: roxo para ajustar, laranja para o que remove/cancela */
 const textAction = "inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[0.86rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4";
 export const linkAction = cn(textAction, "text-[#4c1fb0] hover:bg-[#ede7ff]", focus);
-export const dangerAction = cn(textAction, "text-[#c2410c] hover:bg-[#fff6ef]", focus);
+export const dangerAction = cn(textAction, "text-danger hover:bg-danger-soft", focus);
 
 export const ghostAction = cn("inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[0.86rem] font-semibold text-[#4c1fb0] transition-colors hover:bg-[#ede7ff] disabled:cursor-not-allowed disabled:opacity-50", focus);
 export const primaryAction = cn("inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#5b2bd0] px-6 text-[0.86rem] font-semibold text-white shadow-[0_6px_16px_rgba(91,43,208,0.3)] transition-colors hover:bg-[#4c1fb0] disabled:cursor-not-allowed disabled:opacity-60", focus);
@@ -113,7 +113,7 @@ export function PillGroup<T extends string | number>({ label, options, value, on
   );
 }
 
-/** Ação destrutiva com confirmação em dois cliques, no visual do modal (texto laranja). */
+/** Ação destrutiva com confirmação em dois cliques, no visual do modal (vermelho; confirmação com o verbo da ação). */
 export function ConfirmAction({ label, confirmLabel, icon, pending, onConfirm }: { label: string; confirmLabel: string; icon?: ReactNode; pending: boolean; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
@@ -132,7 +132,7 @@ export function ConfirmAction({ label, confirmLabel, icon, pending, onConfirm }:
           onConfirm();
           setAsking(false);
         }}
-        className={cn("inline-flex h-11 cursor-pointer items-center rounded-full bg-[#241b3a] px-4 text-[0.86rem] font-semibold text-white hover:bg-[#3d3555]", focus)}
+        className={cn("inline-flex h-11 cursor-pointer items-center rounded-full bg-danger px-4 text-[0.86rem] font-semibold text-white transition-colors hover:bg-danger-hover", focus)}
       >
         {confirmLabel}
       </button>

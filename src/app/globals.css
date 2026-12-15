@@ -67,6 +67,9 @@
   --color-hairline: #eee8f3; /* divisórias internas dos cards */
   --color-success: #17805a; /* alta, pago, publicado (sempre com ícone + rótulo) */
   --color-success-soft: #e4f4ed;
+  --color-danger: #b91c1c; /* excluir, remover, cancelar: ação destrutiva (texto branco: 6,5:1) */
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fdecea;
   --color-warning: #a8530a; /* em revisão, pendente */
   --color-warning-soft: #fdf0e2;
   --color-chart: #6d3fc0; /* série única dos gráficos (= roxo da marca) */

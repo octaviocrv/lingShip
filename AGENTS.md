@@ -21,3 +21,13 @@ Até segunda ordem, os alunos são separados em categorias pela **frequência se
 - **Origem do dado:** a frequência vem da condição vigente do aluno (`student_plans.weekly_lessons`); sem plano cadastrado, conta os horários fixos semanais ativos. A leitura passa pela função `student_weekly_frequency()` (equipe vê todos, aluno vê só a si), que devolve **apenas a frequência, nunca valores**. Assim a categoria pode aparecer nos dois painéis e no espaço do aluno sem abrir `payments` nem `student_plans`.
 - **Onde aparece:** selo `TierPill` na lista e na ficha do aluno (professora), em Cadastros e acessos e em Mensalidades (administração), no início, no perfil e em Pagamentos do aluno, e na exportação de alunos. Em novas telas que listem ou detalhem um aluno, mostre a categoria com o mesmo componente.
 - A categoria é **rótulo de frequência**, não preço: valores continuam só em Administração → Métricas → Financeiro (e, para o próprio aluno, em Configurações → Pagamentos).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

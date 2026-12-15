@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useState, type FormHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { btnClass } from "../components/ui";
 
@@ -161,4 +161,21 @@ export function RowCard({ title, subtitle, chips, actions, dim = false, struck =
       {children}
     </li>
   );
+}
+
+/**
+ * Choque de horário: qualquer formulário do modal que receba `code: "conflict"` do servidor
+ * pede ao modal para abrir o diálogo de conflito (em vez de mostrar um aviso comum).
+ */
+const ConflictContext = createContext<(message: string) => void>(() => {});
+export const ConflictProvider = ConflictContext.Provider;
+
+/** `onFail` para o `run` do useAction: trata o conflito e deixa os outros erros no aviso padrão. */
+export function useConflictHandler() {
+  const show = useContext(ConflictContext);
+  return (result: { message: string; code?: string }) => {
+    if (result.code !== "conflict") return false;
+    show(result.message);
+    return true;
+  };
 }

@@ -138,7 +138,8 @@ export type StudentDetail = StudentSummary & {
 /** Resultado padrão das Server Actions de formulário. */
 export type ActionState =
   | { ok: true; message: string }
-  | { ok: false; message: string; fieldErrors?: Record<string, string> }
+  /** `code` é opcional: `"conflict"` = choque de horário na agenda (a tela abre o diálogo de conflito) */
+  | { ok: false; message: string; fieldErrors?: Record<string, string>; code?: "conflict" }
   | null;
 
 /* ----------------------------------------------------------------------------------------- */

@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { everyWeeksLabel, weekdayNames, type LessonSlot } from "@/lib/lessons";
 import { Toast, useAction } from "../courses/use-action";
 import { deleteSlotAction, saveSlotAction } from "./actions";
-import { addAction, Chip, ConfirmAction, field, FormBox, ghostAction, Label, linkAction, Panel, PillGroup, primaryAction, RowCard, SectionLabel } from "./modal-ui";
+import { addAction, Chip, ConfirmAction, field, FormBox, ghostAction, Label, linkAction, Panel, PillGroup, primaryAction, RowCard, SectionLabel, useConflictHandler } from "./modal-ui";
 
 /*
  * Aba "Horários fixos" do modal "Agendar aula" (visual de 09/12/2026): tira da semana com os dias
@@ -37,6 +37,7 @@ function SlotForm({ studentId, slotId, initial, nested = false, onDone }: { stud
   const dirty = slotId === null || JSON.stringify(draft) !== JSON.stringify(initial);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const key = slotId ?? "novo";
+  const onConflict = useConflictHandler();
   const durationOptions = durations.includes(draft.durationMin) ? durations : [...durations, draft.durationMin].sort((a, b) => a - b);
 
   return (
@@ -46,7 +47,7 @@ function SlotForm({ studentId, slotId, initial, nested = false, onDone }: { stud
       icon={<CalendarClock aria-hidden />}
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => saveSlotAction(studentId, slotId, draft), onDone);
+        run(() => saveSlotAction(studentId, slotId, draft), onDone, onConflict);
       }}
     >
       <PillGroup label="Dia da semana" value={draft.weekday} onChange={(v) => set("weekday", v)} options={WEEK_ORDER.map((value) => ({ value, label: weekdayNames[value] }))} />

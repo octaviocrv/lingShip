@@ -1,7 +1,8 @@
 import "server-only";
 import { backendMode } from "@/config/env";
+import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
-import { nextOccurrence, occurrencesBetween, windowFrom, type LessonChange, type LessonSlot, type Occurrence, type RecessRange } from "@/lib/lessons";
+import { hourLabel, localDate, localTime, nextOccurrence, occurrencesBetween, weekdayNames, weekdayOf, windowFrom, type LessonChange, type LessonSlot, type Occurrence, type RecessRange } from "@/lib/lessons";
 import { createClient } from "../supabase/server";
 import { signStudentPhotos } from "./student-photos";
 
@@ -169,17 +170,25 @@ export async function getMyLessons(studentId: string | null): Promise<StudentLes
 /** Agenda da professora: as aulas de todos os alunos ativos nos próximos `days` dias. */
 export type AgendaItem = Occurrence & { studentName: string; joinHref: string | null; /** URL assinada da foto de perfil do aluno (só com `photos: true`) */ studentPhoto: string | null };
 
-export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: boolean } = {}): Promise<{ now: number; items: AgendaItem[] }> {
+/** `failed`: a leitura não funcionou (a tela mostra o erro no bloco da agenda, em vez de uma agenda vazia que mentiria). */
+export async function getTeacherAgenda(days = 7, { photos = false }: { photos?: boolean } = {}): Promise<{ now: number; items: AgendaItem[]; failed?: boolean }> {
   const now = Date.now();
   if (backendMode !== "supabase") return { now, items: [] };
   const supabase = await createClient();
-  const [students, links, slots, changes, recess] = await Promise.all([
-    supabase.from("students").select("id, full_name, status, profile_id").eq("status", "active"),
-    supabase.from("lesson_links").select("student_id, slug, meet_url"),
-    supabase.from("lesson_slots").select(SLOT_COLUMNS),
-    selectLessonChanges(supabase),
-    loadRecess(supabase),
-  ]);
+  let loaded;
+  try {
+    loaded = await Promise.all([
+      supabase.from("students").select("id, full_name, status, profile_id").eq("status", "active"),
+      supabase.from("lesson_links").select("student_id, slug, meet_url"),
+      supabase.from("lesson_slots").select(SLOT_COLUMNS),
+      selectLessonChanges(supabase),
+      loadRecess(supabase),
+    ]);
+  } catch {
+    return { now, items: [], failed: true };
+  }
+  const [students, links, slots, changes, recess] = loaded;
+  if (students.error || links.error || slots.error) return { now, items: [], failed: true };
   const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
   const linkOf = new Map((links.data ?? []).map((l) => [l.student_id as string, l]));
   // foto de perfil dos alunos (URL assinada a cada leitura: a foto nova aparece sempre)
@@ -205,4 +214,55 @@ export async function resolveLessonLink(slug: string): Promise<{ studentId: stri
   const supabase = await createClient();
   const { data } = await supabase.from("lesson_links").select("student_id, meet_url").eq("slug", slug).maybeSingle();
   return data ? { studentId: data.student_id, meetUrl: data.meet_url } : null;
+}
+
+/* ----------------------------------------------------------------------------------------- */
+/* Conflito de horário                                                                       */
+/* ----------------------------------------------------------------------------------------- */
+
+export type LessonConflict = { studentName: string; start: string; message: string };
+
+/** "quinta (11/12), às 10h", "hoje, às 10h" ou "amanhã, às 10h" */
+function whenPhrase(startIso: string, now: number) {
+  const day = localDate(startIso);
+  const today = localDate(now);
+  const time = `às ${hourLabel(localTime(startIso))}`;
+  if (day === today) return `hoje, ${time}`;
+  const tomorrow = localDate(now + 86_400_000);
+  if (day === tomorrow) return `amanhã, ${time}`;
+  const [, m, d] = day.split("-");
+  return `${weekdayNames[weekdayOf(day)].replace("-feira", "").toLowerCase()} (${d}/${m}), ${time}`;
+}
+
+/**
+ * Procura uma aula de qualquer aluno ativo que se sobreponha a algum dos horários candidatos
+ * (cancelada não conta). `ignore` tira da conta a própria aula que está sendo movida ou editada.
+ * Devolve só a primeira, já com a mensagem pronta; `null` = horário livre.
+ */
+export async function findLessonConflict(candidates: { start: number; end: number }[], ignore?: { slotId: string; originalDate?: string }): Promise<LessonConflict | null> {
+  if (backendMode !== "supabase" || !candidates.length) return null;
+  const supabase = await createClient();
+  const [students, slots, changes, recess] = await Promise.all([
+    supabase.from("students").select("id, full_name").eq("status", "active"),
+    supabase.from("lesson_slots").select(SLOT_COLUMNS),
+    selectLessonChanges(supabase),
+    loadRecess(supabase),
+  ]);
+  const names = new Map((students.data ?? []).map((s) => [s.id as string, s.full_name as string]));
+  const slotList = ((slots.data ?? []) as SlotRow[]).map(toSlot).filter((s) => names.has(s.studentId));
+  const changeList = changes.filter((c) => names.has(c.studentId));
+  const sorted = [...candidates].sort((a, b) => a.start - b.start);
+  const from = localDate(sorted[0].start);
+  const to = localDate(Math.max(...sorted.map((c) => c.end)));
+  const others = occurrencesBetween(slotList, changeList, from, to, recess)
+    .filter((o) => o.kind !== "cancelled")
+    .filter((o) => !(ignore && o.slotId === ignore.slotId && (!ignore.originalDate || o.originalDate === ignore.originalDate)));
+  for (const candidate of sorted) {
+    const hit = others.find((o) => new Date(o.start).getTime() < candidate.end && new Date(o.end).getTime() > candidate.start);
+    if (hit) {
+      const studentName = (names.get(hit.studentId) ?? "outro aluno").trim().split(/\s+/)[0];
+      return { studentName, start: hit.start, message: messages.lesson.conflict(studentName, whenPhrase(hit.start, Date.now())) };
+    }
+  }
+  return null;
 }

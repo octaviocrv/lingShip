@@ -9,7 +9,7 @@ import type { ActionState } from "@/domain/types";
 import { addDays, localDate, normalizeMeet, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
 import { requireRole } from "@/server/auth/session";
 import { createClient } from "@/server/supabase/server";
-import { isMissingSchema } from "@/server/repositories/lessons";
+import { findLessonConflict, isMissingSchema } from "@/server/repositories/lessons";
 
 /**
  * Ações das aulas particulares. Só a professora grava (requireRole + RLS no banco). O aluno
@@ -20,6 +20,8 @@ type Result = NonNullable<ActionState>;
 type Fail = Extract<Result, { ok: false }>;
 const ok = (message: string): Result => ({ ok: true, message });
 const fail = (message: string): Fail => ({ ok: false, message });
+/** choque de horário: a tela abre o diálogo de conflito em vez de um aviso comum */
+const conflict = (message: string): Fail => ({ ok: false, message, code: "conflict" });
 const DEMO = fail("Modo demonstração: nada é salvo.");
 const INVALID = fail("Item inválido. Atualize a página e tente de novo.");
 
@@ -118,6 +120,19 @@ export async function saveSlotAction(
   const { weekday, startTime, durationMin, everyWeeks } = parsed.data;
   const { supabase } = ctx;
 
+  // choque de horário: as próximas 8 semanas desse horário não podem bater com outra aula
+  const { data: existingSlot } = slotId
+    ? await supabase.from("lesson_slots").select("weekday, every_weeks, anchor_date").eq("id", slotId).eq("student_id", studentId).maybeSingle()
+    : { data: null };
+  const keepsAnchor = existingSlot && existingSlot.weekday === weekday && existingSlot.every_weeks === everyWeeks;
+  const candidate: LessonSlot = { id: slotId ?? "novo", studentId, weekday, startTime, durationMin, everyWeeks, anchorDate: keepsAnchor ? existingSlot.anchor_date : nextDateOnWeekday(weekday), active: true };
+  const today = localDate(Date.now());
+  const candidates = occurrencesBetween([candidate], [], today, addDays(today, 55))
+    .map((o) => ({ start: new Date(o.start).getTime(), end: new Date(o.end).getTime() }))
+    .filter((c) => c.start > Date.now());
+  const clash = await findLessonConflict(candidates, slotId ? { slotId } : undefined);
+  if (clash) return conflict(clash.message);
+
   if (slotId === null) {
     const { error } = await supabase.from("lesson_slots").insert({
       student_id: studentId,
@@ -200,6 +215,9 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
   }
 
   if (change.kind === "extra") {
+    const extraStart = zonedInstant(change.date, change.time);
+    const clash = await findLessonConflict([{ start: extraStart, end: extraStart + change.durationMin * 60_000 }]);
+    if (clash) return conflict(clash.message);
     const { error } = await supabase.from("lesson_changes").insert({
       student_id: studentId,
       kind: "extra",
@@ -228,6 +246,13 @@ export async function addChangeAction(studentId: string, input: LessonChangeInpu
       active: slot.active,
     };
     if (!occurrencesBetween([asSlot], [], change.originalDate, change.originalDate).length) return fail("Essa aula não existe no horário do aluno.");
+
+    // remarcar: o novo horário não pode bater com outra aula (a própria aula, na data antiga, não conta)
+    if (change.kind === "moved") {
+      const movedStart = zonedInstant(change.date, change.time);
+      const clash = await findLessonConflict([{ start: movedStart, end: movedStart + (change.durationMin ?? asSlot.durationMin) * 60_000 }], { slotId: change.slotId, originalDate: change.originalDate });
+      if (clash) return conflict(clash.message);
+    }
 
     // contrato, 6.4: cancelada com menos de 24h (ou depois do horário) = aula cobrada, sem reposição
     const originalStart = zonedInstant(change.originalDate, asSlot.startTime);

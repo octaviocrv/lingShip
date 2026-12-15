@@ -8,7 +8,7 @@ import { addDays, dayLabel, hourLabel, isHappeningNow, localDate, localTime, wee
 import type { LessonConfig } from "@/server/repositories/lessons";
 import { Toast, useAction } from "../courses/use-action";
 import { addChangeAction, deleteChangeAction } from "./actions";
-import { addAction, Chip, ConfirmAction, field, focus, FormBox, ghostAction, Label, linkAction, Panel, PillGroup, primaryAction, RowCard, SectionLabel } from "./modal-ui";
+import { addAction, Chip, ConfirmAction, field, focus, FormBox, ghostAction, Label, linkAction, Panel, PillGroup, primaryAction, RowCard, SectionLabel, useConflictHandler } from "./modal-ui";
 
 /*
  * Aba "Aula avulsa" do modal "Agendar aula" (visual de 09/12/2026): próximas aulas por semana,
@@ -46,6 +46,7 @@ function LessonCard({ studentId, occurrence: o, now, run, pending }: { studentId
   const cancelled = o.kind === "cancelled";
   const live = !cancelled && isHappeningNow(o, now);
   const id = `${studentId}-${o.key}`;
+  const onConflict = useConflictHandler();
 
   const chips = [
     isToday && <Chip key="day" tone="violet">Hoje</Chip>,
@@ -113,6 +114,7 @@ function LessonCard({ studentId, occurrence: o, now, run, pending }: { studentId
             run(
               () => addChangeAction(studentId, { kind: "moved", slotId: o.slotId as string, originalDate: o.originalDate as string, date, time }),
               () => setMoving(false),
+              onConflict,
             );
           }}
         >
@@ -147,6 +149,7 @@ function ExtraForm({ studentId, today, onDone, onSaved }: { studentId: string; t
   const [time, setTime] = useState("18:00");
   const [durationMin, setDuration] = useState(60);
   const [note, setNote] = useState("");
+  const onConflict = useConflictHandler();
 
   return (
     <FormBox
@@ -154,10 +157,14 @@ function ExtraForm({ studentId, today, onDone, onSaved }: { studentId: string; t
       icon={<CalendarClock aria-hidden />}
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => addChangeAction(studentId, { kind: "extra", date, time, durationMin, note }), () => {
-          onSaved(`Aula marcada para ${dayLabel(date)}, às ${hourLabel(time)}.`);
-          onDone();
-        });
+        run(
+          () => addChangeAction(studentId, { kind: "extra", date, time, durationMin, note }),
+          () => {
+            onSaved(`Aula marcada para ${dayLabel(date)}, às ${hourLabel(time)}.`);
+            onDone();
+          },
+          onConflict,
+        );
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">

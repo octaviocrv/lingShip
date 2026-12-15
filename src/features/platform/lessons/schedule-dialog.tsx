@@ -9,12 +9,15 @@ import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { normalizeMeet } from "@/lib/lessons";
 import type { LessonConfig } from "@/server/repositories/lessons";
-import { Toast, useAction } from "../courses/use-action";
+import { AlertDialog } from "@/components/feedback/alert-dialog";
+import { useToast } from "@/components/feedback/toast";
+import { messages } from "@/config/messages";
+import { useAction } from "../courses/use-action";
 import { saveLessonLinkAction } from "./actions";
 import { firstName } from "./agenda-summary";
 import { StudentPicker } from "./student-picker";
 import { ModalSlots } from "./modal-slots";
-import { closeAction } from "./modal-ui";
+import { closeAction, ConflictProvider } from "./modal-ui";
 import { ModalUpcoming } from "./modal-upcoming";
 
 /*
@@ -43,7 +46,10 @@ const fieldBorder = "border-[1.5px] border-[#8f84ab]";
 export function ScheduleDialog({ students, selectedId, config, initialSection }: Props) {
   const router = useRouter();
   const [switching, startSwitch] = useTransition();
-  const { run, pending, result, setResult } = useAction();
+  const { run, pending } = useAction();
+  const { toast } = useToast();
+  // mensagem do conflito de horário (abre o diálogo de alerta)
+  const [conflict, setConflict] = useState<string | null>(null);
 
   const dialog = useRef<HTMLDialogElement>(null);
   const linkInput = useRef<HTMLInputElement>(null);
@@ -118,6 +124,19 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
   const hasSaved = Boolean(savedUrl);
   const canSave = Boolean(selectedId && config) && valid && dirty && !pending;
 
+  // salvar o link: sucesso some sozinho; erro fica no toast até fechar, com "Tentar novamente"
+  const saveLink = () => {
+    if (!selected) return;
+    run(
+      () => saveLessonLinkAction(selected.id, url),
+      () => toast({ tone: "success", title: messages.lesson.linkSaved }),
+      (result) => {
+        toast({ tone: "error", title: messages.lesson.saveLinkFailedTitle, description: result.message || messages.error.saveFailed, action: { label: "Tentar novamente", onClick: saveLink } });
+        return true;
+      },
+    );
+  };
+
   return (
     <dialog
       ref={dialog}
@@ -132,6 +151,7 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
       }}
       className="fixed inset-0 m-auto w-[640px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[20px] border-0 bg-[#f6f4fa] p-0 font-sans text-[#241b3a] shadow-[0_24px_60px_rgba(20,12,40,0.45)] backdrop:bg-[#140c28]/60 backdrop:backdrop-blur-sm"
     >
+      <ConflictProvider value={setConflict}>
       <div className="flex max-h-[92dvh] flex-col">
         {/* cabeçalho */}
         <header className="flex shrink-0 items-center gap-4 bg-[#241b3a] p-6">
@@ -214,7 +234,6 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
                       value={url}
                       onChange={(event) => {
                         setUrl(event.target.value);
-                        if (result) setResult(null);
                       }}
                       placeholder="meet.google.com/abc-defg-hij"
                       inputMode="url"
@@ -312,7 +331,7 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
                 type="button"
                 disabled={!canSave}
                 aria-busy={pending || undefined}
-                onClick={() => run(() => saveLessonLinkAction(selected.id, url))}
+                onClick={saveLink}
                 className={cn(
                   "inline-flex h-11 items-center gap-2 rounded-full px-6 text-[0.86rem] font-semibold transition-colors",
                   canSave ? "cursor-pointer bg-[#5b2bd0] text-white shadow-[0_6px_16px_rgba(91,43,208,0.3)] hover:bg-[#4c1fb0]" : "cursor-not-allowed bg-[#e9e5f2] text-[#5a5370]",
@@ -330,8 +349,9 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
             <button type="button" onClick={close} className={closeAction}>Fechar</button>
           </footer>
         )}
-        <Toast result={result} onClose={() => setResult(null)} />
       </div>
+      </ConflictProvider>
+      {conflict && <AlertDialog title={messages.lesson.conflictTitle} description={conflict} primary={{ label: messages.lesson.conflictAction }} onClose={() => setConflict(null)} />}
     </dialog>
   );
 }

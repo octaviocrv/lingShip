@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Link2, MoreHorizontal, Video } from "lucide-react";
-import { Notice } from "@/components/feedback";
+import { ErrorState, Notice } from "@/components/feedback";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
@@ -201,6 +202,29 @@ export function AgendaBoard({ today, tomorrow, now: serverNow }: { today: Agenda
       )}
       <DayGroup label="Hoje" day={today} now={now} onBlocked={setBlocked} />
       <DayGroup label="Amanhã" day={tomorrow} now={now} onBlocked={setBlocked} />
+    </section>
+  );
+}
+
+/**
+ * Erro só no bloco da agenda: o resto da Visão geral continua funcionando. "Tentar novamente"
+ * pede os dados de novo ao servidor (refresh da página atual) e mostra o carregando no botão.
+ */
+export function AgendaError() {
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+  return (
+    <section id="agenda" aria-labelledby="agenda-titulo" className="rounded-[20px] border border-[#e6e1f0] bg-white p-6">
+      <h2 id="agenda-titulo" className="text-[1.15rem] font-semibold text-[#241b3a]">Agenda</h2>
+      <p className="mt-0.5 text-[0.82rem] text-[#5a5370]">Aulas particulares</p>
+      <ErrorState
+        size="inline"
+        className="mt-5"
+        title={messages.lesson.agendaFailedTitle}
+        description={messages.lesson.agendaFailed}
+        retrying={retrying}
+        onRetry={() => startRetry(() => router.refresh())}
+      />
     </section>
   );
 }

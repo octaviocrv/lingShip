@@ -95,7 +95,7 @@ function LessonRow({ item, now, onBlocked }: { item: AgendaItem; now: number; on
       {hasActions && (
         <div className="col-span-3 col-start-1 row-start-3 flex gap-2 [&>*]:flex-1 @[50rem]:col-span-1 @[50rem]:col-start-5 @[50rem]:row-start-1 @[50rem]:[&>*]:flex-none">
           {!item.joinHref && (
-            <Link href={routes.platform.teacher.schedule(item.studentId, "link")} replace scroll={false} className={actionOutline}>
+            <Link href={routes.platform.teacher.schedule(item.studentId, "link")} className={actionOutline}>
               <Link2 aria-hidden />
               Cadastrar link
               <span className="sr-only"> de {item.studentName}</span>
@@ -118,13 +118,10 @@ function LessonRow({ item, now, onBlocked }: { item: AgendaItem; now: number; on
         </div>
       )}
 
-      {/* TODO: virar menu com mais ações (remarcar, cancelar); por ora só abre os detalhes das aulas do aluno. */}
+      {/* leva à ficha do aluno (Alunos > Aulas), único lugar de agenda, horários e link */}
       <Link
         href={details}
-        replace
-        scroll={false}
-        aria-haspopup="dialog"
-        aria-label={`Detalhes das aulas de ${item.studentName}`}
+        aria-label={`Abrir aulas de ${item.studentName} em Alunos`}
         className={cn("col-start-3 row-start-1 grid size-11 place-items-center justify-self-end rounded-full text-[#5a5370] transition-colors hover:bg-[#ede7ff] hover:text-[#4c1fb0] @[50rem]:col-start-6", focus)}
       >
         <MoreHorizontal aria-hidden className="size-5" />
@@ -188,7 +185,7 @@ export function AgendaBoard({ today, tomorrow, now: serverNow }: { today: Agenda
           className="mt-5"
           action={
             <span className="flex flex-wrap items-center gap-x-4">
-              <Link href={routes.platform.teacher.schedule(blocked.studentId, "link")} replace scroll={false} className={cn("inline-flex min-h-11 items-center font-semibold text-[#4c1fb0] hover:underline", focus)}>
+              <Link href={routes.platform.teacher.schedule(blocked.studentId, "link")} className={cn("inline-flex min-h-11 items-center font-semibold text-[#4c1fb0] hover:underline", focus)}>
                 Cadastrar link agora
               </Link>
               <button type="button" onClick={() => setBlocked(null)} className={cn("inline-flex min-h-11 cursor-pointer items-center font-semibold text-[#5a5370] hover:underline", focus)}>

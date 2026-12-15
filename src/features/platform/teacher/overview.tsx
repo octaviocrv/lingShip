@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, CircleUserRound, ClipboardCheck, Library, Link2, Plus, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleUserRound, ClipboardCheck, Plus, TriangleAlert, type LucideIcon } from "lucide-react";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { localDate } from "@/lib/lessons";
 import type { PendingReview } from "@/server/repositories/contents";
 import type { AgendaItem } from "@/server/repositories/lessons";
-import { btnClass, BtnLink } from "../components/ui";
+import { BtnLink } from "../components/ui";
 import { AgendaBoard, AgendaError } from "../lessons/agenda-board";
 import { firstName, longDay, startHour, summarizeAgenda } from "../lessons/agenda-summary";
 
@@ -42,43 +42,11 @@ function Shortcut({ href, icon: Icon, children }: { href: string; icon: LucideIc
   );
 }
 
-function Attention({ pending, reviews, now, unavailable = false }: { pending: AgendaItem[]; reviews: { total: number; items: PendingReview[] }; now: number; unavailable?: boolean }) {
-  const [first, ...others] = pending;
-  const otherNames = [...new Set(others.map((i) => firstName(i.studentName)))];
-  const namesText = otherNames.length > 1 ? `${otherNames.slice(0, -1).join(", ")} e ${otherNames.at(-1)}` : (otherNames[0] ?? "");
-  const startsToday = !first
-    ? ""
-    : new Date(first.start).getTime() <= now
-      ? "está em andamento"
-      : localDate(first.start) === localDate(now)
-        ? `começa às ${startHour(first.start)}`
-        : `amanhã às ${startHour(first.start)}`;
-
+function Attention({ reviews, unavailable = false }: { reviews: { total: number; items: PendingReview[] }; unavailable?: boolean }) {
+  // Links e horários ficam na agenda ao lado (cada aula já mostra "Sem link"); aqui só o que não aparece lá.
   return (
     <section aria-labelledby="atencao-titulo" className={panel}>
       <h2 id="atencao-titulo" className="text-[1.1rem] font-semibold text-[#241b3a]">Precisa da sua atenção</h2>
-
-      {first && (
-        <div className="mt-4 rounded-[14px] border border-[#f1c7a6] bg-[#fff6ef] p-4">
-          <p className="text-[0.95rem] font-semibold text-[#241b3a]">{firstName(first.studentName)} {startsToday}</p>
-          <p className="mt-1 text-[0.82rem] leading-snug text-[#5a5370]">A aula ainda não tem link cadastrado.</p>
-          <Link href={routes.platform.teacher.schedule(first.studentId, "link")} replace scroll={false} className={btnClass("primary", "md", "mt-3 w-full")}>
-            <Link2 aria-hidden />
-            Cadastrar link
-          </Link>
-        </div>
-      )}
-
-      {others.length > 0 && (
-        <div className="mt-3 rounded-[14px] border border-[#ece8f5] bg-[#f8f6fc] p-4">
-          <p className="text-[0.92rem] font-semibold text-[#241b3a]">{others.length === 1 ? "1 outra aula sem link" : `${others.length} outras aulas sem link`}</p>
-          <p className="mt-1 text-[0.82rem] leading-snug text-[#5a5370]">{namesText}.</p>
-          {/* TODO: não existe cadastro de links em lote; abre o primeiro aluno da lista, um por vez. */}
-          <Link href={routes.platform.teacher.schedule(others[0].studentId, "link")} replace scroll={false} className={cn("mt-1 inline-flex min-h-11 items-center text-[0.86rem] font-semibold text-[#4c1fb0] hover:underline", focus)}>
-            Cadastrar todos
-          </Link>
-        </div>
-      )}
 
       {reviews.total > 0 && (
         <Link href={routes.platform.teacher.contents} className={cn("mt-3 flex min-h-11 items-center gap-3 rounded-[14px] border border-[#ece8f5] bg-[#f8f6fc] p-4 transition-colors hover:border-[#cdbdf5]", focus)}>
@@ -90,8 +58,8 @@ function Attention({ pending, reviews, now, unavailable = false }: { pending: Ag
         </Link>
       )}
 
-      {unavailable && <p className="mt-3 text-[0.88rem] leading-snug text-[#5a5370]">Não foi possível verificar os links das aulas agora. Use o botão de tentar novamente na agenda.</p>}
-      {!unavailable && !first && reviews.total === 0 && <p className="mt-3 text-[0.88rem] leading-snug text-[#5a5370]">Tudo certo: as aulas de hoje e amanhã têm link e não há entregas esperando devolutiva.</p>}
+      {unavailable && <p className="mt-3 text-[0.88rem] leading-snug text-[#5a5370]">Não foi possível verificar a agenda agora. Use o botão de tentar novamente.</p>}
+      {reviews.total === 0 && <p className="mt-3 text-[0.88rem] leading-snug text-[#5a5370]">Nenhuma entrega esperando devolutiva.</p>}
     </section>
   );
 }
@@ -111,7 +79,7 @@ export function TeacherOverview({ agenda, reviews }: { agenda: { now: number; it
           <h1 className="font-sans text-[2rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#241b3a]">Visão pedagógica</h1>
           <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{longDay(localDate(now))} · aulas, alunos e conteúdos num só lugar</p>
         </div>
-        <BtnLink size="lg" href={routes.platform.teacher.schedule()} replace scroll={false} aria-haspopup="dialog">
+        <BtnLink size="lg" href={routes.platform.teacher.students}>
           <Plus aria-hidden />
           Agendar aula
         </BtnLink>
@@ -126,14 +94,11 @@ export function TeacherOverview({ agenda, reviews }: { agenda: { now: number; it
       <div className="mt-6 grid items-start gap-6 min-[1340px]:grid-cols-[minmax(0,1fr)_clamp(300px,16vw,380px)]">
         {s ? <AgendaBoard today={s.today} tomorrow={s.tomorrow} now={now} /> : <AgendaError />}
         <div className="space-y-6">
-          <Attention pending={s?.pendingLinks ?? []} reviews={reviews} now={now} unavailable={!s} />
+          <Attention reviews={reviews} unavailable={!s} />
           <section aria-labelledby="atalhos-titulo" className={panel}>
-            <h2 id="atalhos-titulo" className="text-[1.1rem] font-semibold text-[#241b3a]">Atalhos</h2>
+            <h2 id="atalhos-titulo" className="text-[1.1rem] font-semibold text-[#241b3a]">Visão do aluno</h2>
             <div className="mt-2">
-              {/* só destinos que já existem no menu lateral */}
-              <Shortcut href={routes.platform.teacher.contents} icon={Library}>Conteúdos</Shortcut>
-              <Shortcut href={routes.platform.teacher.courses} icon={BookOpen}>Cursos</Shortcut>
-              <Shortcut href={routes.platform.teacher.students} icon={Users}>Alunos</Shortcut>
+              {/* Conteúdos, Cursos e Alunos já estão no menu lateral: não se repetem aqui */}
               <Shortcut href={routes.platform.student.home} icon={CircleUserRound}>Ver como aluno</Shortcut>
             </div>
           </section>

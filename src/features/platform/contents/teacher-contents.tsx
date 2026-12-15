@@ -42,7 +42,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
     <>
       <PageHeader
         title="Conteúdos"
-        description="Materiais e tarefas para todos os alunos. Nascem como rascunho."
+        description="Materiais e tarefas para todos os alunos."
         actions={<NewContent />}
       />
 

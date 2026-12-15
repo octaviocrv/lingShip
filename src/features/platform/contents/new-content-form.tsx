@@ -1,13 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ClipboardList, FolderOpen, Plus } from "lucide-react";
+import { ClipboardList, FilePlus2, FolderOpen, Plus } from "lucide-react";
 import type { ActionState } from "@/domain/types";
 import { ActionFeedback } from "@/components/feedback";
-import { Field } from "@/components/ui/form/text-field";
 import { cn } from "@/lib/cn";
-import { Btn, Card, CardHeader } from "../components/ui";
-import { inputClass } from "../components/form-styles";
+import { Btn } from "../components/ui";
+import { FormDialog } from "../components/form-dialog";
+import { field, Label } from "../lessons/modal-ui";
 import { createContentAction } from "./actions";
 
 const types = [
@@ -15,70 +15,83 @@ const types = [
   { id: "activity", label: "Tarefa", hint: "Para o aluno fazer e entregar", icon: ClipboardList },
 ] as const;
 
-/** "Novo conteúdo": escolhe o tipo, dá o título e abre a tela de edição (nasce como rascunho). */
-export function NewContent({studentId}: {studentId?:string} = {}) {
+/** "Novo conteúdo": botão que abre o modal para escolher o tipo e dar o título (nasce como rascunho). */
+export function NewContent({ studentId }: { studentId?: string } = {}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Btn onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <Btn onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Plus aria-hidden />
         Novo conteúdo
       </Btn>
-      {open && (
-        <div className="basis-full">
-          <NewContentForm studentId={studentId} onCancel={() => setOpen(false)} />
-        </div>
-      )}
+      {open && <NewContentDialog studentId={studentId} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function NewContentForm({ onCancel, studentId }: { onCancel: () => void; studentId?:string }) {
+/** Modal do "Novo conteúdo". Ao criar, a ação leva direto para a tela de edição do conteúdo. */
+function NewContentDialog({ onClose, studentId }: { onClose: () => void; studentId?: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createContentAction, null);
   const [type, setType] = useState<(typeof types)[number]["id"]>("material");
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   return (
-    <Card className="mt-2 w-full max-w-2xl text-left">
-      <CardHeader title="Novo conteúdo" description={studentId ? 'Exclusivo deste aluno. Começa como rascunho.' : 'Vale para todos os alunos. Começa como rascunho.'} />
-      <form action={action} noValidate className="space-y-4">
-        {studentId && <input type="hidden" name="studentId" value={studentId} />}
-        <fieldset>
-          <legend className="mb-2 text-[0.8rem] font-semibold text-midnight">Tipo</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {types.map((t) => (
+    <FormDialog
+      title="Novo conteúdo"
+      subtitle={`${studentId ? "Exclusivo deste aluno" : "Vale para todos os alunos"} · começa como rascunho`}
+      icon={<FilePlus2 strokeWidth={1.8} />}
+      action={action}
+      pending={pending}
+      onClose={onClose}
+      submitLabel="Criar e continuar"
+      pendingLabel="Criando"
+    >
+      {studentId && <input type="hidden" name="studentId" value={studentId} />}
+      <fieldset>
+        <legend className="mb-1.5 text-[0.8rem] font-semibold text-[#241b3a]">Tipo</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {types.map((t) => {
+            const active = type === t.id;
+            return (
               <label
                 key={t.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-tile border p-4 transition-colors",
-                  type === t.id ? "border-purple/40 bg-surface" : "border-hairline hover:border-purple/25",
+                  "flex cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] bg-white p-4 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#8b6be8]",
+                  active ? "border-[#5b2bd0] bg-[#ede7ff]" : "border-[#cdbdf5] hover:bg-[#f6f4fa]",
                 )}
               >
-                <input type="radio" name="type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="mt-1 accent-purple" />
+                <input type="radio" name="type" value={t.id} checked={active} onChange={() => setType(t.id)} className="mt-1 size-4 accent-[#5b2bd0]" />
                 <span>
-                  <span className="flex items-center gap-2 text-[0.92rem] font-semibold text-midnight">
-                    <t.icon aria-hidden className="size-4 text-purple" />
+                  <span className="flex items-center gap-2 text-[0.92rem] font-bold text-[#241b3a]">
+                    <t.icon aria-hidden className="size-4 text-[#5b2bd0]" />
                     {t.label}
                   </span>
-                  <span className="mt-0.5 block text-[0.78rem] leading-snug text-muted">{t.hint}</span>
+                  <span className="mt-0.5 block text-[0.78rem] leading-snug text-[#5a5370]">{t.hint}</span>
                 </span>
               </label>
-            ))}
-          </div>
-        </fieldset>
-        <Field label="Título" htmlFor="content-title" error={errors.title}>
-          <input id="content-title" name="title" required autoFocus autoComplete="off" maxLength={160} className={inputClass} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "content-title-erro" : undefined} />
-        </Field>
-        <div className="flex flex-wrap items-center gap-3">
-          <Btn type="submit" loading={pending}>
-            {pending ? "Criando" : "Criar e continuar"}
-          </Btn>
-          <Btn variant="ghost" onClick={onCancel} disabled={pending}>
-            Cancelar
-          </Btn>
+            );
+          })}
         </div>
-        <ActionFeedback state={state} />
-      </form>
-    </Card>
+      </fieldset>
+
+      <div>
+        <Label htmlFor="content-title">Título</Label>
+        <input
+          data-autofocus
+          id="content-title"
+          name="title"
+          required
+          autoComplete="off"
+          maxLength={160}
+          placeholder="Ex.: Phrasal verbs do dia a dia"
+          className={cn(field, errors.title && "border-coral-deep")}
+          aria-invalid={Boolean(errors.title) || undefined}
+          aria-describedby={errors.title ? "content-title-erro" : undefined}
+        />
+        {errors.title && <p id="content-title-erro" role="alert" className="mt-1.5 text-[0.8rem] font-semibold text-[#9a3412]">{errors.title}</p>}
+      </div>
+
+      <ActionFeedback state={state} />
+    </FormDialog>
   );
 }

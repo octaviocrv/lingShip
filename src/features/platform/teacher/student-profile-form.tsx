@@ -3,18 +3,18 @@
 import type { ReactNode } from "react";
 
 import { studentStatusLabel, type StudentStatus } from "@/domain/types";
-import { Btn, Card, CardHeader } from "../components/ui";
+import { Card, CardHeader } from "../components/ui";
 import { inputClass } from "../components/form-styles";
 import { Toast, useAction } from "../courses/use-action";
 import { updateStudentAction } from "./actions";
 import type { StudentProfile } from "./pedagogy-model";
 
 /** "Dados do cadastro" na ficha do aluno: a professora corrige nome, contato e status. */
-export function StudentProfileForm({ studentId, profile }: { studentId: string; profile: StudentProfile }) {
+export function StudentProfileForm({ studentId, profile, embedded = false, onDone }: { studentId: string; profile: StudentProfile; /** sem o cartão em volta (já está dentro de um) */ embedded?: boolean; onDone?: () => void }) {
   const { run, pending, result, setResult } = useAction();
   const id = (name: string) => `cadastro-${studentId}-${name}`;
   return (
-    <Card>
+    <Wrap embedded={embedded}>
       <CardHeader title="Dados do cadastro" description="Nome, contato e situação do aluno. Pausar ou encerrar não apaga nada: só tira o aluno da agenda e das contagens de ativos." />
       <form
         className="grid gap-4 sm:grid-cols-2"
@@ -33,6 +33,7 @@ export function StudentProfileForm({ studentId, profile }: { studentId: string; 
               status: value("status") as StudentStatus,
               isMinor: f.get("isMinor") === "on",
             }),
+            onDone,
           );
         }}
       >
@@ -66,13 +67,15 @@ export function StudentProfileForm({ studentId, profile }: { studentId: string; 
           Menor de idade (o convite exige consentimento do responsável)
         </label>
         <div className="sm:col-span-2">
-          <Btn type="submit" size="sm" loading={pending}>Salvar cadastro</Btn>
+          <button type="submit" disabled={pending} aria-busy={pending || undefined} className="inline-flex h-11 cursor-pointer items-center rounded-full bg-[#5b2bd0] px-6 text-[0.86rem] font-semibold text-white shadow-[0_6px_16px_rgba(91,43,208,0.3)] transition-colors hover:bg-[#4c1fb0] disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Salvando" : "Salvar cadastro"}</button>
         </div>
       </form>
       <Toast result={result} onClose={() => setResult(null)} />
-    </Card>
+    </Wrap>
   );
 }
+
+const Wrap = ({ embedded, children }: { embedded: boolean; children: ReactNode }) => (embedded ? <div>{children}</div> : <Card>{children}</Card>);
 
 function Labeled({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return (

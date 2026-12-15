@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sel
     <>
       <StudentsAndSales students={students} followUp={followUp} tiers={tiers} photos={photos} />
       {student && (
-        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null} photo={photos[student.id]}>
+        <StudentDialog key={student.id} student={student} tier={tiers[student.id] ?? null} photo={photos[student.id]} nextLessonAt={followUp[student.id]?.nextLessonAt ?? null} tab={selection.aba} showTabs={!selection.conteudo}>
           <Suspense key={selection.conteudo ?? student.id} fallback={<p role="status">Carregando ficha…</p>}>
             <StudentWorkspace studentId={student.id} selection={selection} />
           </Suspense>
@@ -55,5 +55,5 @@ async function StudentWorkspace({ studentId, selection }: { studentId: string; s
   const loaded = await Promise.all([getPedagogy(studentId), listContents(studentId), getLessonConfig(studentId), getStudentFlashcards(studentId)]).catch(() => null);
   if (!loaded) return <p role="alert">Não foi possível carregar a ficha. Feche o painel e tente abrir novamente.</p>;
   const [data, contents, lessons, flashcards] = loaded;
-  return <PedagogyPanel key={selection.aba} studentId={studentId} data={data} contents={contents} lessons={lessons} flashcards={flashcards} tab={selection.aba} />;
+  return <PedagogyPanel key={selection.aba} studentId={studentId} data={data} contents={contents} lessons={lessons} flashcards={flashcards} />;
 }

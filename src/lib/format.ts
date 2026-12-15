@@ -71,3 +71,18 @@ export const dayTimeBR = (iso: string) => dayTimeFormat.format(new Date(iso));
 const weekdayTimeFormat = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 /** Instante ISO -> "qua., 25/11, 14:30" (horário de Brasília). */
 export const weekdayTimeBR = (iso: string) => weekdayTimeFormat.format(new Date(iso));
+
+const TZ = "America/Sao_Paulo";
+const weekdayDayFormat = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: TZ });
+const timeOnlyFormat = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const tileFormat = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: TZ });
+/** "seg., 21/12" */
+export const weekdayDayBR = (iso: string) => weekdayDayFormat.format(new Date(iso));
+/** "16:00" */
+export const timeBR = (iso: string) => timeOnlyFormat.format(new Date(iso));
+/** partes para o calendário em miniatura: { weekday: "SEG", day: "21", month: "DEZ" } */
+export function dateTileBR(iso: string) {
+  const parts = Object.fromEntries(tileFormat.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  const clean = (v: string) => v.replace(".", "").toUpperCase();
+  return { weekday: clean(parts.weekday ?? ""), day: parts.day ?? "", month: clean(parts.month ?? "") };
+}

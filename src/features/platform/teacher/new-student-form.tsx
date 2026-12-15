@@ -1,62 +1,74 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { Plus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import type { ActionState } from "@/domain/types";
-import { ActionFeedback } from "@/components/feedback";
-import { Field } from "@/components/ui/form/text-field";
-import { Btn, Card, CardHeader } from "../components/ui";
+import { useToast } from "@/components/feedback";
+import { cn } from "@/lib/cn";
+import { FormDialog } from "../components/form-dialog";
+import { field, Label } from "../lessons/modal-ui";
 import { createStudentAction } from "./actions";
 
-const inputClass =
-  "h-11 w-full rounded-tile border border-hairline bg-snow/60 px-4 text-[0.9rem] text-ink outline-none transition focus:border-purple/40 focus:bg-card focus:shadow-[0_0_0_4px_rgb(109_63_192/0.1)] aria-[invalid=true]:border-coral-deep";
-
-/** Cadastro de aluno. Validação no servidor (zod) com a mensagem de cada campo. */
+/**
+ * Cadastro de aluno em modal, no visual do "Agendar aula". Validação no servidor (zod) com a
+ * mensagem de cada campo. Ao cadastrar, fecha e avisa com o toast padrão. Monte só enquanto aberto.
+ */
 export function NewStudentForm({ onDone }: { onDone: () => void }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createStudentAction, null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const { toast } = useToast();
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
+  const done = useRef(false);
 
   useEffect(() => {
-    if (state?.ok) {
-      formRef.current?.reset();
+    if (state?.ok && !done.current) {
+      done.current = true;
+      toast({ tone: "success", title: state.message });
       onDone();
     }
-  }, [state, onDone]);
+  }, [state, onDone, toast]);
+
+  const fieldError = (name: string) =>
+    errors[name] ? <p id={`${name}-erro`} role="alert" className="mt-1.5 text-[0.8rem] font-semibold text-[#9a3412]">{errors[name]}</p> : null;
+  const aria = (name: string) => ({ "aria-invalid": Boolean(errors[name]) || undefined, "aria-describedby": errors[name] ? `${name}-erro` : undefined });
 
   return (
-    <Card className="mb-6">
-      <CardHeader title="Novo aluno" icon={Plus} description="O acesso à plataforma é enviado depois pela Administração Técnica." />
-      <form ref={formRef} action={action} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nome completo" htmlFor="fullName" error={errors.fullName}>
-          <input id="fullName" name="fullName" required autoComplete="off" className={inputClass} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "fullName-erro" : undefined} />
-        </Field>
-        <Field label="E-mail de contato" htmlFor="email" error={errors.email}>
-          <input id="email" name="email" type="email" autoComplete="off" className={inputClass} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-erro" : undefined} />
-        </Field>
-        <Field label="WhatsApp" htmlFor="phone" error={errors.phone}>
-          <input id="phone" name="phone" autoComplete="off" className={inputClass} />
-        </Field>
-        <Field label="Objetivo com o inglês" htmlFor="goal" error={errors.goal}>
-          <input id="goal" name="goal" autoComplete="off" className={inputClass} />
-        </Field>
-        <label className="flex items-center gap-2.5 text-[0.86rem] text-ink sm:col-span-2">
-          <input type="checkbox" name="isMinor" className="size-4 accent-purple" />
-          Aluno menor de idade (exige consentimento do responsável antes do convite)
-        </label>
-
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <Btn type="submit" loading={pending}>
-            {pending ? "Salvando" : "Cadastrar aluno"}
-          </Btn>
-          <Btn type="button" variant="ghost" onClick={onDone} disabled={pending}>
-            Cancelar
-          </Btn>
+    <FormDialog
+      title="Novo aluno"
+      subtitle="O acesso à plataforma é enviado depois pela Administração Técnica"
+      icon={<UserPlus strokeWidth={1.8} />}
+      action={action}
+      pending={pending}
+      onClose={onDone}
+      submitLabel="Cadastrar aluno"
+      pendingLabel="Salvando"
+    >
+      <div>
+        <Label htmlFor="fullName">Nome completo</Label>
+        <input data-autofocus id="fullName" name="fullName" required autoComplete="off" className={cn(field, errors.fullName && "border-coral-deep")} {...aria("fullName")} />
+        {fieldError("fullName")}
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="email">E-mail de contato</Label>
+          <input id="email" name="email" type="email" autoComplete="off" className={cn(field, errors.email && "border-coral-deep")} {...aria("email")} />
+          {fieldError("email")}
         </div>
-        <div className="sm:col-span-2">
-          <ActionFeedback state={state} />
+        <div>
+          <Label htmlFor="phone">WhatsApp</Label>
+          <input id="phone" name="phone" autoComplete="off" className={cn(field, errors.phone && "border-coral-deep")} {...aria("phone")} />
+          {fieldError("phone")}
         </div>
-      </form>
-    </Card>
+      </div>
+      <div>
+        <Label htmlFor="goal">Objetivo com o inglês</Label>
+        <input id="goal" name="goal" autoComplete="off" className={cn(field, errors.goal && "border-coral-deep")} {...aria("goal")} />
+        {fieldError("goal")}
+      </div>
+      <label className="flex items-start gap-3 text-[0.9rem] text-[#241b3a]">
+        <input type="checkbox" name="isMinor" className="mt-0.5 size-5 shrink-0 accent-[#5b2bd0]" />
+        Aluno menor de idade (exige consentimento do responsável antes do convite)
+      </label>
+      {state && !state.ok && !Object.keys(errors).length && <p role="alert" className="text-[0.86rem] font-semibold text-[#9a3412]">{state.message}</p>}
+    </FormDialog>
   );
 }

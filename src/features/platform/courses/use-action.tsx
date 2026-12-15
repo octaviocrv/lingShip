@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { ActionState } from "@/domain/types";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { Notice } from "@/components/feedback";
 
 type Result = NonNullable<ActionState>;
@@ -23,7 +24,11 @@ export function useAction() {
       let r: Result;
       try {
         r = await fn();
-      } catch {
+      } catch (error) {
+        // Ações de excluir terminam com redirect(): o Next sinaliza isso como um "erro" especial.
+        // Não é falha, a tela já está indo para outra página. Sem este desvio o aviso de erro
+        // piscava um instante antes de a exclusão concluir.
+        if (isRedirectError(error)) return;
         r = { ok: false, message: "Não foi possível concluir agora. Tente novamente em instantes." };
       }
       if (r.ok) {

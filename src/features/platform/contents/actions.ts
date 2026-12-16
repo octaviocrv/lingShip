@@ -8,6 +8,7 @@ import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import type { ActionState, ContentType } from "@/domain/types";
 import { requireRole } from "@/server/auth/session";
+import { listAudienceStudents, type AudienceStudent } from "@/server/repositories/contents";
 import { CONTENT_BUCKET, SUBMISSION_BUCKET } from "@/server/repositories/courses.constants";
 import { createClient } from "@/server/supabase/server";
 import { isAllowedMime, MAX_UPLOAD_BYTES, maxLabel } from "../courses/limits";
@@ -78,29 +79,80 @@ const createSchema = z.object({
   title: z.string().trim().min(2, "Dê um título ao conteúdo.").max(160, "Use até 160 caracteres."),
 });
 
-/** Cria o conteúdo como rascunho (para todos os alunos) e abre a tela de edição. */
+const audienceSchema = z.enum(["all", "selected"]);
+/** Alunos escolhidos: uuids sem repetição, no máximo 500 (o banco confere de novo). */
+const studentIdsSchema = z.array(z.uuid()).max(500, "Alunos demais de uma vez.").transform((list) => [...new Set(list)]);
+
+/** Troca os destinatários no banco numa chamada só (transação). A mensagem do banco vira texto da tela. */
+async function applyAudience(supabase: Awaited<ReturnType<typeof createClient>>, type: ContentType, contentId: string, audience: "all" | "selected", studentIds: string[]) {
+  const { error } = await supabase.rpc("set_content_audience", { p_kind: type, p_id: contentId, p_audience: audience, p_students: studentIds });
+  if (!error) return null;
+  if (error.message.includes("Escolha ao menos um aluno")) return fail("Escolha ao menos um aluno.");
+  if (error.message.includes("Aluno encerrado")) return fail("Aluno encerrado não pode receber conteúdo novo. Desmarque-o e tente de novo.");
+  if (error.message.includes("Aluno inválido")) return fail("Algum aluno escolhido não existe mais. Atualize a página e tente de novo.");
+  return fail(messages.error.saveFailed);
+}
+
+/**
+ * Cria o conteúdo como rascunho e abre a tela de edição. Para quem vale: `audience` "all" (todos os
+ * alunos, o padrão) ou "selected" com `studentIds`. Vindo da ficha de um aluno (`studentId`), a ficha
+ * é a tela de volta.
+ */
 export async function createContentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await teacher();
   if (!ctx) return DEMO;
   const parsed = createSchema.safeParse({ type: formData.get("type") ?? "", title: formData.get("title") ?? "" });
   if (!parsed.success) return fail(messages.error.checkFields, fieldErrorsOf(parsed.error));
   const { type, title } = parsed.data;
-  const studentId = String(formData.get('studentId') ?? '') || null;
-  if(studentId && !id.safeParse(studentId).success) return INVALID;
-  if(studentId) {
-    const {data} = await ctx.supabase.from('students').select('id').eq('id',studentId).single();
-    if(!data) return INVALID;
-  }
 
+  const fromStudent = String(formData.get("studentId") ?? "") || null;
+  if (fromStudent && !id.safeParse(fromStudent).success) return INVALID;
+  const audienceParsed = audienceSchema.safeParse(formData.get("audience") ?? "all");
+  const idsParsed = studentIdsSchema.safeParse(formData.getAll("studentIds").map(String));
+  if (!audienceParsed.success || !idsParsed.success) return INVALID;
+  const audience = audienceParsed.data;
+  const studentIds = idsParsed.data;
+  if (audience === "selected" && studentIds.length === 0) return fail("Escolha ao menos um aluno.", { audience: "Escolha ao menos um aluno." });
+
+  // nasce já com o público certo: "selected" sem ninguém ainda não aparece para ninguém (nunca vira "todos")
+  const insert = { title, audience, created_by: ctx.session.userId };
   const query =
     type === "material"
-      ? ctx.supabase.from("materials").insert({ title, kind: "file", student_id: studentId, created_by: ctx.session.userId })
-      : ctx.supabase.from("assignments").insert({ title, student_id: studentId, created_by: ctx.session.userId });
+      ? ctx.supabase.from("materials").insert({ ...insert, kind: "file" })
+      : ctx.supabase.from("assignments").insert(insert);
   const { data, error } = await query.select("id").single();
   if (error || !data) return fail(messages.error.saveFailed);
 
+  if (audience === "selected") {
+    const problem = await applyAudience(ctx.supabase, type, data.id, audience, studentIds);
+    if (problem) {
+      // não deixa um rascunho sem destinatários pela metade
+      await ctx.supabase.from(table(type)).delete().eq("id", data.id);
+      return problem;
+    }
+  }
+
   refresh();
-  redirect(studentId ? T.studentDetails(studentId, "materiais", data.id) : T.editContent(type, data.id));
+  redirect(fromStudent ? T.studentDetails(fromStudent, "materiais", data.id) : T.editContent(type, data.id));
+}
+
+/** Define para quem o material ou a tarefa vale (todos ou alunos escolhidos). Vale na hora, mesmo se já publicado. */
+export async function setContentAudienceAction(
+  type: ContentType,
+  contentId: string,
+  audience: "all" | "selected",
+  studentIds: string[],
+): Promise<Result> {
+  const ctx = await teacher();
+  if (!ctx) return DEMO;
+  const ids = studentIdsSchema.safeParse(studentIds);
+  if (!typeSchema.safeParse(type).success || !id.safeParse(contentId).success || !audienceSchema.safeParse(audience).success || !ids.success) return INVALID;
+  if (audience === "selected" && ids.data.length === 0) return fail("Escolha ao menos um aluno.");
+
+  const problem = await applyAudience(ctx.supabase, type, contentId, audience, ids.data);
+  if (problem) return problem;
+  refresh(type, contentId);
+  return ok(audience === "all" ? "Agora vale para todos os alunos." : ids.data.length === 1 ? "Agora vale só para 1 aluno." : `Agora vale só para ${ids.data.length} alunos.`);
 }
 
 const optional = (max: number) =>
@@ -156,6 +208,13 @@ export async function setContentStatusAction(type: ContentType, contentId: strin
   if (!ctx) return DEMO;
   if (!typeSchema.safeParse(type).success || !id.safeParse(contentId).success) return INVALID;
 
+  if (to === "published") {
+    // "alunos escolhidos" sem nenhum aluno não pode ser publicado (não chegaria a ninguém)
+    const recipients = type === "material" ? "material_recipients" : "assignment_recipients";
+    const { data: audienceRow } = await ctx.supabase.from(table(type)).select(`audience, ${recipients}(count)`).eq("id", contentId).maybeSingle();
+    const row = audienceRow as unknown as ({ audience: string } & Record<string, { count: number }[]>) | null;
+    if (row?.audience === "selected" && !(row[recipients]?.[0]?.count ?? 0)) return fail("Escolha ao menos um aluno antes de publicar.");
+  }
   if (to === "published" && type === "material") {
     const [{ data: m }, { count }] = await Promise.all([
       ctx.supabase.from("materials").select("url").eq("id", contentId).maybeSingle(),
@@ -187,8 +246,12 @@ export async function deleteContentAction(type: ContentType, contentId: string, 
       ? supabase.from("submissions").select("storage_path").eq("assignment_id", contentId)
       : Promise.resolve({ data: [] as { storage_path: string | null }[] }),
   ]);
-  const {data: owner} = await supabase.from(table(type)).select('student_id').eq('id',contentId).single();
+  // se o conteúdo era de um aluno só, volta para a ficha dele depois de excluir
+  const recipients = type === "material" ? "material_recipients" : "assignment_recipients";
+  const {data: owner} = await supabase.from(table(type)).select(`audience, ${recipients}(student_id)`).eq('id',contentId).single();
   if(!owner) return INVALID;
+  const ownerRecipients = ((owner as unknown as Record<string, { student_id: string }[]>)[recipients] ?? []).map((r) => r.student_id);
+  const onlyStudent = (owner as { audience: string }).audience === "selected" && ownerRecipients.length === 1 ? ownerRecipients[0] : null;
   if(type === 'activity') {
     const {count,error} = await supabase.from('submissions').select('id',{count:'exact',head:true}).eq('assignment_id',contentId);
     if(error) return fail('Não foi possível conferir as entregas.');
@@ -199,7 +262,7 @@ export async function deleteContentAction(type: ContentType, contentId: string, 
   await removeFiles(supabase, CONTENT_BUCKET, (files.data ?? []).map((f) => f.storage_path));
   await removeFiles(supabase, SUBMISSION_BUCKET, (submissions.data ?? []).map((s) => s.storage_path));
   refresh();
-  redirect(owner.student_id ? T.studentDetails(owner.student_id, "materiais") : T.contents);
+  redirect(onlyStudent ? T.studentDetails(onlyStudent, "materiais") : T.contents);
 }
 
 /* ----------------------------------------------------------------------------------------- */
@@ -356,4 +419,11 @@ export async function reviewSubmissionAction(submissionId:string,feedback:string
   refresh('activity',data.assignment_id);
   revalidatePath(S.task(data.assignment_id));
   return ok('Devolutiva salva para o aluno.');
+}
+
+/** Alunos que podem ser escolhidos como destinatários (carregados só quando a professora abre o seletor). */
+export async function listAudienceStudentsAction(): Promise<AudienceStudent[]> {
+  const ctx = await teacher();
+  if (!ctx) return [];
+  return listAudienceStudents();
 }

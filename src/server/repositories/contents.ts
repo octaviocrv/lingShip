@@ -1,6 +1,6 @@
 import "server-only";
 import { backendMode } from "@/config/env";
-import type { AttachmentFile, ContentItem, ContentType, DeliveryRow, Submission } from "@/domain/types";
+import type { AttachmentFile, ContentAudience, ContentItem, ContentType, DeliveryRow, Submission } from "@/domain/types";
 import { createClient } from "../supabase/server";
 import { CONTENT_BUCKET, SUBMISSION_BUCKET } from "./courses.constants";
 import { signPaths, type Client } from "./storage";
@@ -9,12 +9,18 @@ import { signPaths, type Client } from "./storage";
  * Conteúdos (materiais e atividades para todos os alunos). Lê com o RLS do usuário logado:
  * a professora vê tudo; o aluno só o que está publicado (e, nas atividades, a própria entrega).
  *
- * `student_id` nulo = conteúdo de TODOS os alunos. A professora só gerencia esses; materiais e
- * tarefas pessoais de um aluno (cadastrados por outras telas) continuam valendo para o aluno.
+ * `audience` diz para quem vale: 'all' (todos os alunos) ou 'selected' (só os alunos das tabelas
+ * material_recipients / assignment_recipients). Quem lê não filtra por aluno: o RLS já devolve ao
+ * aluno só o que é dele. A lista de destinatários é embutida na MESMA consulta (sem uma consulta por
+ * item) e só a professora a recebe.
  */
 
 type Row = {
-  student_id?: string | null;
+  audience?: ContentAudience;
+  material_recipients?: { student_id: string }[];
+  assignment_recipients?: { student_id: string }[];
+  /** contagem de entregas, embutida pela consulta da professora */
+  submissions?: { count: number }[];
   session_id?: string | null;
   id: string;
   title: string;
@@ -46,8 +52,11 @@ type SubmissionRow = {
   submitted_at: string;
 };
 
-const MATERIAL_COLUMNS = "id, student_id, session_id, title, description, url, status, created_at, updated_at";
-const ACTIVITY_COLUMNS = "id, student_id, session_id, title, instruction, due_on, status, created_at, updated_at";
+const MATERIAL_COLUMNS = "id, audience, session_id, title, description, url, status, created_at, updated_at";
+const ACTIVITY_COLUMNS = "id, audience, session_id, title, instruction, due_on, status, created_at, updated_at";
+// visão da professora: + destinatários (e, nas atividades, a contagem de entregas) na mesma consulta
+const MATERIAL_TEACHER_COLUMNS = `${MATERIAL_COLUMNS}, material_recipients(student_id)`;
+const ACTIVITY_TEACHER_COLUMNS = `${ACTIVITY_COLUMNS}, assignment_recipients(student_id), submissions(count)`;
 
 async function attachmentsFor(supabase: Client, type: ContentType, ids: string[]) {
   const byOwner = new Map<string, AttachmentFile[]>();
@@ -76,8 +85,12 @@ async function attachmentsFor(supabase: Client, type: ContentType, ids: string[]
 }
 
 function toItem(type: ContentType, r: Row, attachments: AttachmentFile[], deliveries = 0, submission: Submission | null = null): ContentItem {
+  const recipientIds = (r.material_recipients ?? r.assignment_recipients ?? []).map((x) => x.student_id);
+  const audience = r.audience ?? "all";
   return {
-    studentId: r.student_id ?? null,
+    audience,
+    recipientIds,
+    studentId: audience === "selected" && recipientIds.length === 1 ? recipientIds[0] : null,
     sessionId: r.session_id ?? null,
     type,
     id: r.id,
@@ -89,7 +102,7 @@ function toItem(type: ContentType, r: Row, attachments: AttachmentFile[], delive
     createdAt: r.created_at,
     updatedAt: r.updated_at ?? r.created_at,
     attachments,
-    deliveries,
+    deliveries: deliveries || (r.submissions?.[0]?.count ?? 0),
     submission,
   };
 }
@@ -117,17 +130,34 @@ async function submissionsOf(supabase: Client, studentId: string | null, assignm
   return map;
 }
 
-/** Tudo o que a professora gerencia: materiais e atividades de todos os alunos, do mais novo ao mais antigo. */
+/**
+ * Materiais e atividades da professora, do mais novo ao mais antigo.
+ * Sem `studentId`: tudo. Com `studentId` (ficha do aluno): o que esse aluno recebe, ou seja, o que
+ * é só dele, o de grupos em que ele está e o de todos. São 3 consultas pequenas e em paralelo
+ * (duas pelo índice de destinatários do aluno, depois a lista), sem varrer as tabelas inteiras.
+ */
 export async function listContents(studentId: string | null = null): Promise<ContentItem[]> {
   if (backendMode !== "supabase") return [];
   const supabase = await createClient();
-  const [materials, activities, deliveries] = await Promise.all([
-    studentId ? supabase.from("materials").select(MATERIAL_COLUMNS).eq('student_id',studentId) : supabase.from("materials").select(MATERIAL_COLUMNS).is("student_id", null),
-    studentId ? supabase.from("assignments").select(ACTIVITY_COLUMNS).eq('student_id',studentId) : supabase.from("assignments").select(ACTIVITY_COLUMNS).is("student_id", null),
-    supabase.from("submissions").select("assignment_id"),
+
+  let materialFilter: string | null = null;
+  let activityFilter: string | null = null;
+  if (studentId) {
+    const [mine, minea] = await Promise.all([
+      supabase.from("material_recipients").select("material_id").eq("student_id", studentId),
+      supabase.from("assignment_recipients").select("assignment_id").eq("student_id", studentId),
+    ]);
+    const orAll = (ids: string[]) => (ids.length ? `audience.eq.all,id.in.(${ids.join(",")})` : "audience.eq.all");
+    materialFilter = orAll((mine.data ?? []).map((r) => r.material_id));
+    activityFilter = orAll((minea.data ?? []).map((r) => r.assignment_id));
+  }
+
+  const materialsQuery = supabase.from("materials").select(MATERIAL_TEACHER_COLUMNS);
+  const activitiesQuery = supabase.from("assignments").select(ACTIVITY_TEACHER_COLUMNS);
+  const [materials, activities] = await Promise.all([
+    materialFilter ? materialsQuery.or(materialFilter) : materialsQuery,
+    activityFilter ? activitiesQuery.or(activityFilter) : activitiesQuery,
   ]);
-  const delivered = new Map<string, number>();
-  for (const d of deliveries.data ?? []) delivered.set(d.assignment_id, (delivered.get(d.assignment_id) ?? 0) + 1);
 
   const [matFiles, actFiles] = await Promise.all([
     attachmentsFor(supabase, "material", (materials.data ?? []).map((m) => m.id)),
@@ -135,8 +165,8 @@ export async function listContents(studentId: string | null = null): Promise<Con
   ]);
 
   return [
-    ...(materials.data ?? []).map((m) => toItem("material", m as Row, matFiles.get(m.id) ?? [])),
-    ...(activities.data ?? []).map((a) => toItem("activity", a as Row, actFiles.get(a.id) ?? [], delivered.get(a.id) ?? 0)),
+    ...((materials.data ?? []) as unknown as Row[]).map((m) => toItem("material", m, matFiles.get(m.id) ?? [])),
+    ...((activities.data ?? []) as unknown as Row[]).map((a) => toItem("activity", a, actFiles.get(a.id) ?? [])),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -146,20 +176,21 @@ export async function getContent(type: ContentType, id: string, studentId: strin
   const supabase = await createClient();
 
   if (type === "material") {
-    const { data } = await supabase.from("materials").select(MATERIAL_COLUMNS).eq("id", id).maybeSingle();
+    // a professora recebe também os destinatários; o aluno (studentId) lê só o que o RLS libera
+    const { data } = await supabase.from("materials").select(studentId ? MATERIAL_COLUMNS : MATERIAL_TEACHER_COLUMNS).eq("id", id).maybeSingle();
     if (!data) return null;
     const files = await attachmentsFor(supabase, "material", [id]);
-    return toItem("material", data as Row, files.get(id) ?? []);
+    return toItem("material", data as unknown as Row, files.get(id) ?? []);
   }
 
-  const { data } = await supabase.from("assignments").select(ACTIVITY_COLUMNS).eq("id", id).maybeSingle();
+  const { data } = await supabase.from("assignments").select(studentId ? ACTIVITY_COLUMNS : ACTIVITY_TEACHER_COLUMNS).eq("id", id).maybeSingle();
   if (!data) return null;
   const [files, mine, count] = await Promise.all([
     attachmentsFor(supabase, "activity", [id]),
     submissionsOf(supabase, studentId, [id]),
     studentId ? Promise.resolve({ count: 0 }) : supabase.from("submissions").select("id", { count: "exact", head: true }).eq("assignment_id", id),
   ]);
-  return toItem("activity", data as Row, files.get(id) ?? [], count.count ?? 0, mine.get(id) ?? null);
+  return toItem("activity", data as unknown as Row, files.get(id) ?? [], count.count ?? 0, mine.get(id) ?? null);
 }
 
 /** Entregas de uma atividade, para a professora. */
@@ -245,4 +276,18 @@ export async function listMyActivities(studentId: string | null): Promise<Conten
   const ids = (data ?? []).map((a) => a.id);
   const [files, mine] = await Promise.all([attachmentsFor(supabase, "activity", ids), submissionsOf(supabase, studentId, ids)]);
   return (data ?? []).map((a) => toItem("activity", a as Row, files.get(a.id) ?? [], 0, mine.get(a.id) ?? null));
+}
+
+/** Alunos que a professora pode escolher como destinatários (consulta leve: só nome e situação). */
+export type AudienceStudent = { id: string; name: string; status: "active" | "paused" | "ended" };
+
+export async function listAudienceStudents(): Promise<AudienceStudent[]> {
+  if (backendMode !== "supabase") return [];
+  const supabase = await createClient();
+  const { data } = await supabase.from("students").select("id, full_name, status").order("full_name");
+  return ((data ?? []) as { id: string; full_name: string; status: AudienceStudent["status"] }[]).map((s) => ({
+    id: s.id,
+    name: s.full_name,
+    status: s.status,
+  }));
 }

@@ -212,8 +212,15 @@ export type Submission = {
   submittedAt: string;
 };
 
+/** Para quem um material ou tarefa vale: todos os alunos ou só os escolhidos. */
+export type ContentAudience = "all" | "selected";
+
 /** Material ou atividade, no mesmo formato para listas e telas de edição. */
 export type ContentItem = {
+  audience: ContentAudience;
+  /** alunos escolhidos (só a professora recebe a lista; para o aluno vem vazia) */
+  recipientIds: string[];
+  /** o único destinatário, quando há exatamente um (liga o encontro e a ficha do aluno) */
   studentId?: string | null;
   sessionId?: string | null;
   type: ContentType;

@@ -1,4 +1,4 @@
-import { MetricItem } from "@/features/marketing/components/effects/metric-item";
+import { BenefitItem } from "@/features/marketing/components/effects/benefit-item";
 import { PeopleAssemble } from "@/features/marketing/components/effects/people-assemble";
 import { Container, Eyebrow } from "@/components/ui/primitives";
 import { metricas, metricasSection } from "@/features/marketing/content/metricas";
@@ -36,8 +36,8 @@ export function Metricas() {
           data-no-txt
           className="glass relative z-10 mx-auto -mt-[clamp(2rem,6vw,4.5rem)] grid max-w-5xl grid-cols-2 gap-y-10 rounded-[2rem] px-4 py-9 sm:px-8 sm:py-11 lg:grid-cols-4 lg:gap-y-0 lg:divide-x lg:divide-line"
         >
-          {metricas.map(({ value, suffix, label }, i) => (
-            <MetricItem key={label} value={value} suffix={suffix} label={label} delay={i * 220} />
+          {metricas.map(({ title, label }, i) => (
+            <BenefitItem key={title} title={title} label={label} delay={i * 180} />
           ))}
         </dl>
       </Container>

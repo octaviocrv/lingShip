@@ -20,7 +20,7 @@ export const metricasSection = {
 };
 
 export const metricas: { title: string; label: string }[] = [
-  { title: "Aulas", label: "Ao vivo, comigo" },
+  { title: "Aulas", label: "Pensadas para o seu objetivo" },
   { title: "Materiais", label: "Para estudar no seu ritmo" },
   { title: "Comunidade", label: "Para praticar com a gente" },
   { title: "Percurso", label: "Eu acompanho de perto" },

@@ -20,7 +20,7 @@ export function SiteFooter() {
             </a>
             <p className="mt-6 hidden max-w-sm text-[0.92rem] leading-[1.9] text-white/70 md:block">{siteConfig.description}</p>
             <a href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" className="mt-3 text-[0.8rem] text-white/70 md:hidden">
-              Fale com a gente
+              Fale comigo
             </a>
           </div>
 
@@ -42,7 +42,7 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2 text-[0.85rem] leading-relaxed text-white/75 md:mt-5 md:space-y-3 md:text-[0.92rem]">
               <li>
                 <a href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" className="transition-colors hover:text-white">
-                  Fale com a gente
+                  Fale comigo
                 </a>
               </li>
             </ul>

@@ -1,5 +1,5 @@
 export const contatoSection = {
-  eyebrow: "Fale com a Vanessa",
+  eyebrow: "Fale comigo",
   title: "Vamos encontrar o seu caminho na língua.",
   description:
     "Conte qual é o seu objetivo e em que ponto você está com o inglês. A partir disso eu te indico o material certo, o plano que faz sentido e o melhor caminho para você se comunicar com segurança.",

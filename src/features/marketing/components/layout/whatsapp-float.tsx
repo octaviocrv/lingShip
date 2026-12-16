@@ -49,7 +49,7 @@ export function WhatsAppFloat() {
 
         <span className="min-w-0 leading-tight">
           <strong className="block text-[0.9rem] font-semibold text-ink">Vamos conversar?</strong>
-          <span className="mt-1 block whitespace-nowrap text-[0.76rem] text-muted">Fale conosco pelo WhatsApp</span>
+          <span className="mt-1 block whitespace-nowrap text-[0.76rem] text-muted">Me chame pelo WhatsApp</span>
         </span>
 
         <span className="whatsapp-icon-pulse grid size-12 shrink-0 place-items-center rounded-full sm:size-14">

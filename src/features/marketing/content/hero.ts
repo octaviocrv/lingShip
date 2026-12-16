@@ -76,8 +76,8 @@ export const heroFloating = {
     check: BadgeCheck,
   },
   live: {
-    eyebrow: "Acontecendo agora",
-    title: "Aula ao vivo comigo",
+    eyebrow: "Encontro do mês",
+    title: "Te espero na aula ao vivo",
     label: "Tema do mês: reuniões de trabalho",
     cta: { label: "Quero participar", href: siteConfig.whatsappUrl },
   },

@@ -301,8 +301,8 @@ function SessionCard({ row, studentId, data, contents, children }: { row: Pedago
 /* ------------------------- Materiais e atividades ------------------------- */
 
 function Materials({ studentId, contents }: { studentId: string; contents: ContentItem[] }) {
-  return <Section title='Materiais e atividades individuais' description='Exclusivos deste aluno. Use o editor para adicionar arquivos, links, prazos e consultar entregas.' action={<NewContent studentId={studentId} />}>
-    {contents.length === 0 ? <Empty>Nenhum conteúdo individual cadastrado.</Empty> : (
+  return <Section title='Materiais e atividades' description='O que este aluno recebe: o que é só dele, o de grupos em que ele está e o de todos os alunos. Use o editor para escolher destinatários, adicionar arquivos, links, prazos e consultar entregas.' action={<NewContent studentId={studentId} />}>
+    {contents.length === 0 ? <Empty>Nenhum material ou atividade para este aluno.</Empty> : (
       <ul className='space-y-3'>
         {contents.map(item => (
           <li key={item.id}>
@@ -313,6 +313,7 @@ function Materials({ studentId, contents }: { studentId: string; contents: Conte
               </div>
               <div className='flex flex-wrap items-center gap-1.5'>
                 <Chip tone='violet'>{item.type==='material'?'Material':'Atividade'}</Chip>
+                <Chip tone='neutral'>{item.audience==='all'?'Todos os alunos':item.recipientIds.length===1?'Exclusivo':`Grupo (${item.recipientIds.length})`}</Chip>
                 <StatusChip status={item.status} />
               </div>
               <ChevronRight aria-hidden className='size-5 shrink-0 text-[#5a5370] transition-transform group-hover:translate-x-0.5' />

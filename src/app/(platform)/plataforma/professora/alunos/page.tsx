@@ -45,7 +45,7 @@ async function StudentWorkspace({ studentId, selection }: { studentId: string; s
   if (selection.conteudo) {
     const items = await listContents(studentId);
     const item = items.find((item) => item.id === selection.conteudo);
-    if (item) return <TeacherContentPage type={item.type} contentId={item.id} inStudentDialog />;
+    if (item) return <TeacherContentPage type={item.type} contentId={item.id} inStudentDialog fromStudentId={studentId} />;
     return <p role="status">Este conteúdo não está disponível na ficha deste aluno.</p>;
   }
   const loaded = await Promise.all([getPedagogy(studentId), listContents(studentId), getLessonConfig(studentId), getStudentFlashcards(studentId)]).catch(() => null);

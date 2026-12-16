@@ -4,7 +4,7 @@ import { routes } from "@/config/routes";
 import { EmptyState, Notice } from "@/components/feedback";
 import { cn } from "@/lib/cn";
 import { contentTypeLabel, type ContentItem } from "@/domain/types";
-import { listContents } from "@/server/repositories/contents";
+import { listAudienceStudents, listContents } from "@/server/repositories/contents";
 import { agoWeeks } from "@/lib/format";
 import { PageHeader, Pill } from "../components/ui";
 import { Chip } from "../lessons/modal-ui";
@@ -34,7 +34,10 @@ export const ContentStatusPill = ({ status }: { status: ContentItem["status"] })
 
 /** Conteúdos da professora: materiais e atividades para todos os alunos, separados por abas. */
 export async function TeacherContents({ filter, query }: { filter: Filter; query: string }) {
-  const all = await listContents();
+  const [all, pickable] = await Promise.all([listContents(), listAudienceStudents()]);
+  const nameOf = new Map(pickable.map((s) => [s.id, s.name]));
+  const audienceText = (item: ContentItem) =>
+    item.audience === "all" ? "Todos os alunos" : item.recipientIds.length === 1 ? (nameOf.get(item.recipientIds[0]) ?? "1 aluno") : `${item.recipientIds.length} alunos`;
   const q = query.trim().toLowerCase();
   const searched = q ? all.filter((i) => i.title.toLowerCase().includes(q)) : all;
   const items = searched.filter((i) => matches(i, filter));
@@ -50,7 +53,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
     <>
       <PageHeader
         title="Conteúdos"
-        description="Materiais e tarefas para todos os alunos."
+        description="Materiais e tarefas para todos os alunos ou só para quem você escolher."
         actions={<NewContent />}
       />
 
@@ -112,6 +115,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                       <h3 className="truncate text-[0.98rem] font-semibold text-[#241b3a]">{item.title}</h3>
                       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <Chip tone="neutral">{contentTypeLabel[item.type]}</Chip>
+                        <Chip tone="violet">{audienceText(item)}</Chip>
                         {item.status === "published" ? (
                           <Chip tone="green" icon={<Check aria-hidden className="size-3" strokeWidth={3} />}>Publicado</Chip>
                         ) : (

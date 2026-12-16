@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { ClipboardList, FilePlus2, FolderOpen, Plus } from "lucide-react";
 import type { ActionState } from "@/domain/types";
 import { ActionFeedback } from "@/components/feedback";
@@ -8,7 +8,11 @@ import { cn } from "@/lib/cn";
 import { Btn } from "../components/ui";
 import { FormDialog } from "../components/form-dialog";
 import { field, Label } from "../lessons/modal-ui";
-import { createContentAction } from "./actions";
+import { createContentAction, listAudienceStudentsAction } from "./actions";
+import { AudiencePicker, type AudienceValue, type PickableStudent } from "./audience-picker";
+
+// a lista de alunos é buscada na primeira vez que o seletor aparece e reaproveitada nas próximas
+let studentsCache: PickableStudent[] | null = null;
 
 const types = [
   { id: "material", label: "Material", hint: "Arquivo ou link para consulta (PDF, áudio, leitura)", icon: FolderOpen },
@@ -48,11 +52,26 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
   const [state, action, pending] = useActionState<ActionState, FormData>(createContentAction, null);
   const [type, setType] = useState<ContentTypeId>(fixedType ?? "material");
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
+  // vindo da ficha de um aluno, já nasce marcado só para ele (dá para incluir mais gente)
+  const [audience, setAudience] = useState<AudienceValue>(studentId ? { audience: "selected", ids: [studentId] } : { audience: "all", ids: [] });
+  const [students, setStudents] = useState<PickableStudent[] | null>(studentsCache);
+  const needStudents = audience.audience === "selected" && students === null;
+  useEffect(() => {
+    if (!needStudents) return;
+    let alive = true;
+    listAudienceStudentsAction().then((list) => {
+      studentsCache = list;
+      if (alive) setStudents(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [needStudents]);
 
   return (
     <FormDialog
       title={fixedType === "material" ? "Novo material" : fixedType === "activity" ? "Nova tarefa" : "Novo conteúdo"}
-      subtitle={studentId ? "Exclusivo deste aluno" : "Vale para todos os alunos"}
+      subtitle="Escolha para quem vale e dê um título"
       icon={fixedType === "activity" ? <ClipboardList strokeWidth={1.8} /> : fixedType === "material" ? <FolderOpen strokeWidth={1.8} /> : <FilePlus2 strokeWidth={1.8} />}
       action={action}
       pending={pending}
@@ -60,6 +79,7 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
       submitLabel={fixedType === "material" ? "Criar material" : fixedType === "activity" ? "Criar tarefa" : "Criar e continuar"}
       pendingLabel="Criando"
     >
+      {/* vindo da ficha de um aluno, é para lá que a ação volta */}
       {studentId && <input type="hidden" name="studentId" value={studentId} />}
       {fixedType ? (
         <input type="hidden" name="type" value={fixedType} />
@@ -108,6 +128,15 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
         />
         {errors.title && <p id="content-title-erro" role="alert" className="mt-1.5 text-[0.8rem] font-semibold text-[#9a3412]">{errors.title}</p>}
       </div>
+
+      <AudiencePicker
+        students={students ?? []}
+        loading={students === null}
+        value={audience}
+        onChange={setAudience}
+        asFormFields
+        error={errors.audience}
+      />
 
       <ActionFeedback state={state} />
     </FormDialog>

@@ -76,7 +76,7 @@ export function ContentForm({ item, sessions=[] }: { item: ContentItem;sessions?
           disabled={dirty}
           onClick={() => run(() => setContentStatusAction(item.type, item.id, published ? "draft" : "published"))}
         >
-          {published ? "Voltar para rascunho" : item.studentId ? "Publicar para este aluno" : "Publicar para todos os alunos"}
+          {published ? "Voltar para rascunho" : item.audience === "all" ? "Publicar para todos os alunos" : item.recipientIds.length === 1 ? "Publicar para 1 aluno" : `Publicar para ${item.recipientIds.length} alunos`}
         </Btn>
         <ConfirmButton size="md" variant="secondary" pending={pending} onConfirm={() => {
           if(item.deliveries && !window.confirm(`Excluir definitivamente esta atividade e suas ${item.deliveries} entregas, incluindo os arquivos? Esta ação não pode ser desfeita. Para preservá-las, cancele e despublique.`)) return;

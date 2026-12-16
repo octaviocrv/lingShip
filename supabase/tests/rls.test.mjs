@@ -96,11 +96,15 @@ await q(`insert into public.sessions (student_id, held_on, title, status) values
   ($1,'2026-11-02','Rascunho da Ana','draft'),
   ($2,'2026-11-01','Aula do Beto','published')`, [ana.id, beto.id]);
 await q(`insert into public.teacher_notes (student_id, body) values ($1,'privado da professora')`, [ana.id]);
-await q(`insert into public.assignments (student_id, title, status) values ($1,'Tarefa da Ana','published'), ($2,'Tarefa do Beto','published')`, [ana.id, beto.id]);
-await q(`insert into public.materials (student_id, title, kind, url, status) values
-  (null,'Biblioteca geral','link','https://x.test','published'),
-  ($1,'Só da Ana','link','https://x.test','published'),
-  ($2,'Só do Beto','link','https://x.test','published')`, [ana.id, beto.id]);
+await q(`insert into public.assignments (title, audience, status) values ('Tarefa da Ana','selected','published'), ('Tarefa do Beto','selected','published')`);
+await q(`insert into public.assignment_recipients (assignment_id, student_id)
+  select a.id, case a.title when 'Tarefa da Ana' then $1::uuid else $2::uuid end from public.assignments a where a.title in ('Tarefa da Ana','Tarefa do Beto')`, [ana.id, beto.id]);
+await q(`insert into public.materials (title, audience, kind, url, status) values
+  ('Biblioteca geral','all','link','https://x.test','published'),
+  ('Só da Ana','selected','link','https://x.test','published'),
+  ('Só do Beto','selected','link','https://x.test','published')`);
+await q(`insert into public.material_recipients (material_id, student_id)
+  select m.id, case m.title when 'Só da Ana' then $1::uuid else $2::uuid end from public.materials m where m.title in ('Só da Ana','Só do Beto')`, [ana.id, beto.id]);
 
 console.log("\ntestes:");
 
@@ -163,8 +167,8 @@ await test("aluno vê só as próprias produções; Beto não vê a da Ana", asy
 });
 
 await test("entrega: só na própria tarefa publicada, e sem mexer em nota/correção", async () => {
-  const [taskAna] = await q(`select id from public.assignments where student_id = $1`, [ana.id]);
-  const [taskBeto] = await q(`select id from public.assignments where student_id = $1`, [beto.id]);
+  const [taskAna] = await q(`select assignment_id as id from public.assignment_recipients where student_id = $1`, [ana.id]);
+  const [taskBeto] = await q(`select assignment_id as id from public.assignment_recipients where student_id = $1`, [beto.id]);
   await as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'resposta')`, [taskAna.id, ana.id]));
   await fails(() => as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'x')`, [taskBeto.id, ana.id])), "entregar na tarefa do Beto");
   await fails(() => as(anaUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body, feedback) values ($1,$2,'x','nota 10')`, [taskAna.id, ana.id])), "preencher o retorno da professora");
@@ -305,10 +309,10 @@ await test("cursos: aluno só vê curso PUBLICADO e LIBERADO para ele (aulas, an
 });
 
 await test("conteúdos: material e atividade para TODOS (publicados), anexos e entrega só do próprio aluno", async () => {
-  const [mat] = await q(`insert into public.materials (student_id, title, kind, url, status, created_by) values (null,'Material para todos','link','https://x.test','published',$1) returning id`, [teacher.id]);
-  const [matDraft] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Material rascunho','link','https://x.test','draft') returning id`);
-  const [act] = await q(`insert into public.assignments (student_id, title, status) values (null,'Atividade para todos','published') returning id`);
-  const [actDraft] = await q(`insert into public.assignments (student_id, title, status) values (null,'Atividade rascunho','draft') returning id`);
+  const [mat] = await q(`insert into public.materials (title, kind, url, status, created_by) values ('Material para todos','link','https://x.test','published',$1) returning id`, [teacher.id]);
+  const [matDraft] = await q(`insert into public.materials (title, kind, url, status) values ('Material rascunho','link','https://x.test','draft') returning id`);
+  const [act] = await q(`insert into public.assignments (title, status) values ('Atividade para todos','published') returning id`);
+  const [actDraft] = await q(`insert into public.assignments (title, status) values ('Atividade rascunho','draft') returning id`);
   await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'m.pdf',$2), ($3,'rascunho.pdf',$4)`, [mat.id, `${mat.id}/m.pdf`, matDraft.id, `${matDraft.id}/r.pdf`]);
   await q(`insert into public.attachments (assignment_id, name, storage_path) values ($1,'a.pdf',$2), ($3,'rascunho.pdf',$4)`, [act.id, `${act.id}/a.pdf`, actDraft.id, `${actDraft.id}/r.pdf`]);
 
@@ -346,8 +350,8 @@ await test("conteúdos: material e atividade para TODOS (publicados), anexos e e
 });
 
 await test("leitor: progresso e marcadores são privados de cada pessoa e só de arquivos que ela enxerga", async () => {
-  const [mat] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Livro do leitor','link','https://x.test','published') returning id`);
-  const [draft] = await q(`insert into public.materials (student_id, title, kind, url, status) values (null,'Livro oculto','link','https://x.test','draft') returning id`);
+  const [mat] = await q(`insert into public.materials (title, kind, url, status) values ('Livro do leitor','link','https://x.test','published') returning id`);
+  const [draft] = await q(`insert into public.materials (title, kind, url, status) values ('Livro oculto','link','https://x.test','draft') returning id`);
   const [book] = await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'livro.pdf',$2) returning id`, [mat.id, `${mat.id}/livro.pdf`]);
   const [hidden] = await q(`insert into public.attachments (material_id, name, storage_path) values ($1,'oculto.pdf',$2) returning id`, [draft.id, `${draft.id}/oculto.pdf`]);
 
@@ -429,12 +433,58 @@ if (existsSync(realSeed)) {
   });
 }
 
+await test("destinatários: aluno vê só o que é de todos, dele ou do grupo dele; nunca descobre quem mais recebeu", async () => {
+  const [grupo] = await q(`insert into public.assignments (title, status, audience) values ('Tarefa do grupo','published','selected') returning id`);
+  const [mat] = await q(`insert into public.materials (title, kind, url, status, audience) values ('Material do grupo','link','https://x.test','published','selected') returning id`);
+  await as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'selected',array[$2,$3]::uuid[])`, [grupo.id, ana.id, beto.id]));
+  await as(teacher.id, () => q(`select public.set_content_audience('material',$1,'selected',array[$2]::uuid[])`, [mat.id, ana.id]));
+  const titles = async (user, table, like) => (await as(user, () => q(`select title from public.${table} where title like $1 order by title`, [like]))).map((r) => r.title);
+  assert.deepEqual(await titles(anaUser.id, "assignments", "Tarefa do grupo"), ["Tarefa do grupo"]);
+  assert.deepEqual(await titles(betoUser.id, "assignments", "Tarefa do grupo"), ["Tarefa do grupo"]);
+  assert.deepEqual(await titles(anaUser.id, "materials", "Material do grupo"), ["Material do grupo"]);
+  assert.deepEqual(await titles(betoUser.id, "materials", "Material do grupo"), [], "Beto não está no grupo do material");
+  // o aluno só enxerga a própria linha de destinatário (não a lista do grupo)
+  assert.deepEqual((await as(anaUser.id, () => q(`select student_id from public.assignment_recipients where assignment_id = $1`, [grupo.id]))).map((r) => r.student_id), [ana.id]);
+  // destinatário entrega; quem não é destinatário não lê o anexo
+  await as(betoUser.id, () => q(`insert into public.submissions (assignment_id, student_id, body) values ($1,$2,'resposta do Beto')`, [grupo.id, beto.id]));
+  assert.equal((await as(betoUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${mat.id}/x.pdf`])))[0].ok, false);
+  assert.equal((await as(anaUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${mat.id}/x.pdf`])))[0].ok, true);
+  // tirar o Beto: some para ele, mas a entrega dele fica guardada e ele não consegue mais editar
+  await as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'selected',array[$2]::uuid[])`, [grupo.id, ana.id]));
+  assert.deepEqual(await titles(betoUser.id, "assignments", "Tarefa do grupo"), []);
+  assert.equal((await q(`select count(*)::int n from public.submissions where assignment_id = $1 and student_id = $2`, [grupo.id, beto.id]))[0].n, 1, "entrega do Beto preservada");
+  assert.equal((await as(betoUser.id, () => q(`update public.submissions set body = 'tarde demais' where assignment_id = $1 returning id`, [grupo.id]))).length, 0, "Beto não edita mais");
+  // "selected" sem ninguém não vira "todos"
+  await as(teacher.id, () => q(`delete from public.assignment_recipients where assignment_id = $1`, [grupo.id]));
+  assert.deepEqual(await titles(anaUser.id, "assignments", "Tarefa do grupo"), []);
+  // aluno não troca destinatários, e a professora não coloca aluno inexistente
+  await fails(() => as(anaUser.id, () => q(`select public.set_content_audience('activity',$1,'all','{}')`, [grupo.id])), "aluno trocando destinatários");
+  await fails(() => as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'selected',array[gen_random_uuid()])`, [grupo.id])), "aluno inexistente");
+  await fails(() => as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'selected','{}')`, [grupo.id])), "selected sem ninguém");
+  // aluno encerrado: não lê conteúdo (nem o de "todos"), não entra em atribuição nova, mas a entrega dele fica
+  await as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'all','{}')`, [grupo.id]));
+  assert.deepEqual(await titles(betoUser.id, "assignments", "Tarefa do grupo"), ["Tarefa do grupo"], "ativo vê o de todos");
+  await q(`update public.students set status = 'ended' where id = $1`, [beto.id]);
+  assert.deepEqual(await titles(betoUser.id, "assignments", "Tarefa do grupo"), [], "encerrado não vê o de todos");
+  assert.deepEqual(await titles(betoUser.id, "materials", "Material do grupo"), []);
+  assert.equal((await as(betoUser.id, () => q(`select public.can_read_content_path($1) ok`, [`${mat.id}/x.pdf`])))[0].ok, false);
+  await fails(() => as(teacher.id, () => q(`select public.set_content_audience('activity',$1,'selected',array[$2]::uuid[])`, [grupo.id, beto.id])), "encerrado como destinatário novo");
+  assert.equal((await q(`select count(*)::int n from public.submissions where assignment_id = $1 and student_id = $2`, [grupo.id, beto.id]))[0].n, 1, "entrega do encerrado preservada");
+  await q(`update public.students set status = 'active' where id = $1`, [beto.id]);
+  // limpeza
+  await q(`delete from public.assignments where id = $1`, [grupo.id]);
+});
+
 await test('gestão pedagógica: excluir encontro preserva e desvincula todos os registros', async () => {
   const [meeting] = await as(teacher.id,()=>q(`insert into public.sessions(student_id,held_on,summary) values ($1,'2026-11-24','Só texto') returning id`,[ana.id]));
   const [p] = await as(teacher.id,()=>q(`insert into public.productions(student_id,session_id,content,source) values ($1,$2,'Original','teacher') returning id`,[ana.id,meeting.id]));
   const [m] = await as(teacher.id,()=>q(`insert into public.student_media(student_id,session_id,storage_path) values ($1,$2,$3) returning id`,[ana.id,meeting.id,`${ana.id}/preservar.jpg`]));
-  const [material] = await as(teacher.id,()=>q(`insert into public.materials(student_id,session_id,title,kind) values ($1,$2,'Material privado','file') returning id`,[ana.id,meeting.id]));
-  const [activity] = await as(teacher.id,()=>q(`insert into public.assignments(student_id,session_id,title) values ($1,$2,'Atividade privada') returning id`,[ana.id,meeting.id]));
+  const [material] = await as(teacher.id,()=>q(`insert into public.materials(audience,title,kind) values ('selected','Material privado','file') returning id`));
+  const [activity] = await as(teacher.id,()=>q(`insert into public.assignments(audience,title) values ('selected','Atividade privada') returning id`));
+  await as(teacher.id,()=>q(`select public.set_content_audience('material',$1,'selected',array[$2]::uuid[])`,[material.id,ana.id]));
+  await as(teacher.id,()=>q(`select public.set_content_audience('activity',$1,'selected',array[$2]::uuid[])`,[activity.id,ana.id]));
+  await as(teacher.id,()=>q(`update public.materials set session_id=$2 where id=$1`,[material.id,meeting.id]));
+  await as(teacher.id,()=>q(`update public.assignments set session_id=$2 where id=$1`,[activity.id,meeting.id]));
   await fails(()=>as(anaUser.id,()=>q(`select public.delete_student_session($1,$2)`,[ana.id,meeting.id])),'aluno excluindo encontro');
   await as(teacher.id,()=>q(`select public.delete_student_session($1,$2)`,[ana.id,meeting.id]));
   for(const [table,record] of [['productions',p],['student_media',m],['materials',material],['assignments',activity]]) {

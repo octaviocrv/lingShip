@@ -78,12 +78,12 @@ try {
   await page.getByRole('button',{name:'Novo conteúdo',exact:true}).click();
   await page.locator('#content-title').fill('Material individual do teste');
   await page.getByRole('button',{name:'Criar e continuar'}).click();
-  await page.getByText('exclusivo deste aluno',{exact:false}).first().waitFor();
+  await page.getByText('só para 1 aluno',{exact:false}).first().waitFor();
   await page.locator('#c-url').fill('https://example.com');
   await page.getByRole('button',{name:'Salvar',exact:true}).click();
-  await page.getByRole('button',{name:'Publicar para este aluno',exact:true}).click();
+  await page.getByRole('button',{name:'Publicar para 1 aluno',exact:true}).click();
   await page.getByText('Conteúdo publicado para seu público.').waitFor();
-  assert.equal((await learner.from('materials').select('id').eq('student_id',student.id)).data.length,1);
+  assert.equal((await learner.from('materials').select('id').eq('audience','selected')).data.length,1);
   // Publica produção e foto na ficha e verifica a leitura e URL privada como aluno.
   await page.goto(url+'?aba=encontros');
   await page.locator('article').filter({has:page.getByText('Transcrição ajustada',{exact:true})}).first().getByRole('button',{name:'Publicar',exact:true}).click();
@@ -126,9 +126,9 @@ try {
   await page.getByRole('button',{name:'Criar e continuar'}).click();
   await page.locator('#c-desc').fill('Escreva sua resposta de teste.');
   await page.getByRole('button',{name:'Salvar',exact:true}).click();
-  await page.getByRole('button',{name:'Publicar para este aluno',exact:true}).click();
+  await page.getByRole('button',{name:'Publicar para 1 aluno',exact:true}).click();
   await page.getByRole('button',{name:'Voltar para rascunho',exact:true}).waitFor();
-  const {data:assignment} = await db.from('assignments').select('id').eq('student_id',student.id).single();
+  const {data:assignment} = await db.from('assignments').select('id').eq('title','Atividade individual de teste').single();
   const activityTeacherUrl=page.url();
   const submissionPage=await browser.newPage();
   await submissionPage.goto('http://localhost:3000/login');

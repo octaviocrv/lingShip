@@ -58,7 +58,13 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
       {adding && <NewStudentForm onDone={closeForm} />}
 
       <Notice tone="info" className="mb-6" title="Como ler esta tela">
-        <strong>Ativos</strong> são os alunos com cadastro em andamento. <strong>A publicar</strong> são encontros, produções e outros registros que você deixou em rascunho: o aluno só vê depois que você publicar. <strong>A corrigir</strong> são entregas do aluno esperando a sua devolutiva. Quem não tem nenhum dos dois está <strong>em dia</strong>. Agenda, horários e link da aula ficam na aba Aulas, dentro de “Ver detalhes”.
+        <ul className="list-disc space-y-1 pl-5">
+          <li><strong>Ativos:</strong> alunos com cadastro em andamento.</li>
+          <li><strong>A publicar:</strong> encontros, produções e outros registros em rascunho, ainda não visíveis ao aluno.</li>
+          <li><strong>A corrigir:</strong> entregas dos alunos aguardando sua devolutiva.</li>
+          <li><strong>Em dia:</strong> alunos sem pendências de publicação ou correção.</li>
+          <li><strong>Agenda e horários:</strong> acesse a aba “Aulas”, em “Ver detalhes”, para consultar os horários e o link da aula.</li>
+        </ul>
       </Notice>
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Mini icon={Users} tone="purple" label="Alunos ativos" value={String(active)} />

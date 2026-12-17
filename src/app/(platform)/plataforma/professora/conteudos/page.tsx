@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { routes } from "@/config/routes";
 import { ContentEditDialog } from "@/features/platform/contents/content-edit-dialog";
 import { ContentAttachments, ContentForm } from "@/features/platform/contents/content-editor";
@@ -18,6 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const [kind, id] = (editar ?? "").split(":");
   const type = kind === "material" ? "material" : kind === "atividade" ? "activity" : null;
   const item = type && uuid.test(id ?? "") ? await getContent(type, id) : null;
+  if (item?.studentId) redirect(routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id));
   const deliveries = item && type === "activity" ? await listDeliveries(item.id) : [];
 
   const params = new URLSearchParams();

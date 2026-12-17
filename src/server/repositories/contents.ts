@@ -158,6 +158,8 @@ export async function listContents(studentId: string | null = null): Promise<Con
     materialFilter ? materialsQuery.or(materialFilter) : materialsQuery,
     activityFilter ? activitiesQuery.or(activityFilter) : activitiesQuery,
   ]);
+  if (materials.error) throw new Error(`Não foi possível listar materiais: ${materials.error.message}`);
+  if (activities.error) throw new Error(`Não foi possível listar tarefas: ${activities.error.message}`);
 
   const [matFiles, actFiles] = await Promise.all([
     attachmentsFor(supabase, "material", (materials.data ?? []).map((m) => m.id)),
@@ -177,13 +179,15 @@ export async function getContent(type: ContentType, id: string, studentId: strin
 
   if (type === "material") {
     // a professora recebe também os destinatários; o aluno (studentId) lê só o que o RLS libera
-    const { data } = await supabase.from("materials").select(studentId ? MATERIAL_COLUMNS : MATERIAL_TEACHER_COLUMNS).eq("id", id).maybeSingle();
+    const { data, error } = await supabase.from("materials").select(studentId ? MATERIAL_COLUMNS : MATERIAL_TEACHER_COLUMNS).eq("id", id).maybeSingle();
+    if (error) throw new Error(`Não foi possível abrir o material: ${error.message}`);
     if (!data) return null;
     const files = await attachmentsFor(supabase, "material", [id]);
     return toItem("material", data as unknown as Row, files.get(id) ?? []);
   }
 
-  const { data } = await supabase.from("assignments").select(studentId ? ACTIVITY_COLUMNS : ACTIVITY_TEACHER_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("assignments").select(studentId ? ACTIVITY_COLUMNS : ACTIVITY_TEACHER_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new Error(`Não foi possível abrir a tarefa: ${error.message}`);
   if (!data) return null;
   const [files, mine, count] = await Promise.all([
     attachmentsFor(supabase, "activity", [id]),
@@ -279,15 +283,21 @@ export async function listMyActivities(studentId: string | null): Promise<Conten
 }
 
 /** Alunos que a professora pode escolher como destinatários (consulta leve: só nome e situação). */
-export type AudienceStudent = { id: string; name: string; status: "active" | "paused" | "ended" };
+export type AudienceStudent = { id: string; name: string; status: "active" | "paused" | "ended"; photoUrl: string | null };
 
 export async function listAudienceStudents(): Promise<AudienceStudent[]> {
   if (backendMode !== "supabase") return [];
   const supabase = await createClient();
-  const { data } = await supabase.from("students").select("id, full_name, status").order("full_name");
-  return ((data ?? []) as { id: string; full_name: string; status: AudienceStudent["status"] }[]).map((s) => ({
+  const { data, error } = await supabase.from("students").select("id, full_name, status, profiles(avatar_path)").order("full_name");
+  if (error) throw error;
+  type Row = { id: string; full_name: string; status: AudienceStudent["status"]; profiles: { avatar_path: string | null } | { avatar_path: string | null }[] | null };
+  const rows = (data ?? []) as Row[];
+  const photoPath = (row: Row) => (Array.isArray(row.profiles) ? row.profiles[0] : row.profiles)?.avatar_path ?? null;
+  const photos = await signPaths(supabase, "avatars", rows.map(photoPath).filter((path): path is string => Boolean(path)));
+  return rows.map((s) => ({
     id: s.id,
     name: s.full_name,
     status: s.status,
+    photoUrl: photos.get(photoPath(s) ?? "") ?? null,
   }));
 }

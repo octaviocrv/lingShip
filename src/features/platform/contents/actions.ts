@@ -133,7 +133,9 @@ export async function createContentAction(_prev: ActionState, formData: FormData
   }
 
   refresh();
-  redirect(fromStudent ? T.studentDetails(fromStudent, "materiais", data.id) : T.editContent(type, data.id));
+  const singleStudent = audience === "selected" && studentIds.length === 1 ? studentIds[0] : null;
+  const targetStudent = fromStudent ?? singleStudent;
+  redirect(targetStudent ? T.studentDetails(targetStudent, "materiais", data.id) : T.editContent(type, data.id));
 }
 
 /** Define para quem o material ou a tarefa vale (todos ou alunos escolhidos). Vale na hora, mesmo se já publicado. */

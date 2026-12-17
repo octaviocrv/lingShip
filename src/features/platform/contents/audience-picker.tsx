@@ -4,10 +4,12 @@ import { useId, useMemo, useState } from "react";
 import { Search, UserRound, Users } from "lucide-react";
 import type { ContentAudience } from "@/domain/types";
 import { cn } from "@/lib/cn";
+import { initialsOf } from "@/lib/format";
+import { Avatar } from "../components/ui";
 import { field, focus } from "../lessons/modal-ui";
 
 /** Aluno que pode ser escolhido como destinatário. */
-export type PickableStudent = { id: string; name: string; status: "active" | "paused" | "ended" };
+export type PickableStudent = { id: string; name: string; status: "active" | "paused" | "ended"; photoUrl?: string | null };
 export type AudienceValue = { audience: ContentAudience; ids: string[] };
 
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -25,6 +27,8 @@ export function AudiencePicker({
   value,
   onChange,
   loading = false,
+  loadError = false,
+  onRetry,
   asFormFields = false,
   error,
 }: {
@@ -32,6 +36,8 @@ export function AudiencePicker({
   value: AudienceValue;
   onChange: (next: AudienceValue) => void;
   loading?: boolean;
+  loadError?: boolean;
+  onRetry?: () => void;
   asFormFields?: boolean;
   error?: string;
 }) {
@@ -103,7 +109,11 @@ export function AudiencePicker({
 
       {value.audience === "selected" && (
         <div className="mt-3 rounded-[14px] border border-[#e6e1f0] bg-[#faf8ff] p-3">
-          {loading ? (
+          {loadError ? (
+            <div role="alert" className="px-1 py-3 text-[0.84rem] text-[#9a3412]">
+              Não foi possível carregar os alunos. <button type="button" onClick={onRetry} className="font-semibold underline">Tentar novamente</button>
+            </div>
+          ) : loading ? (
             <p role="status" className="px-1 py-3 text-[0.84rem] text-[#5a5370]">Carregando alunos…</p>
           ) : students.length === 0 ? (
             <p className="px-1 py-3 text-[0.84rem] text-[#5a5370]">Nenhum aluno cadastrado ainda.</p>
@@ -142,6 +152,7 @@ export function AudiencePicker({
                     <li key={s.id}>
                       <label className="flex cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2 hover:bg-[#ede7ff] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[#8b6be8]">
                         <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} className="size-4 accent-[#5b2bd0]" />
+                        <Avatar src={s.photoUrl ?? undefined} initials={initialsOf(s.name)} size="sm" />
                         <span className="min-w-0 flex-1 truncate text-[0.88rem] font-medium text-[#241b3a]">{s.name}</span>
                         {s.status !== "active" && <span className="shrink-0 text-[0.72rem] font-semibold text-[#5a5370]">{s.status === "paused" ? "pausado" : "encerrado"}</span>}
                       </label>

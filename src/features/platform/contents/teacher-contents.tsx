@@ -54,7 +54,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
       <PageHeader
         title="Conteúdos"
         description="Materiais e tarefas para todos os alunos ou só para quem você escolher."
-        actions={<NewContent />}
+        actions={<NewContent initialStudents={pickable} initialType={filter === "atividade" ? "activity" : filter === "material" ? "material" : undefined} />}
       />
 
       <Notice tone="info" className="mb-6" title="Tarefas e Treinamentos agora são separados">
@@ -90,7 +90,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
       </div>
 
       {all.length === 0 && !q ? (
-        <EmptyContents />
+        <EmptyContents students={pickable} />
       ) : items.length === 0 ? (
         <EmptyState
           icon={Library}
@@ -128,7 +128,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                       </p>
                     </div>
                     <Link
-                      href={routes.platform.teacher.editContent(item.type, item.id)}
+                      href={item.studentId ? routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id) : routes.platform.teacher.editContent(item.type, item.id)}
                       replace
                       scroll={false}
                       aria-haspopup="dialog"
@@ -138,7 +138,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                     </Link>
                     {/* TODO: virar menu com mais ações (duplicar, publicar, excluir); por ora abre a edição, como o "…" da agenda */}
                     <Link
-                      href={routes.platform.teacher.editContent(item.type, item.id)}
+                      href={item.studentId ? routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id) : routes.platform.teacher.editContent(item.type, item.id)}
                       replace
                       scroll={false}
                       aria-haspopup="dialog"
@@ -164,7 +164,7 @@ const starters = [
 ] as const;
 
 /** Estado vazio com os dois pontos de partida: cada botão abre o modal de criação já com o tipo escolhido. */
-function EmptyContents() {
+function EmptyContents({ students }: { students: Awaited<ReturnType<typeof listAudienceStudents>> }) {
   return (
     <section aria-labelledby="vazio-titulo" className="flex flex-col items-center rounded-box border border-hairline bg-card px-6 py-14 text-center shadow-card">
       <span aria-hidden className="grid size-[72px] place-items-center rounded-[18px] bg-surface text-purple">
@@ -180,7 +180,7 @@ function EmptyContents() {
             </span>
             <h3 className="mt-4 text-[1.1rem] font-bold text-midnight">{title}</h3>
             <p className="mt-1 text-[0.88rem] leading-snug text-ink">{text}</p>
-            <div className="mt-auto pt-6"><StartContent type={type}>{action}</StartContent></div>
+            <div className="mt-auto pt-6"><StartContent type={type} initialStudents={students}>{action}</StartContent></div>
           </div>
         ))}
       </div>

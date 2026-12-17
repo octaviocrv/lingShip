@@ -11,7 +11,7 @@ import { field, Label } from "../lessons/modal-ui";
 import { createContentAction, listAudienceStudentsAction } from "./actions";
 import { AudiencePicker, type AudienceValue, type PickableStudent } from "./audience-picker";
 
-// a lista de alunos é buscada na primeira vez que o seletor aparece e reaproveitada nas próximas
+// Na ficha de um aluno, a lista é buscada ao abrir o seletor e reaproveitada nos próximos modais.
 let studentsCache: PickableStudent[] | null = null;
 
 const types = [
@@ -21,7 +21,7 @@ const types = [
 type ContentTypeId = (typeof types)[number]["id"];
 
 /** "Novo conteúdo": botão que abre o modal para escolher o tipo e dar o título (nasce como rascunho). */
-export function NewContent({ studentId }: { studentId?: string } = {}) {
+export function NewContent({ studentId, initialStudents, initialType }: { studentId?: string; initialStudents?: PickableStudent[]; initialType?: ContentTypeId } = {}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -29,44 +29,50 @@ export function NewContent({ studentId }: { studentId?: string } = {}) {
         <Plus aria-hidden />
         Novo conteúdo
       </Btn>
-      {open && <NewContentDialog studentId={studentId} onClose={() => setOpen(false)} />}
+      {open && <NewContentDialog studentId={studentId} initialStudents={initialStudents} initialType={initialType} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** Botão dos cartões do estado vazio: abre o mesmo modal, já com o tipo escolhido (sem a escolha de tipo). */
-export function StartContent({ type, children }: { type: ContentTypeId; children: ReactNode }) {
+export function StartContent({ type, children, initialStudents }: { type: ContentTypeId; children: ReactNode; initialStudents?: PickableStudent[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="inline-flex h-11 cursor-pointer items-center rounded-full border-2 border-[#5b2bd0] bg-white px-5 text-[0.86rem] font-bold text-[#4c1fb0] transition-colors outline-none hover:bg-[#ede7ff] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8]">
         {children}
       </button>
-      {open && <NewContentDialog fixedType={type} onClose={() => setOpen(false)} />}
+      {open && <NewContentDialog fixedType={type} initialStudents={initialStudents} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** Modal do "Novo conteúdo". Ao criar, a ação leva direto para a tela de edição do conteúdo. */
-function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => void; studentId?: string; /** tipo já escolhido (vindo dos cartões do estado vazio): some a escolha de tipo */ fixedType?: ContentTypeId }) {
+function NewContentDialog({ onClose, studentId, fixedType, initialStudents, initialType }: { onClose: () => void; studentId?: string; /** tipo já escolhido (vindo dos cartões do estado vazio): some a escolha de tipo */ fixedType?: ContentTypeId; initialStudents?: PickableStudent[]; initialType?: ContentTypeId }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createContentAction, null);
-  const [type, setType] = useState<ContentTypeId>(fixedType ?? "material");
+  const [type, setType] = useState<ContentTypeId | null>(fixedType ?? initialType ?? null);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   // vindo da ficha de um aluno, já nasce marcado só para ele (dá para incluir mais gente)
   const [audience, setAudience] = useState<AudienceValue>(studentId ? { audience: "selected", ids: [studentId] } : { audience: "all", ids: [] });
-  const [students, setStudents] = useState<PickableStudent[] | null>(studentsCache);
-  const needStudents = audience.audience === "selected" && students === null;
+  const [students, setStudents] = useState<PickableStudent[] | null>(initialStudents ?? studentsCache);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const needStudents = audience.audience === "selected" && students === null && !loadError;
   useEffect(() => {
     if (!needStudents) return;
     let alive = true;
-    listAudienceStudentsAction().then((list) => {
-      studentsCache = list;
-      if (alive) setStudents(list);
-    });
+    listAudienceStudentsAction()
+      .then((list) => {
+        studentsCache = list;
+        if (alive) setStudents(list);
+      })
+      .catch(() => {
+        if (alive) setLoadError(true);
+      });
     return () => {
       alive = false;
     };
-  }, [needStudents]);
+  }, [needStudents, retry]);
 
   return (
     <FormDialog
@@ -109,6 +115,7 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
             );
           })}
         </div>
+        {errors.type && <p role="alert" className="mt-1.5 text-[0.8rem] font-semibold text-[#9a3412]">Escolha Material ou Tarefa.</p>}
       </fieldset>
       )}
 
@@ -121,7 +128,7 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
           required
           autoComplete="off"
           maxLength={160}
-          placeholder={fixedType === "activity" ? "Ex.: Escreva sobre o seu fim de semana" : "Ex.: Phrasal verbs do dia a dia"}
+          placeholder={type === "activity" ? "Ex.: Escreva sobre o seu fim de semana" : "Ex.: Phrasal verbs do dia a dia"}
           className={cn(field, errors.title && "border-coral-deep")}
           aria-invalid={Boolean(errors.title) || undefined}
           aria-describedby={errors.title ? "content-title-erro" : undefined}
@@ -132,6 +139,8 @@ function NewContentDialog({ onClose, studentId, fixedType }: { onClose: () => vo
       <AudiencePicker
         students={students ?? []}
         loading={students === null}
+        loadError={loadError}
+        onRetry={() => { setLoadError(false); setRetry((count) => count + 1); }}
         value={audience}
         onChange={setAudience}
         asFormFields

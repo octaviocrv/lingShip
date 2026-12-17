@@ -33,6 +33,7 @@ function refresh(studentId: string) {
 export async function savePedagogy(studentId: string, kind: PedagogyKind, recordId: string | null, input: Record<string,string>): Promise<NonNullable<ActionState>> {
   try {
     if(!kinds.safeParse(kind).success || (recordId && !uuid.safeParse(recordId).success)) return fail('Registro inválido.');
+    if(kind === 'milestone' || kind === 'reference') return fail('Este registro é exibido automaticamente no percurso do aluno.');
     const {db,session} = await context(studentId);
     const patch: Record<string, unknown> = {};
     for(const field of pedagogyFields[kind]) {
@@ -46,7 +47,6 @@ export async function savePedagogy(studentId: string, kind: PedagogyKind, record
       z.enum(['speaking','writing','retelling','listening','storytelling','argument','other']).parse(patch.kind);
       if(patch.revision_of === recordId && recordId) return fail('Escolha outra produção original.');
     }
-    if(kind === 'reference') z.enum(['book','film','video','talk','program','song','article','other']).parse(patch.kind);
     if(kind === 'photo' && !recordId) return fail('Envie uma foto primeiro.');
     const query = recordId
       ? db.from(tables[kind]).update(patch).eq('id',recordId).eq('student_id',studentId)
@@ -59,7 +59,7 @@ export async function savePedagogy(studentId: string, kind: PedagogyKind, record
 }
 
 export async function publishPedagogy(studentId: string, kind: PedagogyKind, recordId: string, published: boolean): Promise<NonNullable<ActionState>> {
-  if(!kinds.safeParse(kind).success || kind === 'note' || !uuid.safeParse(recordId).success || typeof published !== 'boolean') return fail('Ação inválida.');
+  if(!kinds.safeParse(kind).success || kind === 'note' || kind === 'milestone' || kind === 'reference' || !uuid.safeParse(recordId).success || typeof published !== 'boolean') return fail('Ação inválida.');
   const {db} = await context(studentId);
   const {error} = await db.from(tables[kind]).update({status:published?'published':'draft'}).eq('id',recordId).eq('student_id',studentId).select('id').single();
   if(error) return fail('Não foi possível alterar a publicação.');
@@ -68,7 +68,7 @@ export async function publishPedagogy(studentId: string, kind: PedagogyKind, rec
 }
 
 export async function deletePedagogy(studentId: string, kind: PedagogyKind, recordId: string): Promise<NonNullable<ActionState>> {
-  if(!kinds.safeParse(kind).success || !uuid.safeParse(recordId).success) return fail('Registro inválido.');
+  if(!kinds.safeParse(kind).success || kind === 'milestone' || kind === 'reference' || !uuid.safeParse(recordId).success) return fail('Registro inválido.');
   const {db} = await context(studentId);
   if(kind === 'session' || kind === 'production') {
     const {error} = await db.rpc(kind === 'session' ? 'delete_student_session':'delete_student_production',kind === 'session'?{p_student:studentId,p_session:recordId}:{p_student:studentId,p_production:recordId});

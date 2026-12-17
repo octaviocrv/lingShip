@@ -8,7 +8,7 @@ import type { ContentItem } from '@/domain/types';
 import { productionKindLabel, referenceKindLabel, studentStatusLabel } from '@/domain/types';
 import { routes } from '@/config/routes';
 import { cn } from '@/lib/cn';
-import { dateBR } from '@/lib/format';
+import { dateBR, dateTimeBR } from '@/lib/format';
 import { hourLabel, localDate, localTime } from '@/lib/lessons';
 import { Card, CardHeader } from '../components/ui';
 import { inputClass, textareaClass } from '../components/form-styles';
@@ -87,7 +87,7 @@ export function PedagogyPanel({studentId,data,contents,lessons,flashcards}: {stu
     {active==='encontros' && <Encounters studentId={studentId} data={data} contents={contents} />}
     {active==='materiais' && <Materials studentId={studentId} contents={contents} />}
     {active==='revisao' && <FlashcardsTab studentId={studentId} data={flashcards} sessions={[...data.session].sort((a,b)=>String(b.held_on).localeCompare(String(a.held_on))).map(row=>({id:row.id,label:`${dateBR(String(row.held_on))}${row.title?' · '+row.title:''}`}))} />}
-    {active==='evolucao' && <Evolution studentId={studentId} data={data} />}
+    {active==='evolucao' && <Evolution studentId={studentId} data={data} contents={contents} />}
   </div>;
 }
 
@@ -114,7 +114,7 @@ function DraftChip({ kind, row }: Draft) {
 
 function Overview({ studentId, data, lessons }: { studentId: string; data: PanelData; lessons: LessonConfig }) {
   const { setActive } = useSheet();
-  const drafts: Draft[] = (['session', 'production', 'photo', 'milestone', 'reference'] as PedagogyKind[]).flatMap((kind) => data[kind].filter((row) => row.status === 'draft').map((row) => ({ kind, row })));
+  const drafts: Draft[] = (['session', 'production', 'photo'] as PedagogyKind[]).flatMap((kind) => data[kind].filter((row) => row.status === 'draft').map((row) => ({ kind, row })));
   const firstName = (data.profile?.displayName || data.profile?.fullName || 'O aluno').split(/\s+/)[0];
   const nextLesson = lessons.upcoming.find((item) => item.kind !== 'cancelled' && new Date(item.start).getTime() > lessons.now);
   return <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]'>
@@ -340,12 +340,39 @@ function Materials({ studentId, contents }: { studentId: string; contents: Conte
 
 /* -------------------------------- Evolução -------------------------------- */
 
-function Evolution({ studentId, data }: { studentId: string; data: PedagogyData }) {
+function Evolution({ studentId, data, contents }: { studentId: string; data: PedagogyData; contents: ContentItem[] }) {
   const dated = data.production.filter(p=>!p.revision_of && p.occurred_on);
+  const { setActive } = useSheet();
+  const productions = [...dated].sort((a,b)=>String(a.occurred_on).localeCompare(String(b.occurred_on)));
+  const milestones: {id:string;date:string;title:string;activity:PedagogyRow}[] = [];
+  const seenKinds = new Set<string>();
+  for (const row of productions) {
+    const kind = String(row.kind);
+    if (seenKinds.has(kind)) continue;
+    seenKinds.add(kind);
+    milestones.push({id:`kind-${kind}`,date:String(row.occurred_on),title:`Primeira prática de ${(productionKindLabel[kind as keyof typeof productionKindLabel] ?? 'outro tipo').toLowerCase()}`,activity:row});
+  }
+  const firstOwn = productions.find(row=>row.source==='student');
+  if (firstOwn) milestones.push({id:'student',date:String(firstOwn.occurred_on),title:'Primeira prática registrada pelo aluno',activity:firstOwn});
+  const firstRevised = productions.find(row=>data.production.some(revision=>revision.revision_of===row.id));
+  if (firstRevised) milestones.push({id:'revised',date:String(firstRevised.occurred_on),title:'Primeira prática revisada',activity:firstRevised});
+  milestones.sort((a,b)=>a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  const references = data.reference.filter(row=>row.status==='published' || data.production.some(production=>production.reference_id===row.id));
+  const materials = contents.filter(item=>item.type==='material');
   return <div className='space-y-6'>
     <LearningStats data={data} />
-    <Section title='Marcos de evolução'><NewRecord kind='milestone' studentId={studentId} data={data} /><div className='mt-3 space-y-3'>{records('milestone', studentId, data)}</div></Section>
-    <Section title='Leituras, vídeos e referências'><NewRecord kind='reference' studentId={studentId} data={data} /><div className='mt-3 space-y-3'>{records('reference', studentId, data)}</div></Section>
+    <Section title='Marcos de evolução' description='Momentos identificados automaticamente nas práticas registradas do aluno.'>
+      {milestones.length===0 && data.milestone.length===0 ? <Empty>Os marcos aparecem quando houver práticas com data registrada.</Empty> : <ol className='space-y-3'>
+        {milestones.map(m=><li key={m.id} className='rounded-[14px] border border-[#e6e1f0] bg-[#f6f4fa] p-4'><p className='text-[0.8rem] font-semibold text-[#5a5370]'>{dateBR(m.date)} · Identificado pela plataforma</p><p className='mt-1 font-bold text-[#241b3a]'>{m.title}</p><p className='mt-1 text-[0.88rem] text-[#5a5370]'>Prática: {String(m.activity.title || productionKindLabel[String(m.activity.kind) as keyof typeof productionKindLabel] || 'Produção')} · {dateBR(m.date)}</p><button type='button' className={textBtn} onClick={()=>setActive('encontros')}>Ver prática em Encontros →</button></li>)}
+        {data.milestone.map(row=>{const related=data.production.find(p=>p.id===row.production_id);return <li key={`previous-${row.id}`} className='rounded-[14px] border border-[#e6e1f0] bg-[#f6f4fa] p-4'><p className='text-[0.8rem] font-semibold text-[#5a5370]'>{dateBR(String(row.occurred_on))} · Registro anterior{row.status==='draft'?' · Rascunho':''}</p><p className='mt-1 font-bold text-[#241b3a]'>{String(row.title)}</p>{row.body && <p className='mt-1 text-[0.88rem] text-[#5a5370]'>{String(row.body)}</p>}{related && <p className='mt-2 text-[0.88rem] text-[#5a5370]'>Prática relacionada: {String(related.title || productionKindLabel[String(related.kind) as keyof typeof productionKindLabel] || 'Produção')}</p>}</li>})}
+      </ol>}
+    </Section>
+    <Section title='Leituras, vídeos e referências' description='Materiais e referências ligados ao percurso deste aluno.'>
+      {references.length===0 && materials.length===0 ? <Empty>Leituras, vídeos e referências aparecem aqui quando forem registrados em materiais ou ligados a uma prática.</Empty> : <ul className='space-y-3'>
+        {references.map(row=>{const related=data.production.find(p=>p.reference_id===row.id && !p.revision_of);return <li key={`reference-${row.id}`} className='rounded-[14px] border border-[#e6e1f0] bg-[#f6f4fa] p-4'><p className='text-[0.78rem] font-semibold text-[#5a5370]'>{referenceKindLabel[String(row.kind) as keyof typeof referenceKindLabel] ?? 'Referência'}</p><p className='mt-1 font-bold text-[#241b3a]'>{String(row.title)}</p>{row.creator && <p className='text-[0.88rem] text-[#5a5370]'>{String(row.creator)}</p>}{related && <p className='mt-2 text-[0.88rem] text-[#5a5370]'>Prática relacionada: {String(related.title || productionKindLabel[String(related.kind) as keyof typeof productionKindLabel] || 'Produção')}{related.occurred_on?` · ${dateBR(String(related.occurred_on))}`:''}</p>}{row.note && <p className='mt-2 text-[0.88rem] text-[#241b3a]'>{String(row.note)}</p>}</li>})}
+        {materials.map(item=>{const session=item.sessionId ? data.session.find(s=>s.id===item.sessionId) : null;return <li key={`material-${item.id}`} className='rounded-[14px] border border-[#e6e1f0] bg-[#f6f4fa] p-4'><p className='text-[0.78rem] font-semibold text-[#5a5370]'>Material</p><Link replace scroll={false} href={routes.platform.teacher.studentDetails(studentId,'materiais',item.id)} className='mt-1 inline-block font-bold text-[#4c1fb0] hover:underline'>{item.title}</Link>{session && <p className='mt-1 text-[0.88rem] text-[#5a5370]'>Encontro relacionado: {dateBR(String(session.held_on))}</p>}</li>})}
+      </ul>}
+    </Section>
     {dated.length>1 && <Section title='Comparar produções'><Comparison items={dated.map(p=>({id:p.id,date:String(p.occurred_on),form:productionKindLabel[p.kind as keyof typeof productionKindLabel],sessionTitle:p.title as string|null,content:String(p.content),words:String(p.content).trim().split(/\s+/).length}))} initial={[dated[0].id,dated.at(-1)!.id]} /></Section>}
   </div>;
 }
@@ -383,7 +410,7 @@ function RecordEditor({kind,row,studentId,data}: {kind:PedagogyKind;row:Pedagogy
     {kind==='production' && <>
       <NewRecord kind='production' studentId={studentId} data={data} defaults={{revision_of:row.id,session_id:String(row.session_id || ''),occurred_on:String(row.occurred_on || ''),kind:String(row.kind),revision_note:'Correção da Vanessa'}} />
       {revisions.map(r=><details key={r.id} className='rounded-[12px] bg-white p-3'><summary className='cursor-pointer text-[0.88rem] font-semibold text-[#4c1fb0]'>Administrar versão: {String(r.revision_note || 'Correção')}</summary><Editor kind='production' row={r} studentId={studentId} data={data} /><div className='flex flex-wrap gap-2'><button type='button' className={outlineBtn} onClick={()=>run(()=>publishPedagogy(studentId,'production',r.id,r.status!=='published'))}>{r.status==='published'?'Despublicar correção':'Publicar correção'}</button><button type='button' className={dangerAction} onClick={()=>{if(window.confirm('Excluir definitivamente esta correção e seu histórico? O original será preservado.')) run(()=>deletePedagogy(studentId,'production',r.id));}}>Excluir correção</button></div></details>)}
-      <details><summary className='cursor-pointer text-[0.86rem] text-[#5a5370]'>Histórico de transcrições</summary>{data.history.filter(h=>h.production_id===row.id || revisions.some(r=>r.id===h.production_id)).map(h=><div key={h.id} className='mt-2 rounded-[12px] bg-white p-3 text-sm'><p className='text-xs text-[#5a5370]'>{String(h.changed_at)} · {h.production_id===row.id?'Original':'Correção'}</p><p className='whitespace-pre-line'>{String(h.content)}</p></div>)}</details>
+      <details><summary className='cursor-pointer text-[0.86rem] text-[#5a5370]'>Histórico de transcrições</summary><p className='mt-2 text-[0.82rem] leading-relaxed text-[#5a5370]'>Versões anteriores do texto, guardadas automaticamente quando uma transcrição ou correção é alterada. Não são novas produções.</p>{data.history.filter(h=>h.production_id===row.id || revisions.some(r=>r.id===h.production_id)).map(h=><div key={h.id} className='mt-2 rounded-[12px] bg-white p-3 text-sm'><p className='text-xs text-[#5a5370]'>{dateTimeBR(String(h.changed_at))} · {h.production_id===row.id?'Original':'Correção'}</p><p className='whitespace-pre-line'>{String(h.content)}</p></div>)}</details>
     </>}
     <Toast result={result} onClose={()=>setResult(null)} />
   </article>;

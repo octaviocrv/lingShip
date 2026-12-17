@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useOptimistic, useState, type ReactNode } from "react";
+import { useActionState, useOptimistic, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import {
-  ArrowDown,
-  ArrowUp,
   BookOpen,
   ChevronDown,
   FileText,
+  GripVertical,
   ImagePlus,
   Layers,
   Paperclip,
@@ -29,8 +28,8 @@ import {
   deleteCourseAction,
   deleteLessonAction,
   deleteModuleAction,
-  moveLessonAction,
-  moveModuleAction,
+  reorderModuleAction,
+  reorderLessonAction,
   prepareUploadAction,
   registerAttachmentAction,
   registerCoverAction,
@@ -47,6 +46,7 @@ import {
 import { COURSE_BUCKET } from "@/server/repositories/courses.constants";
 import { ConfirmButton } from "./confirm-button";
 import { FileUpload } from "./file-upload";
+import { useReorderGesture } from "./use-reorder-gesture";
 import { fileSize, maxLabel } from "./limits";
 import { inputClass, textareaClass } from "../components/form-styles";
 import { Toast, useAction } from "./use-action";
@@ -185,22 +185,49 @@ function AddRow({ placeholder, label, onAdd, pending }: { placeholder: string; l
 export function ModulesEditor({ course }: { course: CourseDetail }) {
   const { run, pending, result, setResult } = useAction();
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0);
+  const [orderedModules, setOrderedModules] = useOptimistic(course.modules, (modules, change: { id: string; toIndex: number }) => {
+    const next = [...modules];
+    const fromIndex = next.findIndex((module) => module.id === change.id);
+    if (fromIndex < 0) return modules;
+    const [module] = next.splice(fromIndex, 1);
+    next.splice(change.toIndex, 0, module);
+    return next;
+  });
+  const listRef = useRef<HTMLOListElement>(null);
+  const placeModule = (moduleId: string, toIndex: number) => {
+    const fromIndex = orderedModules.findIndex((module) => module.id === moduleId);
+    if (pending || fromIndex < 0 || toIndex < 0 || toIndex >= orderedModules.length || fromIndex === toIndex) return;
+    run(async () => {
+      setOrderedModules({ id: moduleId, toIndex });
+      return reorderModuleAction(course.id, moduleId, toIndex);
+    });
+  };
+  const gesture = useReorderGesture({
+    listRef,
+    attribute: "data-module-id",
+    disabled: pending,
+    onDrop: (moduleId, target) => {
+      const remaining = orderedModules.filter((module) => module.id !== moduleId);
+      const index = remaining.findIndex((module) => module.id === target.id);
+      if (index >= 0) placeModule(moduleId, index + (target.after ? 1 : 0));
+    },
+  });
 
   return (
     <Card>
       <CardHeader
         title="Módulos e aulas"
         icon={Layers}
-        description="Cada módulo agrupa aulas. Use as setas para mudar a ordem."
+        description="Gerencie e organize os módulos e as aulas do seu curso."
         action={<Pill tone="purple">{lessonCount} {lessonCount === 1 ? "aula" : "aulas"}</Pill>}
       />
 
       {course.modules.length === 0 ? (
         <EmptyState size="inline" icon={Layers} title="Nenhum módulo ainda" description="Crie o primeiro módulo abaixo (ex.: “Módulo 1 · Primeiros passos”) e depois adicione as aulas." className="mb-4" />
       ) : (
-        <ol className="mb-5 space-y-4">
-          {course.modules.map((m, i) => (
-            <ModuleBlock key={m.id} courseId={course.id} module={m} index={i} total={course.modules.length} run={run} pending={pending} />
+        <ol ref={listRef} className="mb-5 space-y-4">
+          {orderedModules.map((m, i) => (
+            <ModuleBlock key={m.id} courseId={course.id} module={m} index={i} dragging={gesture.draggingId === m.id} dropPosition={gesture.dropTarget?.id === m.id ? (gesture.dropTarget.after ? "after" : "before") : null} dragProps={gesture.bind(m.id)} onKeyboardMove={(direction) => placeModule(m.id, i + direction)} run={run} pending={pending} />
           ))}
         </ol>
       )}
@@ -212,18 +239,50 @@ export function ModulesEditor({ course }: { course: CourseDetail }) {
 }
 
 type Run = ReturnType<typeof useAction>["run"];
+type DragProps = ReturnType<ReturnType<typeof useReorderGesture>["bind"]>;
 
-function ModuleBlock({ courseId, module: m, index, total, run, pending }: { courseId: string; module: CourseModule; index: number; total: number; run: Run; pending: boolean }) {
+function ModuleBlock({ courseId, module: m, index, dragging, dropPosition, dragProps, onKeyboardMove, run, pending }: { courseId: string; module: CourseModule; index: number; dragging: boolean; dropPosition: "before" | "after" | null; dragProps: DragProps; onKeyboardMove: (direction: -1 | 1) => void; run: Run; pending: boolean }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(m.title);
   const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [orderedLessons, setOrderedLessons] = useOptimistic(m.lessons, (lessons, change: { id: string; toIndex: number }) => {
+    const next = [...lessons];
+    const fromIndex = next.findIndex((lesson) => lesson.id === change.id);
+    if (fromIndex < 0) return lessons;
+    const [lesson] = next.splice(fromIndex, 1);
+    next.splice(change.toIndex, 0, lesson);
+    return next;
+  });
+  const listRef = useRef<HTMLOListElement>(null);
+
+  const placeLesson = (lessonId: string, toIndex: number) => {
+    const fromIndex = orderedLessons.findIndex((lesson) => lesson.id === lessonId);
+    if (pending || fromIndex < 0 || toIndex < 0 || toIndex >= orderedLessons.length || toIndex === fromIndex) return;
+    run(async () => {
+      setOrderedLessons({ id: lessonId, toIndex });
+      return reorderLessonAction(courseId, m.id, lessonId, toIndex);
+    });
+  };
+
+  const lessonGesture = useReorderGesture({
+    listRef,
+    attribute: "data-lesson-id",
+    disabled: pending,
+    onDrop: (lessonId, target) => {
+      const remaining = orderedLessons.filter((lesson) => lesson.id !== lessonId);
+      const targetIndex = remaining.findIndex((lesson) => lesson.id === target.id);
+      if (targetIndex >= 0) placeLesson(lessonId, targetIndex + (target.after ? 1 : 0));
+    },
+  });
 
   return (
-    <li className="rounded-box border border-hairline bg-canvas/50 p-3 sm:p-4">
-      <div className="flex items-center gap-3">
+    <li data-module-id={m.id} className={cn("relative rounded-box border border-hairline bg-canvas/50 p-3 sm:p-4", dragging && "opacity-55")}>
+      {dropPosition && <span aria-hidden className={cn("pointer-events-none absolute inset-x-2 z-10 h-1 rounded-full bg-purple", dropPosition === "before" ? "-top-1" : "-bottom-1")} />}
+      <div {...dragProps} className={cn("flex touch-none items-center gap-3", !editing && "cursor-grab active:cursor-grabbing")}>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-midnight font-sans text-[0.95rem] font-semibold text-snow">{index + 1}</span>
+        {!editing && <button type="button" aria-label={`Mover módulo ${m.title}. Use as setas para cima e para baixo.`} title="Arraste o cabeçalho para trocar a ordem" disabled={pending} onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); onKeyboardMove(event.key === "ArrowUp" ? -1 : 1); } }} className="grid size-9 shrink-0 place-items-center rounded-md text-muted outline-none hover:bg-white hover:text-purple focus-visible:ring-2 focus-visible:ring-purple/40 disabled:opacity-50"><GripVertical aria-hidden className="size-5" /></button>}
         {editing ? (
-          <form
+          <form data-no-drag
             className="flex min-w-0 flex-1 gap-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -242,31 +301,27 @@ function ModuleBlock({ courseId, module: m, index, total, run, pending }: { cour
           <h3 className="min-w-0 flex-1 truncate font-sans text-[1.05rem] font-semibold text-[#241b3a]">{m.title}</h3>
         )}
         {!editing && (
-          <div className="flex shrink-0 items-center">
+          <div data-no-drag className="flex shrink-0 items-center">
             <IconBtn label="Renomear módulo" onClick={() => setEditing(true)}>
               <Pencil className="size-4" />
-            </IconBtn>
-            <IconBtn label="Subir módulo" disabled={index === 0 || pending} onClick={() => run(() => moveModuleAction(courseId, m.id, "up"))}>
-              <ArrowUp className="size-4" />
-            </IconBtn>
-            <IconBtn label="Descer módulo" disabled={index === total - 1 || pending} onClick={() => run(() => moveModuleAction(courseId, m.id, "down"))}>
-              <ArrowDown className="size-4" />
             </IconBtn>
           </div>
         )}
       </div>
 
-      <ol className="mt-3 space-y-2">
-        {m.lessons.map((l, li) => (
+      <ol ref={listRef} className="mt-3 space-y-2">
+        {orderedLessons.map((l, li) => (
           <LessonRow
             key={l.id}
             courseId={courseId}
-            moduleId={m.id}
             lesson={l}
             index={li}
-            total={m.lessons.length}
             open={openLesson === l.id}
             onToggle={() => setOpenLesson(openLesson === l.id ? null : l.id)}
+            dragging={lessonGesture.draggingId === l.id}
+            dropPosition={lessonGesture.dropTarget?.id === l.id ? (lessonGesture.dropTarget.after ? "after" : "before") : null}
+            dragProps={lessonGesture.bind(l.id)}
+            onKeyboardMove={(direction) => placeLesson(l.id, li + direction)}
             run={run}
             pending={pending}
           />
@@ -289,33 +344,54 @@ function ModuleBlock({ courseId, module: m, index, total, run, pending }: { cour
 
 function LessonRow({
   courseId,
-  moduleId,
   lesson,
   index,
-  total,
   open,
   onToggle,
+  dragging,
+  dropPosition,
+  dragProps,
+  onKeyboardMove,
   run,
   pending,
 }: {
   courseId: string;
-  moduleId: string;
   lesson: CourseLesson;
   index: number;
-  total: number;
   open: boolean;
   onToggle: () => void;
+  dragging: boolean;
+  dropPosition: "before" | "after" | null;
+  dragProps: DragProps;
+  onKeyboardMove: (direction: -1 | 1) => void;
   run: Run;
   pending: boolean;
 }) {
   return (
-    <li className="rounded-tile border border-hairline bg-card">
-      <div className="flex items-center gap-2 px-3 py-2.5">
+    <li data-lesson-id={lesson.id} className={cn("relative rounded-tile border border-hairline bg-card", dragging && "opacity-55")}>
+      {dropPosition && <span aria-hidden className={cn("pointer-events-none absolute inset-x-2 z-10 h-1 rounded-full bg-purple", dropPosition === "before" ? "-top-1" : "-bottom-1")} />}
+      <div {...dragProps} className="flex touch-none cursor-grab items-center gap-2 px-3 py-2.5 active:cursor-grabbing">
+        <button
+          type="button"
+          aria-label={`Mover ${lesson.title}. Use as setas para cima e para baixo no teclado.`}
+          title="Arraste a linha para trocar a ordem"
+          disabled={pending}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              onKeyboardMove(event.key === "ArrowUp" ? -1 : 1);
+            }
+          }}
+          className="grid size-9 shrink-0 place-items-center rounded-md text-muted outline-none hover:bg-canvas hover:text-purple focus-visible:ring-2 focus-visible:ring-purple/40 disabled:opacity-50"
+        >
+          <GripVertical aria-hidden className="size-5" />
+        </button>
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-purple/40"
+          title="Clique para abrir; arraste para mudar a ordem"
+          className="flex min-w-0 flex-1 cursor-grab items-center gap-3 rounded-md text-left outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-purple/40"
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-[0.74rem] font-bold text-midnight">{index + 1}</span>
           <span className="min-w-0 flex-1">
@@ -333,14 +409,6 @@ function LessonRow({
           </span>
           <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
         </button>
-        <div className="flex shrink-0 items-center">
-          <IconBtn label="Subir aula" disabled={index === 0 || pending} onClick={() => run(() => moveLessonAction(courseId, moduleId, lesson.id, "up"))}>
-            <ArrowUp className="size-4" />
-          </IconBtn>
-          <IconBtn label="Descer aula" disabled={index === total - 1 || pending} onClick={() => run(() => moveLessonAction(courseId, moduleId, lesson.id, "down"))}>
-            <ArrowDown className="size-4" />
-          </IconBtn>
-        </div>
       </div>
       {open && <LessonEditor courseId={courseId} lesson={lesson} run={run} pending={pending} />}
     </li>

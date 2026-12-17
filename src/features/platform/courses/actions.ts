@@ -197,32 +197,35 @@ export async function deleteModuleAction(courseId: string, moduleId: string): Pr
   return ok("Módulo excluído, com as aulas dele.");
 }
 
-/** Troca a posição com o vizinho. As posições são regravadas em sequência (0, 1, 2...) para nunca haver empate. */
-async function move(
+/** Reordena apenas os itens cuja posição mudou, dentro do mesmo curso ou módulo. */
+async function reorder(
   supabase: Awaited<ReturnType<typeof createClient>>,
   table: "course_modules" | "lessons",
   scope: { column: "course_id" | "module_id"; value: string },
   itemId: string,
-  dir: "up" | "down",
-): Promise<boolean> {
-  const { data } = await supabase.from(table).select("id, position").eq(scope.column, scope.value).order("position").order("created_at");
-  const rows = data ?? [];
+  toIndex: number,
+): Promise<"ok" | "invalid" | "error"> {
+  const { data: rows, error } = await supabase.from(table).select("id, position").eq(scope.column, scope.value).order("position").order("created_at");
+  if (error || !rows) return "error";
   const from = rows.findIndex((r) => r.id === itemId);
-  const to = dir === "up" ? from - 1 : from + 1;
-  if (from < 0 || to < 0 || to >= rows.length) return true;
+  if (from < 0 || toIndex < 0 || toIndex >= rows.length) return "invalid";
+  if (from === toIndex) return "ok";
   const next = [...rows];
-  [next[from], next[to]] = [next[to], next[from]];
+  const [item] = next.splice(from, 1);
+  next.splice(toIndex, 0, item);
   const results = await Promise.all(
     next.map((r, index) => (r.position === index ? null : supabase.from(table).update({ position: index }).eq("id", r.id))),
   );
-  return results.every((r) => !r?.error);
+  return results.every((r) => !r?.error) ? "ok" : "error";
 }
 
-export async function moveModuleAction(courseId: string, moduleId: string, dir: "up" | "down"): Promise<Result> {
+export async function reorderModuleAction(courseId: string, moduleId: string, toIndex: number): Promise<Result> {
   const ctx = await teacher();
   if (!ctx) return DEMO;
-  if (!id.safeParse(courseId).success || !id.safeParse(moduleId).success) return INVALID;
-  if (!(await move(ctx.supabase, "course_modules", { column: "course_id", value: courseId }, moduleId, dir))) return fail(messages.error.saveFailed);
+  if (!id.safeParse(courseId).success || !id.safeParse(moduleId).success || !Number.isSafeInteger(toIndex)) return INVALID;
+  const result = await reorder(ctx.supabase, "course_modules", { column: "course_id", value: courseId }, moduleId, toIndex);
+  if (result === "invalid") return INVALID;
+  if (result === "error") return fail(messages.error.saveFailed);
   refresh(courseId);
   return ok("Ordem atualizada.");
 }
@@ -288,11 +291,14 @@ export async function deleteLessonAction(courseId: string, lessonId: string): Pr
   return ok("Aula excluída.");
 }
 
-export async function moveLessonAction(courseId: string, moduleId: string, lessonId: string, dir: "up" | "down"): Promise<Result> {
+/** Move uma aula diretamente para a posição escolhida pelo arraste. */
+export async function reorderLessonAction(courseId: string, moduleId: string, lessonId: string, toIndex: number): Promise<Result> {
   const ctx = await teacher();
   if (!ctx) return DEMO;
-  if (![courseId, moduleId, lessonId].every((v) => id.safeParse(v).success)) return INVALID;
-  if (!(await move(ctx.supabase, "lessons", { column: "module_id", value: moduleId }, lessonId, dir))) return fail(messages.error.saveFailed);
+  if (![courseId, moduleId, lessonId].every((v) => id.safeParse(v).success) || !Number.isSafeInteger(toIndex)) return INVALID;
+  const result = await reorder(ctx.supabase, "lessons", { column: "module_id", value: moduleId }, lessonId, toIndex);
+  if (result === "invalid") return INVALID;
+  if (result === "error") return fail(messages.error.saveFailed);
   refresh(courseId);
   return ok("Ordem atualizada.");
 }

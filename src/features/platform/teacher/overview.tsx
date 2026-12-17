@@ -65,7 +65,7 @@ function Attention({ reviews, unavailable = false }: { reviews: { total: number;
 }
 
 /** Painel da professora: exclusivamente acompanhamento e operação pedagógica. */
-export function TeacherOverview({ agenda, reviews }: { agenda: { now: number; items: AgendaItem[]; failed?: boolean }; reviews: { total: number; items: PendingReview[] } }) {
+export function TeacherOverview({ teacherName, agenda, reviews }: { teacherName: string; agenda: { now: number; items: AgendaItem[]; failed?: boolean }; reviews: { total: number; items: PendingReview[] } }) {
   const { now } = agenda;
   // Números derivados no servidor, da mesma lista de aulas e do campo de link (joinHref).
   // Se a leitura da agenda falhou, não há números (mostrar zero seria mentir).
@@ -76,8 +76,8 @@ export function TeacherOverview({ agenda, reviews }: { agenda: { now: number; it
     <div className="font-sans text-[#241b3a]">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h1 className="font-sans text-[2rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#241b3a]">Visão pedagógica</h1>
-          <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{longDay(localDate(now))} · aulas, alunos e conteúdos num só lugar</p>
+          <h1 className="font-sans text-[2rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#241b3a]">Olá, {firstName(teacherName)}</h1>
+          <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{longDay(localDate(now))} · aqui estão suas aulas, alunos e conteúdos, tudo em um só lugar</p>
         </div>
         <BtnLink size="lg" href={routes.platform.teacher.students}>
           <Plus aria-hidden />

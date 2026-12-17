@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight, FileText, ImageIcon, Mic, Pencil, Plus } from 'lucide-react';
 import type { ContentItem } from '@/domain/types';
@@ -22,6 +21,7 @@ import type { LessonConfig } from '@/server/repositories/lessons';
 import { FlashcardsTab } from '../flashcards/teacher-flashcards';
 import { pedagogyFields, pedagogyLabel, type PedagogyData, type PedagogyKind, type PedagogyRow, type StudentProfile } from './pedagogy-model';
 import { StudentProfileForm } from './student-profile-form';
+import { StudentPhoto } from './student-photo';
 import { deletePedagogy, prepareStudentPhoto, publishPedagogy, registerStudentPhoto, saveLearningProfile, savePedagogy } from './pedagogy-actions';
 import { useSheet } from './student-sheet';
 import { ProductionCard } from '../student/journey/production-card';
@@ -246,7 +246,10 @@ function ProfileCard({ studentId, profile }: { studentId: string; profile: Stude
 
 function Encounters({ studentId, data, contents }: { studentId: string; data: PedagogyData; contents: ContentItem[] }) {
   const [adding, setAdding] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const [visiblePhotoCount, setVisiblePhotoCount] = useState(20);
   const sessions = [...data.session].sort((a,b)=>String(b.held_on).localeCompare(String(a.held_on)));
+  const loosePhotos = data.photo.filter(p=>!p.session_id);
   const photoUpload = (sessionId:string|null) => <FileUpload kind='cover' bucket='student-media' variant='soft' label='Adicionar foto (até 10 MB)' prepare={file=>prepareStudentPhoto(studentId,file)} onUploaded={file=>registerStudentPhoto(studentId,sessionId,file)} />;
   return <div className='space-y-6'>
     <div className='flex flex-wrap items-start justify-between gap-x-4 gap-y-3'>
@@ -259,10 +262,10 @@ function Encounters({ studentId, data, contents }: { studentId: string; data: Pe
     {adding && <Editor kind='session' studentId={studentId} data={data} onSaved={() => setAdding(false)} />}
     {sessions.length === 0 && !adding && <Empty>Nenhum encontro registrado ainda.</Empty>}
     <ol className='space-y-6'>
-      {sessions.map((row, index) => {
+      {sessions.slice(0, visibleCount).map((row, index) => {
         const published = row.status === 'published';
         return <li key={row.id} className='relative pl-10'>
-          {index < sessions.length - 1 && <span aria-hidden className='absolute -bottom-6 left-[0.6rem] top-7 w-px bg-[#d9d2ee]' />}
+          {index < Math.min(sessions.length, visibleCount) - 1 && <span aria-hidden className='absolute -bottom-6 left-[0.6rem] top-7 w-px bg-[#d9d2ee]' />}
           <span aria-hidden className={cn('absolute left-0 top-1 size-5 rounded-full border-[5px]', published ? 'border-[#bfe3cf] bg-[#14532d]' : 'border-[#f1c7a6] bg-[#c2410c]')} />
           <h4 className='mb-3 text-[1.2rem] font-bold text-[#241b3a]'>{dateBR(String(row.held_on))}</h4>
           <SessionCard row={row} studentId={studentId} data={data} contents={contents.filter(c=>c.sessionId===row.id)}>
@@ -279,13 +282,15 @@ function Encounters({ studentId, data, contents }: { studentId: string; data: Pe
         </li>;
       })}
     </ol>
+    {sessions.length > visibleCount && <button type='button' onClick={() => setVisibleCount(count => count + 10)} className={outlineBtn}>Mostrar mais encontros ({sessions.length - visibleCount} restantes)</button>}
     <Section title='Produções sem encontro' description='Também permanecem aqui os registros desvinculados de encontros excluídos.'>
       <NewRecord kind='production' studentId={studentId} data={data} />
       <div className='mt-3 space-y-3'>{records('production', studentId, data, data.production.filter(p=>!p.session_id && !p.revision_of))}</div>
     </Section>
     <Section title='Fotos sem encontro'>
       <div className='mb-3'>{photoUpload(null)}</div>
-      <div className='space-y-3'>{records('photo', studentId, data, data.photo.filter(p=>!p.session_id))}</div>
+      <div className='space-y-3'>{records('photo', studentId, data, loosePhotos.slice(0, visiblePhotoCount))}</div>
+      {loosePhotos.length > visiblePhotoCount && <button type='button' onClick={() => setVisiblePhotoCount(count => count + 20)} className={cn(outlineBtn, 'mt-4')}>Mostrar mais fotos ({loosePhotos.length - visiblePhotoCount} restantes)</button>}
     </Section>
   </div>;
 }
@@ -399,7 +404,7 @@ function RecordEditor({kind,row,studentId,data}: {kind:PedagogyKind;row:Pedagogy
       {kind!=='note' && <StatusChip status={String(row.status)} />}
     </div>
     {kind==='production' && <ProductionCard production={production(row)} revisions={revisions.map(production)} />}
-    {kind==='photo' && row.url && <a href={String(row.url)} target='_blank' rel='noreferrer'><Image src={String(row.url)} unoptimized width={640} height={480} alt={String(row.caption || 'Foto do caderno')} className='h-auto max-h-72 max-w-full rounded-[12px] object-contain' /></a>}
+    {kind==='photo' && <StudentPhoto path={String(row.storage_path)} originalUrl={row.url ? String(row.url) : null} caption={String(row.caption || 'Foto do caderno')} />}
     {(kind==='note' || kind==='milestone' || kind==='reference') && <p className='whitespace-pre-line text-[0.92rem] leading-relaxed text-[#241b3a]'>{String(row.body || row.note || '')}</p>}
     <div className='flex flex-wrap items-center gap-2'>
       <button type='button' aria-expanded={editing} className={textBtn} onClick={()=>setEditing(!editing)}><Pencil aria-hidden />{editing?'Fechar edição':`Editar ${pedagogyLabel[kind].toLowerCase()}`}</button>

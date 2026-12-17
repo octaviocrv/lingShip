@@ -4,6 +4,7 @@
 - **Administração** concentra a análise da operação e toda a gestão financeira. Mensalidades, preços, descontos, pagamentos, cobranças, receita e métricas monetárias por aluno ou agregadas pertencem a **Administração → Métricas → Financeiro**.
 - A área aberta determina o conteúdo exibido, inclusive quando a mesma pessoa tem acesso aos dois painéis. No painel pedagógico, o menu da conta pode oferecer **Ir para a Administração**. Carregue valores, resumos e ações financeiras apenas dentro da Administração, com autorização no servidor e no banco.
 - Ao criar ou alterar páginas, cards, menus, notificações e exportações, aplique essa divisão também aos componentes compartilhados e às versões móveis.
+- Para avisos e blocos de instruções, reutilize `Notice` de `src/components/feedback/notice.tsx`, seguindo o visual do aviso “Tarefas e Treinamentos agora são separados”. Evite criar estilos próprios para esses blocos.
 
 # Categorias dos alunos (regra provisória, definida em 05/12/2026)
 

@@ -1,7 +1,6 @@
 import {
   BookOpen,
   ClipboardList,
-  CircleUserRound,
   ShieldCheck,
   Dumbbell,
   Globe,
@@ -74,7 +73,6 @@ export const teacherNav: NavItem[] = [
 
 export const teacherNavSecondary: NavItem[] = [
   { label: "Ver o site", href: routes.home, icon: Globe, newTab: true },
-  { label: "Ver como aluno", href: s.home, icon: CircleUserRound, newTab: true },
   { label: "Configurações", href: t.settings, icon: Settings },
 ];
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, CircleUserRound, ClipboardCheck, Plus, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Plus, TriangleAlert } from "lucide-react";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { localDate } from "@/lib/lessons";
@@ -29,16 +29,6 @@ function Stat({ label, value, hint, alert = false }: { label: string; value: num
         <span className="text-[0.82rem] text-[#5a5370]">{hint}</span>
       </p>
     </div>
-  );
-}
-
-function Shortcut({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: string }) {
-  return (
-    <Link href={href} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-11 items-center gap-3 rounded-[12px] px-1 text-[0.92rem] font-medium text-[#241b3a] transition-colors hover:text-[#4c1fb0]", focus)}>
-      <Icon aria-hidden className="size-[18px] text-[#5b2bd0]" strokeWidth={1.9} />
-      <span className="flex-1">{children}<span className="sr-only"> (abre em nova aba)</span></span>
-      <ChevronRight aria-hidden className="size-4 text-[#5a5370]" />
-    </Link>
   );
 }
 
@@ -93,16 +83,7 @@ export function TeacherOverview({ teacherName, agenda, reviews }: { teacherName:
 
       <div className="mt-6 grid items-start gap-6 min-[1340px]:grid-cols-[minmax(0,1fr)_clamp(300px,16vw,380px)]">
         {s ? <AgendaBoard today={s.today} tomorrow={s.tomorrow} now={now} /> : <AgendaError />}
-        <div className="space-y-6">
-          <Attention reviews={reviews} unavailable={!s} />
-          <section aria-labelledby="atalhos-titulo" className={panel}>
-            <h2 id="atalhos-titulo" className="text-[1.1rem] font-semibold text-[#241b3a]">Visão do aluno</h2>
-            <div className="mt-2">
-              {/* Conteúdos, Cursos e Alunos já estão no menu lateral: não se repetem aqui */}
-              <Shortcut href={routes.platform.student.home} icon={CircleUserRound}>Ver como aluno</Shortcut>
-            </div>
-          </section>
-        </div>
+        <Attention reviews={reviews} unavailable={!s} />
       </div>
     </div>
   );

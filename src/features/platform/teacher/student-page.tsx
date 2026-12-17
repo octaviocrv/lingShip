@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { Notice } from "@/components/feedback";
 import { routes } from "@/config/routes";
 import { studentStatusLabel, type StudentSummary } from "@/domain/types";
 import type { PlanTier } from "@/config/plan-tiers";
@@ -54,9 +55,9 @@ export function StudentPage({ student, tier, photo, tab = "visao", contentOpen =
   };
 
   const stats = [
-    { label: "Encontros", value: student.sessions, accent: "border-[#d9c9f1] bg-[#f8f5fd] text-[#5b2d9c]", marker: "bg-[#6d3fc0]" },
-    { label: "Produções", value: student.productions, accent: "border-[#f7d4c5] bg-[#fff8f4] text-[#a84120]", marker: "bg-[#eb6834]" },
-    { label: "A publicar", value: student.drafts, accent: "border-[#f1c7a6] bg-[#fff6ef] text-[#9a3412]", marker: "bg-[#c2410c]" },
+    { label: "Encontros registrados", value: student.sessions, accent: "border-[#d9c9f1] bg-[#f8f5fd] text-[#5b2d9c]", marker: "bg-[#6d3fc0]" },
+    { label: "Produções registradas", value: student.productions, accent: "border-[#f7d4c5] bg-[#fff8f4] text-[#a84120]", marker: "bg-[#eb6834]" },
+    { label: "Rascunhos para publicar", value: student.drafts, accent: "border-[#f1c7a6] bg-[#fff6ef] text-[#9a3412]", marker: "bg-[#c2410c]" },
   ];
 
   return (
@@ -89,9 +90,18 @@ export function StudentPage({ student, tier, photo, tab = "visao", contentOpen =
 
       {!contentOpen && (
         <>
+          <Notice tone="info" title="Como ler esta ficha" className="mb-6">
+            <ul className="list-disc space-y-1 pl-4">
+              <li><strong>Situação:</strong> “Ativo” indica que o cadastro do aluno está em andamento.</li>
+              <li><strong>Encontros registrados:</strong> aulas que já aconteceram e foram registradas.</li>
+              <li><strong>Produções registradas:</strong> textos, falas e outras práticas do aluno.</li>
+              <li><strong>Rascunhos para publicar:</strong> encontros e produções ainda invisíveis ao aluno. Esse número faz parte dos dois totais anteriores.</li>
+              <li><strong>Agenda e horários:</strong> consulte a aba “Aulas” para ver horários e o link da aula.</li>
+            </ul>
+          </Notice>
           <dl className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
             {stats.map((stat) => (
-              <div key={stat.label} className={cn("rounded-[16px] border px-4 py-4 sm:px-5", stat.label === "A publicar" && stat.value === 0 ? "border-[#e6e1f0] bg-white text-[#241b3a]" : stat.accent)}>
+              <div key={stat.label} className={cn("rounded-[16px] border px-4 py-4 sm:px-5", stat.label === "Rascunhos para publicar" && stat.value === 0 ? "border-[#e6e1f0] bg-white text-[#241b3a]" : stat.accent)}>
                 <dt className="flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-[#6e657d]"><span aria-hidden className={cn("size-2 rounded-full", stat.marker)} />{stat.label}</dt>
                 <dd className="mt-1 text-[1.5rem] font-bold leading-none tabular-nums">{stat.value}</dd>
               </div>

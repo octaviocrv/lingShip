@@ -16,6 +16,7 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
       homeHref={routes.platform.teacher.home}
       searchAction={routes.platform.teacher.contents}
       searchPlaceholder="Buscar no acervo por pergunta"
+      showSearch={false}
       // o painel de métricas só existe com o banco real (no modo demonstração não há admin)
       panelSwitch={backendMode === "supabase" ? { label: "Ir para a Administração", href: routes.platform.admin.home } : undefined}
       user={{ name: session.fullName, role: session.role === "admin" ? "Administração" : "Professora · Teacher", photo: session.demo ? teacher.photo : (session.avatarUrl ?? undefined), initials: initialsOf(session.fullName) }}

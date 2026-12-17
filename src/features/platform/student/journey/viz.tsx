@@ -5,8 +5,8 @@ import { ResponsiveBar, type BarDatum } from "@nivo/bar";
 import { ResponsiveTimeRange } from "@nivo/calendar";
 import { ResponsiveLine } from "@nivo/line";
 import { ResponsivePie } from "@nivo/pie";
-import type { ProductionKind } from "@/domain/types";
 import { cn } from "@/lib/cn";
+export { kindColor } from "./colors";
 
 /*
  * Peças visuais do "Meu percurso". Os gráficos usam o Nivo (calendário de frequência, linha,
@@ -22,16 +22,6 @@ import { cn } from "@/lib/cn";
  * Ordem validada para daltonismo (ΔE adjacente ≥ 9 em deuteranopia). Três tons ficam abaixo de 3:1
  * sobre o branco, então toda marca colorida vem com o nome escrito ao lado ou na dica.
  */
-export const kindColor: Record<ProductionKind, string> = {
-  speaking: "#6d3fc0",
-  writing: "#eb6834",
-  retelling: "#1baf7a",
-  argument: "#2a78d6",
-  storytelling: "#eda100",
-  listening: "#e87ba4",
-  other: "#9a90a6",
-};
-
 /** Intensidade do calendário (um tom só, do claro ao escuro): 1, 2, 3, 4+ registros no dia. */
 export const heatRamp = ["#d9c9f1", "#a983e0", "#6d3fc0", "#3f2280"];
 export const HEAT_EMPTY = "#efeaf5";

@@ -69,7 +69,7 @@ export const routes = {
       // Agenda, horários e link da aula moram num só lugar: Alunos > ficha do aluno > aba Aulas.
       // Sem aluno definido, abre a lista de Alunos para escolher.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      schedule: (studentId?: string, ..._opts: ["link"?]) => (studentId && studentId !== "novo" ? `${teacher}/alunos?aluno=${encodeURIComponent(studentId)}&aba=aulas` : `${teacher}/alunos`),
+      schedule: (studentId?: string, ..._opts: ["link"?]) => (studentId && studentId !== "novo" ? `${teacher}/alunos/${encodeURIComponent(studentId)}?aba=aulas` : `${teacher}/alunos`),
       contents: `${teacher}/conteudos`,
       /** edição de um conteúdo geral em modal sobre a lista (conteúdo exclusivo de aluno usa `content`) */
       editContent: (type: "material" | "activity", id: string) => `${teacher}/conteudos?editar=${type === "material" ? "material" : "atividade"}:${id}`,
@@ -79,10 +79,10 @@ export const routes = {
       course: (slug: string) => `${teacher}/cursos/${slug}`,
       students: `${teacher}/alunos`,
       studentDetails: (id: string, tab?: string, contentId?: string) => {
-        const query = new URLSearchParams({ aluno: id });
+        const query = new URLSearchParams();
         if (tab) query.set("aba", tab);
         if (contentId) query.set("conteudo", contentId);
-        return `${teacher}/alunos?${query}`;
+        return `${teacher}/alunos/${encodeURIComponent(id)}${query.size ? `?${query}` : ""}`;
       },
       mentoring: `${teacher}/mentoria`,
       settings: `${teacher}/configuracoes`,

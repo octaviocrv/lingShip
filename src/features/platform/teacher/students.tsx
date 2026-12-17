@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, ChevronRight, Download, FileText, Search, UserPlus, Users } from "lucide-react";
 import { EmptyState, Notice, useToast } from "@/components/feedback";
 import { messages } from "@/config/messages";
@@ -32,10 +32,9 @@ function exportStudents(students: StudentSummary[], tiers: StudentTiers) {
 export type StudentFollowUp = { pendingReviews: number };
 
 /** Lista da professora: somente acompanhamento pedagógico; acesso e comercial ficam no admin. */
-export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos = {} }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers; photos?: Record<string, string> }) {
-  const router = useRouter();
+export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos = {}, initialQuery = "", initialFilter = "all" }: { students: StudentSummary[]; followUp?: Record<string, StudentFollowUp>; tiers?: StudentTiers; photos?: Record<string, string>; initialQuery?: string; initialFilter?: "all" | "pending" | "ok" }) {
   const { toast } = useToast();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [adding, setAdding] = useState(false);
   const closeForm = useCallback(() => setAdding(false), []);
   const pendingOf = (s: StudentSummary) => s.drafts + (followUp[s.id]?.pendingReviews ?? 0);
@@ -44,7 +43,22 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
     { id: "pending", label: "Com pendência", count: students.filter((s) => pendingOf(s) > 0).length },
     { id: "ok", label: "Em dia", count: students.filter((s) => pendingOf(s) === 0).length },
   ] as const;
-  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>(initialFilter);
+  useEffect(() => {
+    const saved = sessionStorage.getItem("lingship:teacher:students:scroll");
+    if (saved) {
+      requestAnimationFrame(() => window.scrollTo(0, Number(saved)));
+      sessionStorage.removeItem("lingship:teacher:students:scroll");
+    }
+  }, []);
+  const updateListUrl = (nextQuery: string, nextFilter: typeof filter) => {
+    const url = new URL(window.location.href);
+    if (nextQuery.trim()) url.searchParams.set("q", nextQuery.trim());
+    else url.searchParams.delete("q");
+    if (nextFilter !== "all") url.searchParams.set("filtro", nextFilter);
+    else url.searchParams.delete("filtro");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  };
   const filtered = students
     .filter((s) => !query || s.fullName.toLowerCase().includes(query.toLowerCase()))
     .filter((s) => filter === "all" || (filter === "pending" ? pendingOf(s) > 0 : pendingOf(s) === 0));
@@ -77,7 +91,7 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
           {filters.map((f) => {
             const on = filter === f.id;
             return (
-              <button key={f.id} type="button" aria-pressed={on} onClick={() => setFilter(f.id)}
+              <button key={f.id} type="button" aria-pressed={on} onClick={() => { setFilter(f.id); updateListUrl(query, f.id); }}
                 className={cn("inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-5 text-[0.84rem] font-semibold transition-colors", on ? "bg-midnight text-snow" : "text-ink hover:text-purple")}>
                 {f.label}
                 <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold", on ? "bg-white/20 text-snow" : "bg-surface text-muted")}>{f.count}</span>
@@ -85,7 +99,7 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
             );
           })}
         </div>
-        <SearchField label="Buscar aluno" placeholder="Buscar por nome" value={query} onChange={setQuery} />
+        <SearchField label="Buscar aluno" placeholder="Buscar por nome" value={query} onChange={(value) => { setQuery(value); updateListUrl(value, filter); }} />
       </div>
 
       {filtered.length === 0 ? (
@@ -123,12 +137,15 @@ export function StudentsAndSales({ students, followUp = {}, tiers = {}, photos =
                     {studentStatusLabel[s.status]}
                   </span>
                   <span className="flex justify-end">
-                    <button type="button" id={`detalhes-${s.id}`} aria-haspopup="dialog" aria-label={`Ver detalhes de ${s.fullName}`}
-                      onClick={() => router.replace(routes.platform.teacher.studentDetails(s.id), { scroll: false })}
+                    <Link id={`detalhes-${s.id}`} aria-label={`Ver detalhes de ${s.fullName}`} href={routes.platform.teacher.studentDetails(s.id)}
+                      onClick={() => {
+                        sessionStorage.setItem("lingship:teacher:students:return", window.location.pathname + window.location.search);
+                        sessionStorage.setItem("lingship:teacher:students:scroll", String(window.scrollY));
+                      }}
                       className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#ede7ff] px-5 text-[0.84rem] font-bold text-[#4c1fb0] outline-none transition-colors hover:bg-[#5b2bd0] hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#8b6be8]">
                       Ver detalhes
                       <ChevronRight aria-hidden className="size-4" />
-                    </button>
+                    </Link>
                   </span>
                 </li>
               ))}

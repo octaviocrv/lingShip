@@ -60,6 +60,16 @@ export async function listStudents(): Promise<StudentSummary[]> {
   return (data as OverviewRow[]).map(toSummary);
 }
 
+/** Resumo de um aluno para o cabeçalho da ficha, sem carregar a lista inteira. */
+export async function getStudentSummary(id: string): Promise<StudentSummary | null> {
+  if (backendMode === "demo") return (await listStudents()).find((student) => student.id === id) ?? null;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("student_overview").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Falha ao carregar aluno: ${error.message}`);
+  return data ? toSummary(data as OverviewRow) : null;
+}
+
 export type ProductionRow = {
   id: string;
   session_id: string | null;

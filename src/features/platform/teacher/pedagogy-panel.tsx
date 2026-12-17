@@ -9,6 +9,7 @@ import { productionKindLabel, referenceKindLabel, studentStatusLabel } from '@/d
 import { routes } from '@/config/routes';
 import { cn } from '@/lib/cn';
 import { dateBR } from '@/lib/format';
+import { hourLabel, localDate, localTime } from '@/lib/lessons';
 import { Card, CardHeader } from '../components/ui';
 import { inputClass, textareaClass } from '../components/form-styles';
 import { Toast, useAction } from '../courses/use-action';
@@ -25,7 +26,8 @@ import { deletePedagogy, prepareStudentPhoto, publishPedagogy, registerStudentPh
 import { useSheet } from './student-sheet';
 import { ProductionCard } from '../student/journey/production-card';
 import { Comparison } from '../student/journey/comparison';
-import { BarList, MonthlyBars, Split } from '../admin/ui';
+import { kindColor } from '../student/journey/colors';
+import { MonthlyBars, Split } from '../admin/ui';
 import type { ProductionRow } from '@/server/repositories/students';
 
 // Conversão local: importar somente o tipo do repositório; o módulo de servidor não vai para o cliente.
@@ -80,7 +82,7 @@ type PanelData = PedagogyData & { goal: string; focus: string; profile: StudentP
 export function PedagogyPanel({studentId,data,contents,lessons,flashcards}: {studentId:string;data:PanelData;contents:ContentItem[];lessons:LessonConfig;flashcards:StudentFlashcards}) {
   const { active } = useSheet();
   return <div className='space-y-6'>
-    {active==='visao' && <Overview studentId={studentId} data={data} />}
+    {active==='visao' && <Overview studentId={studentId} data={data} lessons={lessons} />}
     {active==='aulas' && <LessonsTab studentId={studentId} config={lessons} />}
     {active==='encontros' && <Encounters studentId={studentId} data={data} contents={contents} />}
     {active==='materiais' && <Materials studentId={studentId} contents={contents} />}
@@ -110,10 +112,11 @@ function DraftChip({ kind, row }: Draft) {
   return <Chip tone='violet'>{pedagogyLabel[kind]}</Chip>;
 }
 
-function Overview({ studentId, data }: { studentId: string; data: PanelData }) {
+function Overview({ studentId, data, lessons }: { studentId: string; data: PanelData; lessons: LessonConfig }) {
   const { setActive } = useSheet();
   const drafts: Draft[] = (['session', 'production', 'photo', 'milestone', 'reference'] as PedagogyKind[]).flatMap((kind) => data[kind].filter((row) => row.status === 'draft').map((row) => ({ kind, row })));
   const firstName = (data.profile?.displayName || data.profile?.fullName || 'O aluno').split(/\s+/)[0];
+  const nextLesson = lessons.upcoming.find((item) => item.kind !== 'cancelled' && new Date(item.start).getTime() > lessons.now);
   return <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]'>
     <div className='min-w-0 space-y-6'>
       {drafts.length > 0 ? (
@@ -146,6 +149,9 @@ function Overview({ studentId, data }: { studentId: string; data: PanelData }) {
           <div><h3 className='text-[1.2rem] font-bold text-[#14532d]'>Tudo publicado</h3><p className='text-[0.9rem] text-[#5a5370]'>Não há rascunhos esperando por você.</p></div>
         </section>
       )}
+      <Section title='Práticas por tipo' description='Distribuição das produções registradas, incluindo rascunhos. Cada tipo mantém a mesma cor do Meu percurso do aluno.' action={<button type='button' onClick={() => setActive('evolucao')} className={textBtn}>Ver evolução →</button>}>
+        <ProductionKindBars data={data} />
+      </Section>
       <Goals studentId={studentId} initialGoal={data.goal} initialFocus={data.focus} />
       <Section title='Observações privadas' description='Somente a professora pode consultar. Estas observações nunca são publicadas.'>
         <NewRecord kind='note' studentId={studentId} data={data} />
@@ -153,6 +159,13 @@ function Overview({ studentId, data }: { studentId: string; data: PanelData }) {
       </Section>
     </div>
     <aside className='min-w-0 space-y-6'>
+      <section className={card} aria-labelledby='proxima-aula-titulo'>
+        <div className='flex flex-wrap items-start justify-between gap-3'>
+          <h3 id='proxima-aula-titulo' className='text-[1.1rem] font-semibold'>Próxima aula</h3>
+          <button type='button' onClick={() => setActive('aulas')} className={cn('text-[0.86rem] font-bold text-[#4c1fb0] hover:underline', focus)}>Abrir agenda →</button>
+        </div>
+        {nextLesson ? <p className='mt-3 text-[0.94rem] font-semibold'>{dateBR(localDate(nextLesson.start))}, às {hourLabel(localTime(nextLesson.start))}</p> : <p className='mt-3 text-[0.88rem] text-[#5a5370]'>Nenhuma próxima aula marcada.</p>}
+      </section>
       {data.profile && <ProfileCard studentId={studentId} profile={data.profile} />}
     </aside>
   </div>;
@@ -394,5 +407,25 @@ function LearningStats({data}: {data:PedagogyData}) {
   const originals=data.production.filter(p=>!p.revision_of);
   const today=new Date();
   const months=Array.from({length:12},(_,i)=>{const date=new Date(today.getFullYear(),today.getMonth()-11+i,1);const month=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;return {month,sessions:data.session.filter(s=>String(s.held_on).startsWith(month)).length,productions:originals.filter(p=>String(p.occurred_on).startsWith(month)).length};});
-  return <div className="grid gap-6 lg:grid-cols-2"><Card><CardHeader title="Encontros e produções por mês" description="Últimos 12 meses. Versões corrigidas não são contadas como novas produções." /><MonthlyBars data={months} /></Card><Card><CardHeader title="Produções por tipo" /><BarList items={Object.entries(productionKindLabel).map(([kind,label])=>({label,value:originals.filter(p=>p.kind===kind).length})).filter(i=>i.value>0)} /></Card><Card><CardHeader title="Publicação" /><div className="space-y-4"><Split label="Encontros" done={data.session.filter(s=>s.status==='published').length} total={data.session.length} doneLabel="publicados" restLabel="não publicados" /><Split label="Produções" done={originals.filter(p=>p.status==='published').length} total={originals.length} doneLabel="publicadas" restLabel="não publicadas" /></div></Card></div>;
+  return <div className="grid gap-6 lg:grid-cols-2"><Card><CardHeader title="Encontros e produções por mês" description="Últimos 12 meses. Inclui rascunhos; versões corrigidas não são contadas como novas produções." /><MonthlyBars data={months} /></Card><Card><CardHeader title="Produções por tipo" description="Inclui rascunhos. As cores representam tipos, não notas." /><ProductionKindBars data={data} /></Card><Card><CardHeader title="Publicação" /><div className="space-y-4"><Split label="Encontros" done={data.session.filter(s=>s.status==='published').length} total={data.session.length} doneLabel="publicados" restLabel="não publicados" /><Split label="Produções" done={originals.filter(p=>p.status==='published').length} total={originals.length} doneLabel="publicadas" restLabel="não publicadas" /></div></Card></div>;
+}
+
+function ProductionKindBars({ data }: { data: PedagogyData }) {
+  const originals = data.production.filter((row) => !row.revision_of);
+  const items = Object.entries(productionKindLabel)
+    .map(([kind, label]) => ({ kind: kind as keyof typeof kindColor, label, value: originals.filter((row) => row.kind === kind).length }))
+    .filter((item) => item.value > 0);
+  if (!items.length) return <p className='text-[0.9rem] text-[#5a5370]'>Nenhuma produção registrada ainda.</p>;
+  const max = Math.max(...items.map((item) => item.value));
+  return <ul className='space-y-3.5'>
+    {items.map(({ kind, label, value }) => <li key={kind}>
+      <div className='mb-1.5 flex items-center justify-between gap-3 text-[0.86rem]'>
+        <span className='flex items-center gap-2 font-semibold text-[#241b3a]'><span aria-hidden className='size-2.5 shrink-0 rounded-full' style={{ backgroundColor: kindColor[kind] }} />{label}</span>
+        <span className='tabular-nums text-[#5a5370]'>{value} · {Math.round(value / originals.length * 100)}%</span>
+      </div>
+      <div className='h-2 overflow-hidden rounded-full bg-[#efebf7]' role='img' aria-label={`${label}: ${value} de ${originals.length} produções`}>
+        <div className='h-full rounded-full' style={{ width: `${value / max * 100}%`, backgroundColor: kindColor[kind] }} />
+      </div>
+    </li>)}
+  </ul>;
 }

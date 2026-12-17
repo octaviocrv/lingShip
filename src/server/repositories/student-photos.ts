@@ -23,10 +23,21 @@ export async function signStudentPhotos(supabase: Client, students: { id: string
   return out;
 }
 
-/** aluno -> URL assinada da foto, para os alunos informados (quem não tem foto fica de fora). */
-export async function getStudentPhotos(ids: string[]): Promise<Record<string, string>> {
-  if (backendMode !== "supabase" || !ids.length) return {};
+/** aluno -> URL assinada da foto. Sem IDs, lê a lista da equipe em paralelo com o resumo de alunos. */
+export async function getStudentPhotos(ids?: string[]): Promise<Record<string, string>> {
+  if (backendMode !== "supabase" || ids?.length === 0) return {};
   const supabase = await createClient();
-  const { data } = await supabase.from("students").select("id, profile_id").in("id", ids);
-  return Object.fromEntries(await signStudentPhotos(supabase, (data ?? []) as { id: string; profile_id: string | null }[]));
+  const query = supabase.from("students").select("id, profiles(avatar_path)");
+  const { data } = await (ids ? query.in("id", ids) : query);
+  type Row = { id: string; profiles: { avatar_path: string | null } | { avatar_path: string | null }[] | null };
+  const pathOf = new Map<string, string>();
+  for (const row of (data ?? []) as Row[]) {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    if (profile?.avatar_path) pathOf.set(row.id, profile.avatar_path);
+  }
+  const signed = await signPaths(supabase, "avatars", [...pathOf.values()]);
+  return Object.fromEntries([...pathOf].flatMap(([id, path]) => {
+    const url = signed.get(path);
+    return url ? [[id, url]] : [];
+  }));
 }

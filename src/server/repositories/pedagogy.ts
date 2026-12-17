@@ -2,6 +2,7 @@ import 'server-only';
 import { requireRole } from '../auth/session';
 import { createClient } from '../supabase/server';
 import { signPaths } from './storage';
+import { timed } from '../perf';
 import type { PedagogyData, PedagogyRow, StudentProfile } from '@/features/platform/teacher/pedagogy-model';
 
 export async function getPedagogy(studentId: string): Promise<PedagogyData & {goal:string;focus:string;profile:StudentProfile|null}> {
@@ -10,8 +11,12 @@ export async function getPedagogy(studentId: string): Promise<PedagogyData & {go
   const db = await createClient();
   const tables = {session:'sessions',production:'productions',note:'teacher_notes',reference:'study_references',milestone:'learning_milestones',photo:'student_media',history:'production_history'} as const;
   const out = {} as PedagogyData;
-  for(const [key,table] of Object.entries(tables)) {
-    const {data,error} = await db.from(table).select('*').eq('student_id',studentId).order(key === 'history'?'changed_at':'created_at',{ascending:false});
+  const entries = Object.entries(tables);
+  const results = await Promise.all(entries.map(async ([key, table]) => {
+    const result = await timed(`ficha.${table}`, db.from(table).select('*').eq('student_id',studentId).order(key === 'history'?'changed_at':'created_at',{ascending:false}));
+    return { key, table, ...result };
+  }));
+  for(const {key,table,data,error} of results) {
     if(error) throw new Error(`Não foi possível carregar ${table}: ${error.message}`);
     out[key as keyof PedagogyData] = data as PedagogyRow[];
   }

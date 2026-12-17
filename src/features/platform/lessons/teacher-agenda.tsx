@@ -24,7 +24,7 @@ export function TeacherAgenda({ items, now }: { items: AgendaItem[]; now: number
   return (
     <Card>
       <CardHeader title="Agenda dos próximos 7 dias" icon={CalendarDays} description="Aulas particulares no horário de Brasília."
-        action={<BtnLink href={routes.platform.teacher.schedule()} replace scroll={false}><Plus aria-hidden />Agendar aula</BtnLink>} />
+        action={<BtnLink href={routes.platform.teacher.schedule()}><Plus aria-hidden />Agendar aula</BtnLink>} />
       {days.length === 0 ? (
         <EmptyState size="inline" title="Nenhuma aula nos próximos 7 dias" description="Use Agendar aula para escolher o aluno e marcar uma data ou um horário recorrente." />
       ) : (
@@ -41,19 +41,19 @@ export function TeacherAgenda({ items, now }: { items: AgendaItem[]; now: number
                         {hourLabel(localTime(i.start))} – {hourLabel(localTime(i.end))}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <Link href={routes.platform.teacher.schedule(i.studentId)} replace scroll={false} className={cn("block truncate text-[0.92rem] font-semibold hover:text-purple", i.kind === "cancelled" ? "text-muted line-through" : "text-midnight")}>
+                        <Link href={routes.platform.teacher.schedule(i.studentId)} className={cn("block truncate text-[0.92rem] font-semibold hover:text-purple", i.kind === "cancelled" ? "text-muted line-through" : "text-midnight")}>
                           {i.studentName}
                         </Link>
                       </span>
                       <span className="flex gap-1.5">
                         <OccurrenceBadges occurrence={i} now={now} />
                       </span>
-                      <DetailsLink label="Detalhes" href={routes.platform.teacher.schedule(i.studentId)} replace scroll={false} aria-haspopup="dialog" aria-label={`Ver detalhes das aulas de ${i.studentName}`} />
+                      <DetailsLink label="Detalhes" href={routes.platform.teacher.schedule(i.studentId)} aria-label={`Ver detalhes das aulas de ${i.studentName}`} />
                       {i.kind !== "cancelled" &&
                         (i.joinHref ? (
                           <JoinButton href={i.joinHref} size="sm" label="Entrar" />
                         ) : (
-                          <Link href={routes.platform.teacher.schedule(i.studentId, "link")} replace scroll={false} className="text-[0.78rem] font-semibold text-purple hover:text-purple-deep">
+                          <Link href={routes.platform.teacher.schedule(i.studentId, "link")} className="text-[0.78rem] font-semibold text-purple hover:text-purple-deep">
                             Cadastrar link
                           </Link>
                         ))}

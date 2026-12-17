@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-/** Abas da ficha do aluno. A barra fica fixa no modal; o conteúdo da aba ativa rola no corpo. */
+/** Abas da ficha do aluno na página da professora. */
 export const sheetTabs = [
   ["visao", "Visão geral"],
   ["aulas", "Aulas"],

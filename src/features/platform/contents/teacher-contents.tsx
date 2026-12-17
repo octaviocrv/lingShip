@@ -5,6 +5,7 @@ import { EmptyState, Notice } from "@/components/feedback";
 import { cn } from "@/lib/cn";
 import { contentTypeLabel, type ContentItem } from "@/domain/types";
 import { listAudienceStudents, listContents } from "@/server/repositories/contents";
+import { timed } from "@/server/perf";
 import { agoWeeks } from "@/lib/format";
 import { PageHeader, Pill } from "../components/ui";
 import { Chip } from "../lessons/modal-ui";
@@ -34,7 +35,10 @@ export const ContentStatusPill = ({ status }: { status: ContentItem["status"] })
 
 /** Conteúdos da professora: materiais e atividades para todos os alunos, separados por abas. */
 export async function TeacherContents({ filter, query }: { filter: Filter; query: string }) {
-  const [all, pickable] = await Promise.all([listContents(), listAudienceStudents()]);
+  const [all, pickable] = await Promise.all([
+    timed("conteudos.lista", listContents()),
+    timed("conteudos.alunos", listAudienceStudents()),
+  ]);
   const nameOf = new Map(pickable.map((s) => [s.id, s.name]));
   const audienceText = (item: ContentItem) =>
     item.audience === "all" ? "Todos os alunos" : item.recipientIds.length === 1 ? (nameOf.get(item.recipientIds[0]) ?? "1 aluno") : `${item.recipientIds.length} alunos`;

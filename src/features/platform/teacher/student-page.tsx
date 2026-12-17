@@ -96,6 +96,7 @@ export function StudentPage({ student, tier, photo, tab = "visao", contentOpen =
               <li><strong>Encontros registrados:</strong> aulas que já aconteceram e foram registradas.</li>
               <li><strong>Produções registradas:</strong> textos, falas e outras práticas do aluno.</li>
               <li><strong>Rascunhos para publicar:</strong> encontros e produções ainda invisíveis ao aluno. Esse número faz parte dos dois totais anteriores.</li>
+              <li><strong>Histórico de transcrições:</strong> versões anteriores do texto de uma produção, guardadas automaticamente quando ele é alterado. Não contam como novas produções.</li>
               <li><strong>Agenda e horários:</strong> consulte a aba “Aulas” para ver horários e o link da aula.</li>
             </ul>
           </Notice>

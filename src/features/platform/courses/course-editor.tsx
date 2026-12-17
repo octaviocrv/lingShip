@@ -21,7 +21,8 @@ import type { ActionState, CourseDetail, CourseLesson, CourseModule, CourseStude
 import { ActionFeedback, EmptyState } from "@/components/feedback";
 import { Field } from "@/components/ui/form/text-field";
 import { cn } from "@/lib/cn";
-import { Btn, Card, CardHeader, Pill } from "../components/ui";
+import { initialsOf } from "@/lib/format";
+import { Avatar, Btn, Card, CardHeader, Pill } from "../components/ui";
 import {
   addLessonAction,
   addModuleAction,
@@ -492,6 +493,7 @@ export function AccessCard({ courseId, students, totalLessons, published }: { co
                   }}
                   className="size-4 accent-purple"
                 />
+                <Avatar src={s.photoUrl ?? undefined} initials={initialsOf(s.name)} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-[0.88rem] font-medium text-midnight">{s.name}</span>
                 {s.hasAccess && totalLessons > 0 && (
                   <span className="shrink-0 text-[0.74rem] text-muted">

@@ -192,7 +192,7 @@ export type CourseDetail = Omit<CourseSummary, "modules" | "lessons" | "done" | 
 };
 
 /** Aluno na tela de liberação do curso. */
-export type CourseStudent = { id: string; name: string; hasAccess: boolean; done: number };
+export type CourseStudent = { id: string; name: string; photoUrl: string | null; hasAccess: boolean; done: number };
 
 /* ----------------------------------------------------------------------------------------- */
 /* Conteúdos: materiais e atividades para todos os alunos                                    */

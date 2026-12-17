@@ -157,17 +157,23 @@ export async function listCourseStudents(courseId: string): Promise<CourseStuden
   if (backendMode !== "supabase") return [];
   const supabase = await createClient();
   const [students, access, progress] = await Promise.all([
-    supabase.from("students").select("id, full_name").eq("status", "active").order("full_name"),
+    supabase.from("students").select("id, full_name, profiles(avatar_path)").eq("status", "active").order("full_name"),
     supabase.from("course_access").select("student_id").eq("course_id", courseId),
     supabase.from("lesson_progress").select("student_id").eq("course_id", courseId),
   ]);
   const granted = new Set((access.data ?? []).map((a) => a.student_id as string));
   const done = new Map<string, number>();
   for (const p of progress.data ?? []) done.set(p.student_id, (done.get(p.student_id) ?? 0) + 1);
-  return (students.data ?? []).map((s) => ({
-    id: s.id as string,
-    name: s.full_name as string,
-    hasAccess: granted.has(s.id as string),
-    done: done.get(s.id as string) ?? 0,
+  type StudentRow = { id: string; full_name: string; profiles: { avatar_path: string | null } | { avatar_path: string | null }[] | null };
+  const rows = (students.data ?? []) as StudentRow[];
+  const photoPath = (student: StudentRow) => (Array.isArray(student.profiles) ? student.profiles[0] : student.profiles)?.avatar_path ?? null;
+  // Um único pedido ao Storage para todas as fotos; alunos sem foto usam as iniciais.
+  const photos = await signPaths(supabase, "avatars", rows.map(photoPath).filter((path): path is string => Boolean(path)));
+  return rows.map((s) => ({
+    id: s.id,
+    name: s.full_name,
+    photoUrl: photos.get(photoPath(s) ?? "") ?? null,
+    hasAccess: granted.has(s.id),
+    done: done.get(s.id) ?? 0,
   }));
 }

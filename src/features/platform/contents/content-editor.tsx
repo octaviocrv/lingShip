@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { FileText, Paperclip, Trash2 } from "lucide-react";
 import type { ContentItem } from "@/domain/types";
 import { Field } from "@/components/ui/form/text-field";
@@ -20,6 +20,7 @@ import {
   updateContentAction,
   reviewSubmissionAction,
 } from "./actions";
+import { AudienceEditContext } from "./content-edit-dialog";
 
 export function SubmissionReview({id,feedback}: {id:string;feedback?:string|null}) {
   const {run,pending,result,setResult} = useAction();
@@ -29,6 +30,7 @@ export function SubmissionReview({id,feedback}: {id:string;feedback?:string|null
 /** Título, descrição, link/prazo e publicação do material ou da atividade. */
 export function ContentForm({ item, sessions=[] }: { item: ContentItem;sessions?:{id:string;label:string}[] }) {
   const { run, pending, result, setResult } = useAction();
+  const { dirty: audienceDirty } = useContext(AudienceEditContext);
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description ?? "");
   const [url, setUrl] = useState(item.url ?? "");
@@ -64,7 +66,7 @@ export function ContentForm({ item, sessions=[] }: { item: ContentItem;sessions?
           </Field>
         )}
         <Btn type="submit" loading={pending} disabled={!dirty}>
-          {pending ? "Salvando" : "Salvar"}
+          {pending ? "Salvando" : "Salvar dados"}
         </Btn>
         {item.studentId && <label className="block text-sm">Encontro relacionado<select value={sessionId} onChange={e=>setSessionId(e.target.value)} className={inputClass}><option value="">Sem encontro</option>{sessions.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
       </form>
@@ -73,10 +75,10 @@ export function ContentForm({ item, sessions=[] }: { item: ContentItem;sessions?
         <Btn
           variant={published ? "secondary" : "primary"}
           loading={pending}
-          disabled={dirty}
+          disabled={dirty || audienceDirty}
           onClick={() => run(() => setContentStatusAction(item.type, item.id, published ? "draft" : "published"))}
         >
-          {published ? "Voltar para rascunho" : item.audience === "all" ? "Publicar para todos os alunos" : item.recipientIds.length === 1 ? "Publicar para 1 aluno" : `Publicar para ${item.recipientIds.length} alunos`}
+          {published ? "Voltar para rascunho" : isMaterial ? "Publicar material" : "Publicar tarefa"}
         </Btn>
         <ConfirmButton size="md" variant="secondary" pending={pending} onConfirm={() => {
           if(item.deliveries && !window.confirm(`Excluir definitivamente esta atividade e suas ${item.deliveries} entregas, incluindo os arquivos? Esta ação não pode ser desfeita. Para preservá-las, cancele e despublique.`)) return;
@@ -85,7 +87,7 @@ export function ContentForm({ item, sessions=[] }: { item: ContentItem;sessions?
           <Trash2 aria-hidden />
           Excluir
         </ConfirmButton>
-        {dirty && <span className="text-[0.78rem] text-muted">Salve as alterações antes de publicar.</span>}
+        {(dirty || audienceDirty) && <span className="text-[0.78rem] text-muted">Salve {audienceDirty ? "os destinatários" : "os dados"} antes de publicar.</span>}
       </div>
       <Toast result={result} onClose={() => setResult(null)} />
     </Card>

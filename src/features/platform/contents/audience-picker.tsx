@@ -30,6 +30,7 @@ export function AudiencePicker({
   loadError = false,
   onRetry,
   asFormFields = false,
+  hideLegend = false,
   error,
 }: {
   students: PickableStudent[];
@@ -39,6 +40,7 @@ export function AudiencePicker({
   loadError?: boolean;
   onRetry?: () => void;
   asFormFields?: boolean;
+  hideLegend?: boolean;
   error?: string;
 }) {
   const uid = useId();
@@ -69,7 +71,7 @@ export function AudiencePicker({
 
   return (
     <fieldset>
-      <legend className="mb-1.5 text-[0.8rem] font-semibold text-[#241b3a]">Para quem</legend>
+      <legend className={hideLegend ? "sr-only" : "mb-1.5 text-[0.8rem] font-semibold text-[#241b3a]"}>Para quem</legend>
       {asFormFields && (
         <>
           <input type="hidden" name="audience" value={value.audience} />

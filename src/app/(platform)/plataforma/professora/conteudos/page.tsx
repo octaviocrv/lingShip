@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { routes } from "@/config/routes";
+import { AudienceCard } from "@/features/platform/contents/audience-card";
 import { ContentEditDialog } from "@/features/platform/contents/content-edit-dialog";
 import { ContentAttachments, ContentForm } from "@/features/platform/contents/content-editor";
 import { DeliveriesCard } from "@/features/platform/contents/deliveries-card";
 import { TeacherContents } from "@/features/platform/contents/teacher-contents";
-import { getContent, listDeliveries } from "@/server/repositories/contents";
+import { getContent, listAudienceStudents, listDeliveries } from "@/server/repositories/contents";
 
 export const metadata: Metadata = { title: "Conteúdos" };
 
@@ -19,8 +19,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const [kind, id] = (editar ?? "").split(":");
   const type = kind === "material" ? "material" : kind === "atividade" ? "activity" : null;
   const item = type && uuid.test(id ?? "") ? await getContent(type, id) : null;
-  if (item?.studentId) redirect(routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id));
-  const deliveries = item && type === "activity" ? await listDeliveries(item.id) : [];
+  const [students, deliveries] = await Promise.all([
+    item ? listAudienceStudents() : Promise.resolve([]),
+    item && type === "activity" ? listDeliveries(item.id) : Promise.resolve([]),
+  ]);
 
   const params = new URLSearchParams();
   if (filter !== "todos") params.set("tipo", filter);
@@ -30,8 +32,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <>
       <TeacherContents filter={filter} query={q ?? ""} />
-      {item && !item.studentId && (
+      {item && (
         <ContentEditDialog key={item.id} type={item.type} title={item.title} published={item.status === "published"} closeHref={closeHref}>
+          <AudienceCard key={`${item.audience}:${item.recipientIds.join(",")}`} item={item} students={students} />
           <ContentForm item={item} />
           <ContentAttachments item={item} />
           {item.type === "activity" && <DeliveriesCard deliveries={deliveries} />}

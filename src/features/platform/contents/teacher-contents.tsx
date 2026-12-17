@@ -128,7 +128,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                       </p>
                     </div>
                     <Link
-                      href={item.studentId ? routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id) : routes.platform.teacher.editContent(item.type, item.id)}
+                      href={routes.platform.teacher.editContent(item.type, item.id)}
                       replace
                       scroll={false}
                       aria-haspopup="dialog"
@@ -138,7 +138,7 @@ export async function TeacherContents({ filter, query }: { filter: Filter; query
                     </Link>
                     {/* TODO: virar menu com mais ações (duplicar, publicar, excluir); por ora abre a edição, como o "…" da agenda */}
                     <Link
-                      href={item.studentId ? routes.platform.teacher.studentDetails(item.studentId, "materiais", item.id) : routes.platform.teacher.editContent(item.type, item.id)}
+                      href={routes.platform.teacher.editContent(item.type, item.id)}
                       replace
                       scroll={false}
                       aria-haspopup="dialog"

@@ -228,7 +228,8 @@ export function slotSummary(slot: Pick<LessonSlot, "weekday" | "startTime" | "du
 /* Link do Google Meet                                                                       */
 /* ----------------------------------------------------------------------------------------- */
 
-const MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9?=&_./-]+$/;
+const MEET_CODE = /^\/[a-z0-9]{3}-[a-z0-9]{4}-[a-z0-9]{3}\/?$/i;
+export const meetLinkError = 'Cole o link completo da reunião, no formato meet.google.com/abc-defg-hij.';
 
 /**
  * Aceita "meet.google.com/abc-defg-hij" ou o link completo. Devolve o endereço https, `null`
@@ -237,6 +238,12 @@ const MEET = /^https:\/\/meet\.google\.com\/[A-Za-z0-9?=&_./-]+$/;
 export function normalizeMeet(raw: string): string | null | "invalid" {
   const value = raw.trim();
   if (!value) return null;
-  const full = /^https?:\/\//i.test(value) ? value.replace(/^http:/i, "https:") : `https://${value}`;
-  return MEET.test(full) ? full : "invalid";
+  if (!/^(https?:\/\/)?meet\.google\.com\//i.test(value)) return "invalid";
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    if (url.hostname.toLowerCase() !== 'meet.google.com' || url.username || url.password || url.port || !MEET_CODE.test(url.pathname)) return "invalid";
+    return `https://meet.google.com${url.pathname.replace(/\/$/, '').toLowerCase()}`;
+  } catch {
+    return "invalid";
+  }
 }

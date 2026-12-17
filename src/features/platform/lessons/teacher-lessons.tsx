@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/feedback";
 import { Field } from "@/components/ui/form/text-field";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
-import { dayLabel, everyWeeksLabel, hourLabel, localDate, localTime, weekdayNames, type LessonSlot, type Occurrence } from "@/lib/lessons";
+import { dayLabel, everyWeeksLabel, hourLabel, localDate, localTime, meetLinkError, normalizeMeet, weekdayNames, type LessonSlot, type Occurrence } from "@/lib/lessons";
 import type { LessonConfig } from "@/server/repositories/lessons";
 import { Btn, Card, CardHeader } from "../components/ui";
 import { ConfirmButton } from "../courses/confirm-button";
@@ -38,12 +38,15 @@ function LinkCard({ studentId, config }: { studentId: string; config: LessonConf
   const { run, pending, result, setResult } = useAction();
   const [url, setUrl] = useState(config.meetUrl ?? "");
   const [copied, setCopied] = useState(false);
-  const dirty = url.trim() !== (config.meetUrl ?? "");
+  const normalized = normalizeMeet(url);
+  const invalid = normalized === "invalid";
+  const recognized = typeof normalized === "string" && !invalid;
+  const dirty = normalized !== "invalid" && normalized !== (config.meetUrl ?? null);
   const address = config.slug ? routes.lesson(config.slug) : null;
 
   return (
     <Card>
-      <CardHeader title="Link da aula" icon={Link2} description="Crie a reunião no Google Agenda (com repetição) e cole o link aqui. Quando precisar trocar, é só substituir." />
+      <CardHeader title="Link da aula" icon={Link2} description="Crie a reunião no Google Meet e cole o link aqui. Quando precisar trocar, é só substituir." />
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -51,12 +54,20 @@ function LinkCard({ studentId, config }: { studentId: string; config: LessonConf
           run(() => saveLessonLinkAction(studentId, url));
         }}
       >
-        <Field label="Link do Google Meet" htmlFor="meet-url">
-          <input id="meet-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="meet.google.com/abc-defg-hij" inputMode="url" autoComplete="off" className={inputClass} />
+        <Field label="Link do Google Meet" htmlFor="meet-url" error={invalid ? meetLinkError : undefined}>
+          <input id="meet-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="meet.google.com/abc-defg-hij" inputMode="url" autoComplete="off" spellCheck={false} aria-invalid={invalid || undefined} aria-describedby={invalid ? "meet-url-erro" : "meet-url-status"} className={inputClass} />
         </Field>
-        <Btn type="submit" loading={pending} disabled={!dirty}>
-          {pending ? "Salvando" : "Salvar link"}
-        </Btn>
+        <p id="meet-url-status" aria-live="polite" className="text-[0.8rem]">
+          {recognized ? <span className="inline-flex items-center gap-1.5 font-semibold text-[#14532d]"><Check aria-hidden className="size-4" />Formato do link reconhecido. Use “Testar o link” para conferir a reunião.</span> : !invalid && <span className="text-muted">Cole o link criado no Google Meet.</span>}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Btn type="submit" loading={pending} disabled={!dirty || invalid}>
+            {pending ? "Salvando" : "Salvar link"}
+          </Btn>
+          <a href="https://meet.google.com/home" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[0.86rem] font-semibold text-purple hover:bg-surface">
+            <ExternalLink aria-hidden className="size-4" />Criar link
+          </a>
+        </div>
       </form>
 
       {address && (

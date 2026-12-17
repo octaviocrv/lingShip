@@ -7,7 +7,7 @@ import { ArrowUpRight, CalendarDays, Check, ChevronDown, CircleAlert, Link2, Tri
 import { Spinner } from "@/components/feedback";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
-import { normalizeMeet } from "@/lib/lessons";
+import { meetLinkError, normalizeMeet } from "@/lib/lessons";
 import type { LessonConfig } from "@/server/repositories/lessons";
 import { AlertDialog } from "@/components/feedback/alert-dialog";
 import { useToast } from "@/components/feedback/toast";
@@ -261,15 +261,15 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
                   {invalid ? (
                     <span className="inline-flex items-start gap-1.5 font-semibold text-coral-deep">
                       <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-                      Esse link não parece ser do Google Meet. Ele começa com meet.google.com/…
+                      {meetLinkError}
                     </span>
                   ) : valid ? (
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#14532d]">
                       <Check aria-hidden className="size-4 shrink-0" />
-                      Link do Google Meet reconhecido
+                      Formato do link reconhecido. Use “Testar” para conferir a reunião.
                     </span>
                   ) : (
-                    <span className="text-[#5a5370]">Cole o link da reunião criada no Google Agenda.</span>
+                    <span className="text-[#5a5370]">Cole o link da reunião criada no Google Meet.</span>
                   )}
                 </p>
               </div>
@@ -287,7 +287,7 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
                 </button>
                 {helpOpen && (
                   <ol id="meet-help-steps" className="mt-1 space-y-3 text-[0.86rem] text-[#3d3555]">
-                    {["Crie a reunião no Google Agenda, com repetição.", "Copie o link do Google Meet.", "Cole acima e salve. Para trocar depois, é só substituir."].map((step, i) => (
+                    {["Crie a reunião no Google Meet.", "Copie o link da reunião.", "Cole acima e salve. Para trocar depois, é só substituir."].map((step, i) => (
                       <li key={step} className="flex items-center gap-3">
                         <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-[#241b3a] text-[0.74rem] font-bold text-white">{i + 1}</span>
                         {step}
@@ -323,10 +323,13 @@ export function ScheduleDialog({ students, selectedId, config, initialSection }:
                 </span>
               )}
             </p>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center gap-3">
               <button type="button" onClick={close} className={cn("inline-flex h-11 cursor-pointer items-center rounded-full border-[1.5px] border-[#8f84ab] bg-white px-6 text-[0.86rem] font-semibold text-[#241b3a] transition-colors hover:bg-[#f6f4fa]", focus)}>
                 Cancelar
               </button>
+              <a href="https://meet.google.com/home" target="_blank" rel="noopener noreferrer" className={cn("inline-flex h-11 items-center rounded-full px-5 text-[0.86rem] font-semibold text-[#4c1fb0] hover:bg-[#ede7ff]", focus)}>
+                Criar link
+              </a>
               <button
                 type="button"
                 disabled={!canSave}

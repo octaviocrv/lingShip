@@ -6,7 +6,7 @@ import { contractPolicy } from "@/config/contract-policy";
 import { messages } from "@/config/messages";
 import { routes } from "@/config/routes";
 import type { ActionState } from "@/domain/types";
-import { addDays, localDate, normalizeMeet, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
+import { addDays, localDate, meetLinkError, normalizeMeet, occurrencesBetween, weekdayOf, zonedInstant, type LessonSlot } from "@/lib/lessons";
 import { requireRole } from "@/server/auth/session";
 import { createClient } from "@/server/supabase/server";
 import { findLessonConflict, isMissingSchema } from "@/server/repositories/lessons";
@@ -66,7 +66,7 @@ export async function saveLessonLinkAction(studentId: string, meetUrl: string): 
   if (!id.safeParse(studentId).success) return INVALID;
 
   const url = normalizeMeet(meetUrl);
-  if (url === "invalid") return fail("Esse link não parece ser do Google Meet. Ele começa com meet.google.com/…");
+  if (url === "invalid") return fail(meetLinkError);
 
   const { supabase } = ctx;
   const { data: existing } = await supabase.from("lesson_links").select("slug").eq("student_id", studentId).maybeSingle();

@@ -30,6 +30,7 @@ export type NavItem = {
   badge?: string;
   exact?: boolean;
   nested?: boolean;
+  newTab?: boolean;
 };
 
 const s = routes.platform.student;
@@ -72,8 +73,8 @@ export const teacherNav: NavItem[] = [
 ];
 
 export const teacherNavSecondary: NavItem[] = [
-  { label: "Ver o site", href: routes.home, icon: Globe },
-  { label: "Ver como aluno", href: s.home, icon: CircleUserRound },
+  { label: "Ver o site", href: routes.home, icon: Globe, newTab: true },
+  { label: "Ver como aluno", href: s.home, icon: CircleUserRound, newTab: true },
   { label: "Configurações", href: t.settings, icon: Settings },
 ];
 

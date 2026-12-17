@@ -73,6 +73,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
+      target={item.newTab ? "_blank" : undefined}
+      rel={item.newTab ? "noopener noreferrer" : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex h-11 items-center gap-3 rounded-tile px-3.5 text-[0.9rem] font-medium transition-colors",
@@ -82,7 +84,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     >
       {active && <span aria-hidden className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-purple" />}
       <Icon aria-hidden className={cn("size-[19px]", active ? "text-purple" : "text-muted group-hover:text-midnight")} strokeWidth={1.9} />
-      <span className="flex-1">{item.label}</span>
+      <span className="flex-1">{item.label}{item.newTab && <span className="sr-only"> (abre em nova aba)</span>}</span>
       {item.badge && (
         <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1.5 text-[0.68rem] font-bold text-midnight">
           {item.badge}
@@ -142,6 +144,8 @@ function ScrollTabs({ area }: { area: PlatformArea }) {
           <Link
             key={item.label}
             href={item.href}
+            target={item.newTab ? "_blank" : undefined}
+            rel={item.newTab ? "noopener noreferrer" : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[0.84rem] font-medium",
@@ -149,7 +153,7 @@ function ScrollTabs({ area }: { area: PlatformArea }) {
             )}
           >
             <Icon aria-hidden className="size-4" />
-            {item.label}
+            {item.label}{item.newTab && <span className="sr-only"> (abre em nova aba)</span>}
           </Link>
         );
       })}

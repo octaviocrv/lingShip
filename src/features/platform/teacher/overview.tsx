@@ -34,9 +34,9 @@ function Stat({ label, value, hint, alert = false }: { label: string; value: num
 
 function Shortcut({ href, icon: Icon, children }: { href: string; icon: LucideIcon; children: string }) {
   return (
-    <Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-[12px] px-1 text-[0.92rem] font-medium text-[#241b3a] transition-colors hover:text-[#4c1fb0]", focus)}>
+    <Link href={href} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-11 items-center gap-3 rounded-[12px] px-1 text-[0.92rem] font-medium text-[#241b3a] transition-colors hover:text-[#4c1fb0]", focus)}>
       <Icon aria-hidden className="size-[18px] text-[#5b2bd0]" strokeWidth={1.9} />
-      <span className="flex-1">{children}</span>
+      <span className="flex-1">{children}<span className="sr-only"> (abre em nova aba)</span></span>
       <ChevronRight aria-hidden className="size-4 text-[#5a5370]" />
     </Link>
   );

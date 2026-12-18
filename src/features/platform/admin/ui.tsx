@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/feedback";
 import { cn } from "@/lib/cn";
 import { int, monthLabel } from "@/lib/format";
 import type { MonthPoint } from "@/server/repositories/admin";
-import { Card, IconTile, Pill } from "../components/ui";
+import { Card, IconTile } from "../components/ui";
 
 /** Peças da área administrativa. Só apresentação: nenhuma consulta aqui. */
 
@@ -161,7 +161,3 @@ export function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
     </li>
   );
 }
-
-export const StatePill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
-  <Pill tone={ok ? "success" : "warning"}>{ok ? yes : no}</Pill>
-);

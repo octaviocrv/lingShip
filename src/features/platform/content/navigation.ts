@@ -9,7 +9,6 @@ import {
   Library,
   Route,
   Settings,
-  ShieldCheck,
   Users,
   Wallet,
   type LucideIcon,
@@ -63,7 +62,6 @@ export const teacherNavSecondary: NavItem[] = [
   { label: "Métricas", href: m.metrics, icon: LayoutDashboard },
   { label: "Financeiro", href: m.finance, icon: Wallet },
   { label: "Cadastros e acessos", href: m.students, icon: Users },
-  { label: "Sistema", href: m.system, icon: ShieldCheck },
   { label: "Ver o site", href: routes.home, icon: Globe, newTab: true },
 ];
 

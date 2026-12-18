@@ -1,5 +1,4 @@
 import "server-only";
-import { supabaseEnv } from "@/config/env";
 import type { ProductionKind } from "@/domain/types";
 import { createClient } from "../supabase/server";
 
@@ -85,11 +84,6 @@ export type AuditEvent = {
   student_name: string | null;
 };
 
-export type SecurityReport = {
-  tables: { name: string; rls: boolean; policies: number; open_policies: number }[];
-  migrations: string[];
-};
-
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(fn, args);
@@ -101,42 +95,12 @@ export const getAdminOverview = () => rpc<AdminOverview>("admin_overview");
 export const listAdminStudents = () => rpc<AdminStudent[]>("admin_students");
 export const getAdminUsers = () => rpc<AdminUser[]>("admin_users");
 export const getAuditEvents = (limit = 100) => rpc<AuditEvent[]>("admin_audit", { p_limit: limit });
-export const getSecurityReport = () => rpc<SecurityReport>("admin_security");
 
 export async function getAdminStudent(id: string): Promise<AdminStudent | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const rows = await rpc<AdminStudent[]>("admin_students", { p_id: id });
   return rows[0] ?? null;
 }
-
-/**
- * Configuração pública do Auth do projeto (endpoint aberto do Supabase): confirma de fora que o
- * cadastro livre está fechado. Falha de rede devolve null (a tela mostra "não verificado").
- */
-export type AuthPublicSettings = { signupDisabled: boolean; emailEnabled: boolean; autoconfirm: boolean };
-
-export async function getAuthPublicSettings(): Promise<AuthPublicSettings | null> {
-  if (!supabaseEnv) return null;
-  try {
-    const response = await fetch(`${supabaseEnv.url}/auth/v1/settings`, {
-      headers: { apikey: supabaseEnv.publishableKey },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
-    const json = (await response.json()) as { disable_signup?: boolean; mailer_autoconfirm?: boolean; external?: { email?: boolean } };
-    return {
-      signupDisabled: json.disable_signup === true,
-      emailEnabled: json.external?.email === true,
-      autoconfirm: json.mailer_autoconfirm === true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Há chave secreta no servidor? (só o booleano; o valor nunca é lido nem exibido) */
-export const hasSecretKey = () => Boolean(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 /** Indicadores financeiros das aulas particulares (admin_finance: só agregados, sem nomes). */
 export type AdminFinance = {

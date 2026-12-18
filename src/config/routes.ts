@@ -30,7 +30,6 @@ export const routes = {
       finance: `${management}/financeiro`,
       billing: `${management}/mensalidades`,
       billingStudent: (id: string) => `${management}/mensalidades/${id}`,
-      system: `${management}/sistema`,
     },
     student: {
       home: student,

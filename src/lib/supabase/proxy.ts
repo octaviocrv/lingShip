@@ -8,7 +8,7 @@ import { supabaseEnv } from "@/config/env";
  * Esta checagem é só OTIMISTA (para redirecionar cedo). A autorização de verdade acontece em
  * server/auth/session.ts e nas políticas RLS do banco.
  */
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, verifyProfile = false) {
   let response = NextResponse.next({ request });
   if (!supabaseEnv) return { response, isAuthenticated: false };
 
@@ -24,5 +24,13 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  return { response, isAuthenticated: Boolean(data?.claims) };
+  if (!data?.claims) return { response, isAuthenticated: false };
+  if (!verifyProfile) return { response, isAuthenticated: true };
+
+  // No login, confirme que a conta ainda existe e tem um papel ativo. Isso evita
+  // redirecionar em ciclo quem guarda um token antigo de uma conta excluída.
+  const { data: current } = await supabase.auth.getUser();
+  if (!current.user) return { response, isAuthenticated: false };
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", current.user.id).maybeSingle();
+  return { response, isAuthenticated: profile?.role === "student" || profile?.role === "teacher" };
 }

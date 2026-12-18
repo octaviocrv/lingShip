@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const { response, isAuthenticated } = await updateSession(request);
+  const { response, isAuthenticated } = await updateSession(request, pathname === routes.auth.login);
 
   if (protectedArea && !isAuthenticated) {
     const login = new URL(routes.auth.login, request.url);

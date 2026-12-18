@@ -26,7 +26,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   const { data: profile } = await supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle();
   // conta sem perfil = estado inconsistente: tratar como não autenticado
-  if (!profile) return null;
+  if (!profile || profile.role === "admin") return null;
 
   let studentId: string | null = null;
   if (profile.role === "student") {
@@ -56,8 +56,7 @@ export async function requireRole(role: Role): Promise<Session> {
 
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  // A conta administrativa antiga entra na área da professora até ser removida do Auth.
-  const allowed = role === "teacher" ? session.role === "teacher" || session.role === "admin" : session.role === role;
+  const allowed = session.role === role;
   if (!allowed) redirect(homeFor(session.role));
   return session;
 }

@@ -31,7 +31,7 @@ export async function signInAction(input: { email: string; password: string }, n
   }
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
-  if (!profile) {
+  if (!profile || profile.role === "admin") {
     await supabase.auth.signOut();
     return { ok: false, code: "unavailable", message: loginContent.errors.noProfile };
   }

@@ -516,21 +516,14 @@ await test('gestão pedagógica: vínculos entre alunos são recusados e rascunh
   await as(teacher.id,()=>q(`update public.productions set status='draft' where id=$1`,[p.id]));
   assert.equal((await as(anaUser.id,()=>q(`select id from public.productions where id=$1`,[p.id]))).length,0);
 });
-await test("mensalidades: a equipe lê e grava planos e pagamentos; aluno não vê valores", async () => {
-  await as(adminUser.id, () => q(`insert into public.student_plans (student_id, period, weekly_lessons, lessons_per_month, monthly_fee, contract_start, contract_end) values ($1,'annual',2,8,400,'2026-01-06','2027-01-06')`, [ana.id]));
-  await as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, amount_paid, paid_on) values ($1,'2026-11-01',400,400,'2026-11-05')`, [ana.id]));
-  assert.equal((await as(adminUser.id, () => q(`select * from public.student_plans`))).length, 1);
-  assert.ok((await as(adminUser.id, () => q(`select full_name from public.students`))).length >= 2, "admin lê nomes");
-  assert.equal((await as(teacher.id, () => q(`select * from public.student_plans`))).length, 1, "professora no painel técnico lê planos");
-  for (const who of [anaUser.id, betoUser.id]) {
-    assert.equal((await as(who, () => q(`select * from public.student_plans`))).length, 0, "plano invisível");
-    assert.equal((await as(who, () => q(`select * from public.payments`))).length, 0, "pagamento invisível");
+await test("financeiro: sem titular provisionada, equipe e alunos não leem nem gravam valores", async () => {
+  for (const who of [adminUser.id, teacher.id, anaUser.id]) {
+    assert.equal((await as(who, () => q(`select public.can_manage_finance() as allowed`)))[0].allowed, false);
+    assert.equal((await as(who, () => q(`select * from public.student_plans`))).length, 0);
+    assert.equal((await as(who, () => q(`select * from public.payments`))).length, 0);
+    await fails(() => as(who, () => q(`insert into public.student_plans (student_id, effective_month, monthly_fee) values ($1,'2026-11-01',400)`, [ana.id])), "plano sem titular");
   }
-  await fails(() => as(anaUser.id, () => q(`insert into public.student_plans (student_id, monthly_fee) values ($1, 1)`, [ana.id])), "aluno gravando plano");
-  // forma: mês sempre no dia 1; pago exige valor e data juntos
-  await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due) values ($1,'2026-12-05',400)`, [ana.id])), "mês fora do dia 1");
-  await fails(() => as(adminUser.id, () => q(`insert into public.payments (student_id, ref_month, amount_due, paid_on) values ($1,'2026-12-01',400,'2026-12-05')`, [ana.id])), "data sem valor pago");
-  // admin lê a agenda (e, no painel da professora, também grava, como ela)
+  assert.ok((await as(adminUser.id, () => q(`select full_name from public.students`))).length >= 2, "admin lê nomes");
   assert.ok((await as(adminUser.id, () => q(`select * from public.lesson_slots`))).length > 0, "admin lê horários");
 });
 
@@ -542,15 +535,10 @@ await test("mensalidades: recesso é gerido pela equipe e lido por todos os loga
   await fails(() => as(null, () => q(`select * from public.recess_periods`)), "anônimo");
 });
 
-await test("mensalidades: admin_finance para a equipe, com agregados e faixas de preço", async () => {
-  await as(teacher.id, () => q(`select public.admin_finance()`)); // professora no painel técnico
+await test("financeiro: RPC antiga não fica exposta à equipe", async () => {
+  await fails(() => as(teacher.id, () => q(`select public.admin_finance()`)), "professora");
+  await fails(() => as(adminUser.id, () => q(`select public.admin_finance()`)), "admin");
   await fails(() => as(anaUser.id, () => q(`select public.admin_finance()`)), "aluno");
-  await as(adminUser.id, () => q(`insert into public.student_plans (student_id, weekly_lessons, lessons_per_month, monthly_fee) values ($1,1,4,200)`, [beto.id]));
-  const [{ admin_finance: f }] = await as(adminUser.id, () => q(`select public.admin_finance()`));
-  assert.equal(Number(f.plans.monthly_expected), 600);
-  assert.equal(Number(f.plans.avg_lesson_price), 50);
-  assert.equal(f.price_bands.length, 2);
-  assert.ok(!JSON.stringify(f).includes("Ana Teste"), "sem nomes no agregado");
 });
 
 await test("aula cobrada (aviso com menos de 24h) só pode ser do tipo cancelada", async () => {

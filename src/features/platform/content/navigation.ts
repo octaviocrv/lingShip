@@ -9,7 +9,9 @@ import {
   Library,
   Route,
   Settings,
+  ShieldCheck,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -27,6 +29,7 @@ export type NavItem = {
 
 const s = routes.platform.student;
 const t = routes.platform.teacher;
+const m = routes.platform.management;
 
 /**
  * Aluno, em dois grupos:
@@ -52,10 +55,16 @@ export const teacherNav: NavItem[] = [
   { label: "Visão geral", href: t.home, icon: LayoutDashboard, exact: true },
   { label: "Conteúdos", href: t.contents, icon: Library },
   { label: "Cursos", href: t.courses, icon: BookOpen },
-  { label: "Alunos e vendas", href: t.students, icon: Users },
+  { label: "Alunos", href: t.students, icon: Users },
   { label: "Mentoria", href: t.mentoring, icon: GraduationCap },
 ];
 
 export const teacherNavSecondary: NavItem[] = [
+  { label: "Métricas", href: m.metrics, icon: LayoutDashboard },
+  { label: "Financeiro", href: m.finance, icon: Wallet },
+  { label: "Cadastros e acessos", href: m.students, icon: Users },
+  { label: "Sistema", href: m.system, icon: ShieldCheck },
   { label: "Ver o site", href: routes.home, icon: Globe, newTab: true },
 ];
+
+export const teacherNavLabels = { nav: "Plataforma", secondary: "Gestão" } as const;

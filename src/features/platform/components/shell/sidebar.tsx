@@ -11,6 +11,7 @@ import {
   studentNavLabels,
   studentNavSecondary,
   teacherNav,
+  teacherNavLabels,
   teacherNavSecondary,
   type NavItem,
 } from "../../content/navigation";
@@ -23,7 +24,7 @@ export type PlatformArea = "student" | "teacher";
  */
 const menus: Record<PlatformArea, { nav: NavItem[]; secondary: NavItem[]; labels?: { nav: string; secondary: string } }> = {
   student: { nav: studentNav, secondary: studentNavSecondary, labels: studentNavLabels },
-  teacher: { nav: teacherNav, secondary: teacherNavSecondary },
+  teacher: { nav: teacherNav, secondary: teacherNavSecondary, labels: teacherNavLabels },
 };
 
 const isActive = (pathname: string, item: NavItem) =>

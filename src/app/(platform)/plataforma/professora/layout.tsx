@@ -11,7 +11,7 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
       area="teacher"
       homeHref={routes.platform.teacher.home}
       showSearch={false}
-      user={{ name: session.fullName, role: session.role === "admin" ? "Administração" : "Professora", photo: session.avatarUrl ?? undefined, initials: initialsOf(session.fullName) }}
+      user={{ name: session.fullName, role: "Professora", photo: session.avatarUrl ?? undefined, initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>

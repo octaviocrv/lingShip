@@ -7,17 +7,31 @@
  */
 const student = "/plataforma/aluno";
 const teacher = "/plataforma/professora";
+const management = `${teacher}/gestao`;
 
 export const routes = {
   home: "/",
   auth: {
     login: "/login",
     setPassword: "/definir-senha",
+    confirm: "/auth/confirm",
   },
   /** Rotas da plataforma. */
   platform: {
     root: "/plataforma",
-    admin: { home: "/plataforma/admin" },
+    management: {
+      home: management,
+      metrics: `${management}/metricas`,
+      students: `${management}/alunos`,
+      student: (id: string) => `${management}/alunos/${id}`,
+      users: `${management}/acessos`,
+      content: `${management}/conteudo`,
+      activity: `${management}/atividade`,
+      finance: `${management}/financeiro`,
+      billing: `${management}/mensalidades`,
+      billingStudent: (id: string) => `${management}/mensalidades/${id}`,
+      system: `${management}/sistema`,
+    },
     student: {
       home: student,
       classes: `${student}/aulas`,

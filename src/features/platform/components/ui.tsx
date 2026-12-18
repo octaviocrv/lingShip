@@ -9,8 +9,10 @@ import {
   Lightbulb,
   NotebookPen,
   PenLine,
+  Search,
   type LucideIcon,
 } from "lucide-react";
+import { Spinner } from "@/components/feedback";
 import type { EditorialStatus } from "../content/catalog";
 import { cn } from "@/lib/cn";
 
@@ -102,7 +104,7 @@ export function PageHeader({
 
 /* Botões */
 
-type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost";
+type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost" | "danger" | "dangerGhost" | "dangerOutline";
 type BtnSize = "sm" | "md";
 
 const btnVariants: Record<BtnVariant, string> = {
@@ -112,6 +114,9 @@ const btnVariants: Record<BtnVariant, string> = {
   soft: "bg-surface text-purple hover:bg-lilac",
   dark: "bg-midnight text-snow hover:bg-ink-deep",
   ghost: "text-purple hover:bg-surface",
+  danger: "bg-danger text-white hover:bg-danger-hover",
+  dangerGhost: "text-danger hover:bg-danger-soft",
+  dangerOutline: "border border-danger/40 bg-card text-danger hover:bg-danger-soft",
 };
 
 const btnSizes: Record<BtnSize, string> = {
@@ -133,9 +138,12 @@ export function Btn({
   size,
   className,
   type = "button",
+  loading = false,
+  disabled,
+  children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize }) {
-  return <button type={type} className={btnClass(variant, size, className)} {...rest} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize; loading?: boolean }) {
+  return <button type={type} className={btnClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>{loading && <Spinner />}{children}</button>;
 }
 
 export function BtnLink({
@@ -356,4 +364,46 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {
   return <td className={cn("border-b border-hairline px-5 py-3.5 align-middle text-ink lg:px-6", className)}>{children}</td>;
+}
+
+type DetailsOwnProps = { label?: string; icon?: LucideIcon };
+
+export function DetailsButton({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & DetailsOwnProps) {
+  return <Btn size="sm" variant="soft" {...rest}><Icon aria-hidden />{label}</Btn>;
+}
+
+export function DetailsLink({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ComponentProps<typeof Link>, "children"> & DetailsOwnProps) {
+  return <BtnLink size="sm" variant="soft" {...rest}><Icon aria-hidden />{label}</BtnLink>;
+}
+
+export function StatCard({ icon, label, value, hint, action, tone = "purple" }: {
+  icon: LucideIcon;
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  action?: ReactNode;
+  tone?: "purple" | "success" | "orange" | "coral";
+}) {
+  return <Card as="div" className="lg:p-5">
+    <div className="flex items-center gap-3.5">
+      <IconTile icon={icon} tone={tone} />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><p className="text-[0.8rem] text-muted">{label}</p>{action}</div>
+        <p className="text-[1.45rem] font-semibold tabular-nums leading-tight text-midnight">{value}</p>
+      </div>
+    </div>
+    {hint && <p className="mt-3 text-[0.76rem] leading-relaxed text-muted">{hint}</p>}
+  </Card>;
+}
+
+export function SearchField({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
+  return <label className="flex h-10 w-full max-w-xs items-center gap-2.5 rounded-full border border-hairline bg-snow/60 px-4 focus-within:border-purple/40">
+    <Search aria-hidden className="size-4 text-muted" />
+    <span className="sr-only">{label}</span>
+    <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-[0.86rem] outline-none placeholder:text-muted/80" />
+  </label>;
+}
+
+export function DetailRow({ label, value }: { label: string; value?: string | null }) {
+  return <div><dt className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt><dd className="mt-0.5 text-ink">{value ?? <span className="text-muted">Não informado</span>}</dd></div>;
 }

@@ -49,25 +49,16 @@ export const getSession = cache(async (): Promise<Session | null> => {
  */
 export async function requireRole(role: Role): Promise<Session> {
   if (backendMode === "demo") {
-    const who = role === "teacher" ? demoTeacher : demoStudent; // demo não tem admin (requireAdmin não roda em demo)
+    const who = role === "teacher" ? demoTeacher : demoStudent;
     return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, avatarUrl: null, demo: true };
   }
   if (backendMode === "unavailable") redirect(routes.auth.login);
 
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  // A branch enxuta ainda não tem painel administrativo separado.
+  // A conta administrativa antiga entra na área da professora até ser removida do Auth.
   const allowed = role === "teacher" ? session.role === "teacher" || session.role === "admin" : session.role === role;
   if (!allowed) redirect(homeFor(session.role));
-  return session;
-}
-
-/** Exige o papel admin (administração técnica). Os demais voltam para o início do próprio papel. */
-export async function requireAdmin(): Promise<Session> {
-  if (backendMode !== "supabase") redirect(routes.auth.login);
-  const session = await getSession();
-  if (!session) redirect(routes.auth.login);
-  if (session.role !== "admin") redirect(homeFor(session.role));
   return session;
 }
 

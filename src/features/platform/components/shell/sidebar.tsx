@@ -69,6 +69,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
       href={item.href}
+      target={item.newTab ? "_blank" : undefined}
+      rel={item.newTab ? "noopener noreferrer" : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex h-11 items-center gap-3 rounded-tile px-3.5 text-[0.9rem] font-medium transition-colors",
@@ -107,6 +109,8 @@ function ScrollTabs({ area }: { area: PlatformArea }) {
           <Link
             key={item.label}
             href={item.href}
+            target={item.newTab ? "_blank" : undefined}
+            rel={item.newTab ? "noopener noreferrer" : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[0.84rem] font-medium",

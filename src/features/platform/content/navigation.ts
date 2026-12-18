@@ -1,7 +1,6 @@
 import {
   BookOpen,
   ClipboardList,
-  CircleUserRound,
   Globe,
   GraduationCap,
   FolderOpen,
@@ -25,6 +24,7 @@ export type NavItem = {
   icon: LucideIcon;
   badge?: string;
   exact?: boolean;
+  newTab?: boolean;
 };
 
 const s = routes.platform.student;
@@ -61,6 +61,5 @@ export const teacherNav: NavItem[] = [
 ];
 
 export const teacherNavSecondary: NavItem[] = [
-  { label: "Ver o site", href: routes.home, icon: Globe },
-  { label: "Ver como aluno", href: s.home, icon: CircleUserRound },
+  { label: "Ver o site", href: routes.home, icon: Globe, newTab: true },
 ];

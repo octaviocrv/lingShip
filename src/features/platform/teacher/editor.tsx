@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, ImagePlus, Link2, Plus, Tags, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, EyeOff, ImagePlus, Link2, Plus, Tags, UploadCloud, X } from "lucide-react";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import {
@@ -61,15 +61,6 @@ export function ContentEditor({ conversation, initialQuestion = "" }: { conversa
           </h1>
         </div>
         <div className="flex gap-2.5">
-          {conversation?.status === "publicado" && (
-            <Link
-              href={routes.platform.student.conversation(conversation.slug)}
-              className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.86rem] font-semibold text-purple hover:bg-surface"
-            >
-              <Eye aria-hidden className="size-4" />
-              Ver como aluno
-            </Link>
-          )}
           <Btn variant="secondary" onClick={() => notify("Rascunho salvo (demonstração).")}>
             Salvar rascunho
           </Btn>

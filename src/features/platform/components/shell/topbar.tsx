@@ -16,8 +16,8 @@ export function Topbar({
   hasNotifications = true,
 }: {
   homeHref: string;
-  searchAction: string;
-  searchPlaceholder: string;
+  searchAction?: string;
+  searchPlaceholder?: string;
   showSearch?: boolean;
   user: { name: string; role: string; initials?: string; photo?: string };
   hasNotifications?: boolean;
@@ -28,7 +28,7 @@ export function Topbar({
         <Logo />
       </Link>
 
-      {showSearch && <form action={searchAction} role="search" className="hidden min-w-0 max-w-[460px] flex-1 md:block">
+      {showSearch && searchAction && <form action={searchAction} role="search" className="hidden min-w-0 max-w-[460px] flex-1 md:block">
         <label className="flex h-12 items-center gap-3 rounded-full bg-card px-5 shadow-card ring-1 ring-transparent transition focus-within:ring-purple/30">
           <Search aria-hidden className="size-[18px] shrink-0 text-muted" />
           <span className="sr-only">Buscar</span>

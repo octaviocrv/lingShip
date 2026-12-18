@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Eye, FolderHeart, GripVertical, Link2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, FolderHeart, GripVertical, Link2, Plus, Trash2 } from "lucide-react";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { getConversation, publishedConversations, type Course, type CourseLesson } from "../content/catalog";
@@ -51,15 +51,6 @@ export function CourseBuilder({ course }: { course: Course }) {
           <h1 className="font-serif text-[clamp(1.5rem,1.15rem+1vw,2rem)] font-semibold leading-tight text-midnight">{course.title}</h1>
         </div>
         <div className="flex gap-2.5">
-          {published && (
-            <Link
-              href={routes.platform.student.course(course.slug)}
-              className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.86rem] font-semibold text-purple hover:bg-surface"
-            >
-              <Eye aria-hidden className="size-4" />
-              Ver como aluno
-            </Link>
-          )}
           <Btn variant="secondary" onClick={() => notify("Alterações salvas (demonstração).")}>
             Salvar
           </Btn>

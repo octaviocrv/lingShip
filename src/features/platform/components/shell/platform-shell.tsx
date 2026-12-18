@@ -20,8 +20,8 @@ export function PlatformShell({
   area: PlatformArea;
   homeHref: string;
   sidebarFooter?: ReactNode;
-  searchAction: string;
-  searchPlaceholder: string;
+  searchAction?: string;
+  searchPlaceholder?: string;
   showSearch?: boolean;
   user: { name: string; role: string; initials?: string; photo?: string };
   children: ReactNode;

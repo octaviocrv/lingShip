@@ -24,7 +24,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const userId = data?.claims?.sub;
   if (!userId) return null;
 
-  const { data: profile } = await supabase.from("profiles").select("role, full_name, email").eq("id", userId).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle();
   // conta sem perfil = estado inconsistente: tratar como não autenticado
   if (!profile) return null;
 
@@ -34,7 +34,13 @@ export const getSession = cache(async (): Promise<Session | null> => {
     studentId = student?.id ?? null;
   }
 
-  return { userId, role: profile.role as Role, fullName: profile.full_name, email: profile.email, studentId, demo: false };
+  let avatarUrl: string | null = null;
+  if (profile.avatar_path) {
+    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 60 * 60 * 3);
+    avatarUrl = signed?.signedUrl ?? null;
+  }
+
+  return { userId, role: profile.role as Role, fullName: profile.full_name, email: profile.email, studentId, avatarUrl, demo: false };
 });
 
 /**
@@ -44,7 +50,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export async function requireRole(role: Role): Promise<Session> {
   if (backendMode === "demo") {
     const who = role === "teacher" ? demoTeacher : demoStudent; // demo não tem admin (requireAdmin não roda em demo)
-    return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, demo: true };
+    return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, avatarUrl: null, demo: true };
   }
   if (backendMode === "unavailable") redirect(routes.auth.login);
 
@@ -62,6 +68,15 @@ export async function requireAdmin(): Promise<Session> {
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
   if (session.role !== "admin") redirect(homeFor(session.role));
+  return session;
+}
+
+/** Conta logada de qualquer papel, para alterações do próprio perfil. */
+export async function requireMember(): Promise<Session> {
+  if (backendMode === "demo") return requireRole("student");
+  if (backendMode === "unavailable") redirect(routes.auth.login);
+  const session = await getSession();
+  if (!session) redirect(routes.auth.login);
   return session;
 }
 

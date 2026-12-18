@@ -228,6 +228,7 @@ export function Avatar({
         alt={alt}
         width={px}
         height={px}
+        unoptimized={src.startsWith("http")}
         className={cn("shrink-0 rounded-full object-cover ring-2 ring-white", dim, className)}
       />
     );

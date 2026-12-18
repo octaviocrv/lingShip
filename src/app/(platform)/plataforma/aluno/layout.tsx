@@ -11,7 +11,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
       area="student"
       homeHref={routes.platform.student.home}
       showSearch={false}
-      user={{ name: session.fullName, role: "Aluno", initials: initialsOf(session.fullName) }}
+      user={{ name: session.fullName, role: "Aluno", photo: session.avatarUrl ?? undefined, initials: initialsOf(session.fullName) }}
     >
       {children}
     </PlatformShell>

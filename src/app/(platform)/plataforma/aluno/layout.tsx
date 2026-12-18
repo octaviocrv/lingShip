@@ -10,8 +10,6 @@ export default async function StudentLayout({ children }: { children: ReactNode 
     <PlatformShell
       area="student"
       homeHref={routes.platform.student.home}
-      searchAction={routes.platform.student.conversations}
-      searchPlaceholder="Busque com suas palavras: “como sair do good”"
       showSearch={false}
       user={{ name: session.fullName, role: "Aluno", initials: initialsOf(session.fullName) }}
     >

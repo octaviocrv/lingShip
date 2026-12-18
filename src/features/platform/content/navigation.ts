@@ -7,11 +7,9 @@ import {
   House,
   LayoutDashboard,
   Library,
-  MessagesSquare,
   Route,
   Settings,
   Users,
-  Video,
   type LucideIcon,
 } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -32,16 +30,14 @@ const t = routes.platform.teacher;
 
 /**
  * Aluno, em dois grupos:
- * - Estudar: onde o aluno aprende (continuar, cursos, conversas, o próprio percurso);
+ * - Estudar: onde o aluno encontra cursos, exercícios, materiais e seu percurso;
  * - Sua conta: oferta e administração (mentoria, compras, configurações).
  */
 export const studentNav: NavItem[] = [
   { label: "Início", href: s.home, icon: House, exact: true },
-  { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
+  { label: "Meus cursos", short: "Cursos", href: s.courses, icon: BookOpen },
   { label: "Exercícios", short: "Práticas", href: s.exercises, icon: ClipboardList },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
-  { label: "Meus cursos", short: "Cursos", href: s.courses, icon: BookOpen },
-  { label: "Conversas", href: s.conversations, icon: MessagesSquare },
   { label: "Meu percurso", short: "Percurso", href: s.journey, icon: Route },
 ];
 

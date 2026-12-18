@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, CalendarOff, ClipboardList, FileText, Layers3, Megaphone, Route, Sparkles, UserRound, UsersRound, Video, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CalendarOff, ClipboardList, FileText, Megaphone, Route, Sparkles, UserRound, UsersRound, Wrench } from "lucide-react";
 import { routes } from "@/config/routes";
 import { announcements } from "../content/announcements";
 import { BtnLink, Card, IconTile, Pill } from "../components/ui";
@@ -21,7 +21,7 @@ export function StudentHome() {
         </div>
 
         <aside className="space-y-5" aria-label="Agenda e atividades">
-          <EmptyStatus icon={CalendarDays} title="Próxima aula" message="Nenhuma aula agendada" />
+          <EmptyStatus icon={BookOpen} title="Seus cursos" message="Nenhum curso liberado ainda" />
           <EmptyStatus icon={ClipboardList} title="Atividades" message="Nenhuma atividade disponível no momento" />
           <EmptyStatus icon={UsersRound} title="Encontros" message="Nenhum encontro programado" />
         </aside>
@@ -88,15 +88,15 @@ function WelcomeHero() {
           Que bom ter você aqui.
         </h1>
         <p className="mt-4 max-w-xl text-[1rem] leading-relaxed text-muted sm:text-[1.05rem]">
-          Aqui você encontra aulas, materiais e o que for construindo ao longo do caminho. Comece por onde fizer sentido para você.
+          Aqui você encontra cursos, materiais e o que for construindo ao longo do caminho. Comece por onde fizer sentido para você.
         </p>
         <div className="mt-7 flex flex-wrap gap-2.5">
-          <BtnLink href={s.conversations} variant="dark">
-            Começar pelas conversas
+          <BtnLink href={s.courses} variant="dark">
+            Ver meus cursos
             <ArrowRight aria-hidden />
           </BtnLink>
-          <BtnLink href={s.courses} variant="secondary" className="border-transparent bg-white/70">
-            Ver cursos e aulas
+          <BtnLink href={s.exercises} variant="secondary" className="border-transparent bg-white/70">
+            Ver exercícios
           </BtnLink>
         </div>
       </div>
@@ -115,9 +115,9 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
 
 function StudentSpace() {
   const destinations = [
-    { icon: Video, title: "Minhas aulas", description: "Aulas e gravações", href: s.classes },
+    { icon: BookOpen, title: "Meus cursos", description: "Cursos e aulas", href: s.courses },
+    { icon: ClipboardList, title: "Exercícios", description: "Atividades e entregas", href: s.exercises },
     { icon: FileText, title: "Materiais", description: "Arquivos, textos e links", href: s.materials },
-    { icon: Layers3, title: "Minhas revisões", description: "Vocabulário e flashcards", href: s.conversations },
     { icon: Route, title: "Meu percurso", description: "Sua evolução", href: s.journey },
   ];
 

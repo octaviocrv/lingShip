@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, CheckCircle2, GraduationCap, Pencil, Plus, Users, Wallet } from "lucide-react";
+import { BookOpen, CheckCircle2, GraduationCap, Pencil, Users, Wallet } from "lucide-react";
 import { routes } from "@/config/routes";
 import { brl, brlShort, int } from "@/lib/format";
 import { courses } from "../content/catalog";
-import { Btn, BtnLink, Card, PageHeader, Pill } from "../components/ui";
+import { BtnLink, Card, PageHeader, Pill } from "../components/ui";
 
 export function TeacherCourses() {
   return (
@@ -12,14 +12,9 @@ export function TeacherCourses() {
       <PageHeader
         title="Cursos"
         description="Monte e reorganize cursos a partir das conversas do acervo."
-        actions={
-          <Btn>
-            <Plus aria-hidden />
-            Novo curso
-          </Btn>
-        }
       />
       <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
+        {courses.length === 0 && <Card><h2 className="font-serif text-xl font-semibold text-midnight">Nenhum curso cadastrado</h2><p className="mt-2 text-sm text-muted">Os cursos aparecerão aqui quando forem cadastrados.</p></Card>}
         {courses.map((c) => (
           <Card key={c.slug} as="article" className="flex flex-col p-0 lg:p-0">
             <div className="relative aspect-[16/8] overflow-hidden rounded-t-box">

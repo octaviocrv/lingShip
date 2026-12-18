@@ -25,6 +25,7 @@ export function MyCourses() {
       />
 
       <div className="space-y-6">
+        {mine.length === 0 && <Card><p className="font-serif text-xl font-semibold text-midnight">Nenhum curso disponível ainda</p><p className="mt-2 text-sm text-muted">Seus cursos aparecerão aqui quando forem publicados e liberados para você.</p></Card>}
         {mine.map((view) => (
           <CourseCard key={view.course.slug} view={view} variant="row" />
         ))}

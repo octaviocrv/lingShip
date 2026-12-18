@@ -1,7 +1,6 @@
 import { ArrowRight, CalendarDays, CalendarOff, ClipboardList, FileText, Layers3, Megaphone, Route, Sparkles, UserRound, UsersRound, Video, Wrench } from "lucide-react";
 import { routes } from "@/config/routes";
 import { announcements } from "../content/announcements";
-import { student } from "../content/student";
 import { BtnLink, Card, IconTile, Pill } from "../components/ui";
 
 const s = routes.platform.student;
@@ -49,6 +48,7 @@ function Announcements() {
         <Pill tone="purple" icon={Megaphone}>{announcements.length} avisos</Pill>
       </div>
       <Card className="overflow-hidden p-0">
+        {announcements.length === 0 && <p className="p-6 text-sm text-muted">Nenhum recado publicado.</p>}
         <ul className="divide-y divide-hairline">
           {announcements.map((announcement) => {
             const item = meta[announcement.kind];
@@ -81,9 +81,9 @@ function WelcomeHero() {
       </span>
       <div className="relative max-w-2xl">
         <Pill tone="solid" icon={Sparkles}>
-          Seu acesso está ativo
+          Boas-vindas
         </Pill>
-        <p className="mt-6 text-[0.95rem] text-ink">Olá, {student.firstName}.</p>
+        <p className="mt-6 text-[0.95rem] text-ink">Olá.</p>
         <h1 id="boas-vindas" className="mt-2 font-serif text-[clamp(2rem,1.3rem+2vw,3.25rem)] font-semibold leading-[1.06] text-midnight">
           Que bom ter você aqui.
         </h1>

@@ -34,7 +34,7 @@ export function Sidebar({ homeHref, area, footer }: { homeHref: string; area: Pl
   const pathname = usePathname();
   const { nav, secondary, labels } = menus[area];
   return (
-    <aside className="sticky top-[var(--demo-bar-h,0px)] hidden h-[calc(100svh-var(--demo-bar-h,0px))] w-[264px] shrink-0 flex-col border-r border-hairline bg-card px-5 pb-6 pt-7 lg:flex">
+    <aside className="sticky top-0 hidden h-svh w-[264px] shrink-0 flex-col border-r border-hairline bg-card px-5 pb-6 pt-7 lg:flex">
       <Link href={homeHref} className="mb-9 inline-flex self-start rounded-xl px-2">
         <Logo />
       </Link>

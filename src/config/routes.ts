@@ -12,17 +12,18 @@ export const routes = {
   home: "/",
   auth: {
     login: "/login",
+    setPassword: "/definir-senha",
   },
-  /** Plataforma (protótipo de demonstração, dados fictícios). */
+  /** Rotas da plataforma. */
   platform: {
     root: "/plataforma",
+    admin: { home: "/plataforma/admin" },
     student: {
       home: student,
       classes: `${student}/aulas`,
       exercises: `${student}/exercicios`,
       exercise: (id: string) => `${student}/exercicios/${id}`,
       materials: `${student}/materiais`,
-      explore: `${student}/explorar`,
       conversations: `${student}/conversas`,
       conversation: (slug: string) => `${student}/conversas/${slug}`,
       courses: `${student}/cursos`,

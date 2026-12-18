@@ -2,7 +2,6 @@ import {
   BookOpen,
   ClipboardList,
   CircleUserRound,
-  Compass,
   Globe,
   GraduationCap,
   FolderOpen,
@@ -41,7 +40,6 @@ export const studentNav: NavItem[] = [
   { label: "Minhas aulas", short: "Aulas", href: s.classes, icon: Video },
   { label: "Exercícios", short: "Práticas", href: s.exercises, icon: ClipboardList },
   { label: "Materiais", short: "Materiais", href: s.materials, icon: FolderOpen },
-  { label: "Explorar", short: "Explorar", href: s.explore, icon: Compass },
   { label: "Meus cursos", short: "Cursos", href: s.courses, icon: BookOpen },
   { label: "Conversas", href: s.conversations, icon: MessagesSquare },
   { label: "Meu percurso", short: "Percurso", href: s.journey, icon: Route },
@@ -59,7 +57,7 @@ export const teacherNav: NavItem[] = [
   { label: "Conteúdos", href: t.contents, icon: Library },
   { label: "Cursos", href: t.courses, icon: BookOpen },
   { label: "Alunos e vendas", href: t.students, icon: Users },
-  { label: "Mentoria", href: t.mentoring, icon: GraduationCap, badge: "3" },
+  { label: "Mentoria", href: t.mentoring, icon: GraduationCap },
 ];
 
 export const teacherNavSecondary: NavItem[] = [

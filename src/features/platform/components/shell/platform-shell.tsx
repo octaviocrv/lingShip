@@ -27,7 +27,7 @@ export function PlatformShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100svh-var(--demo-bar-h,0px))] bg-canvas">
+    <div className="flex min-h-svh bg-canvas">
       <Sidebar homeHref={homeHref} area={area} footer={sidebarFooter} />
       {/* aluno: espaço para a barra de abas fixa embaixo no celular */}
       <div className={cn("min-w-0 flex-1 px-4 pb-16 sm:px-6 lg:px-10 2xl:px-14", area === "student" && "max-lg:pb-28")}>

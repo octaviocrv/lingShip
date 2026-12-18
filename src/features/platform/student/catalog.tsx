@@ -166,9 +166,9 @@ export function Catalog({ initialQuery = "", initialSituation }: { initialQuery?
           <span className="grid size-14 place-items-center rounded-full bg-surface text-purple">
             <SearchX aria-hidden className="size-6" />
           </span>
-          <p className="mt-5 font-serif text-[1.25rem] font-semibold text-midnight">Ainda não temos uma conversa sobre isso.</p>
+          <p className="mt-5 font-serif text-[1.25rem] font-semibold text-midnight">Nenhuma conversa disponível ainda.</p>
           <p className="mt-2 max-w-md text-[0.9rem] leading-relaxed text-muted">
-            Sua busca fica registrada para a Vanessa. As perguntas mais procuradas viram as próximas conversas.
+            As conversas aparecerão aqui quando forem publicadas.
           </p>
           <button
             type="button"

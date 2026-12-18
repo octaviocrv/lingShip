@@ -24,24 +24,6 @@ export const messages = {
       description: "O endereço pode ter mudado ou a página não existe mais. Volte ao início e continue de lá.",
     },
   },
-  /** Recurso ainda não ligado: o botão aparece, mas só avisa (toast "info"). */
-  notImplemented: {
-    title: "Ainda não implementado",
-    description: "Essa função ainda não está disponível. Assim que estiver pronta, ela aparece aqui.",
-  },
-  lesson: {
-    noLinkTitle: "Não é possível abrir a aula",
-    /** `name` = primeiro nome do aluno */
-    noLink: (name: string) => `O link da aula de ${name} ainda não foi criado. Cadastre o link do Google Meet para poder entrar.`,
-    conflictTitle: "Não foi possível agendar a aula",
-    /** `when` = "quinta (11/12), às 10h" */
-    conflict: (name: string, when: string) => `Você já tem uma aula com ${name} ${when}. Escolha outro horário ou remarque a existente.`,
-    conflictAction: "Escolher outro horário",
-    saveLinkFailedTitle: "Não foi possível salvar o link",
-    linkSaved: "Link da aula salvo",
-    agendaFailedTitle: "Não foi possível carregar a agenda",
-    agendaFailed: "Ocorreu um problema ao buscar suas aulas. Tente novamente.",
-  },
   loading: {
     default: "Carregando",
     saving: "Salvando",
@@ -57,11 +39,11 @@ export const messages = {
     },
     productions: {
       title: "Nada por aqui ainda",
-      description: "Registre sua primeira prática ao lado, ou aguarde a Vanessa publicar as dos seus encontros.",
+      description: "Registre sua primeira produção ao lado, ou aguarde a Vanessa publicar as dos seus encontros.",
     },
     timeline: {
       title: "Nenhum encontro registrado",
-      description: "Quando houver um encontro, ele aparece aqui com o que foi feito.",
+      description: "Quando houver um encontro, ele aparece aqui com o que foi produzido.",
     },
     activity: {
       title: "Nenhuma alteração registrada",

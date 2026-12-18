@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Camera, Trash2 } from "lucide-react";
 import type { ActionState } from "@/domain/types";
 import { ActionFeedback } from "@/components/feedback";
@@ -25,6 +26,7 @@ async function shrink(file: File): Promise<File> {
 
 /** Foto de perfil (aluno e equipe): escolher, trocar e remover. */
 export function AvatarForm({ initials, name, photoUrl }: { initials: string; name: string; photoUrl: string | null }) {
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
   const [state, setState] = useState<ActionState>(null);
@@ -36,7 +38,9 @@ export function AvatarForm({ initials, name, photoUrl }: { initials: string; nam
       try {
         const fd = new FormData();
         fd.set("photo", await shrink(file));
-        setState(await updateMyAvatarAction(null, fd));
+        const result = await updateMyAvatarAction(null, fd);
+        setState(result);
+        if (result?.ok) router.refresh();
       } catch {
         setState({ ok: false, message: "Não foi possível ler essa imagem. Tente outra." });
       }
@@ -50,12 +54,16 @@ export function AvatarForm({ initials, name, photoUrl }: { initials: string; nam
         <Avatar src={photoUrl ?? undefined} initials={initials} alt={photoUrl ? name : undefined} size="lg" />
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" id="avatar-file" onChange={(e) => onPick(e.target.files?.[0])} />
-          <Btn type="button" size="sm" variant="secondary" loading={pending} onClick={() => input.current?.click()}>
+          <Btn type="button" size="sm" variant="secondary" disabled={pending} onClick={() => input.current?.click()}>
             <Camera aria-hidden />
             {photoUrl ? "Trocar foto" : "Enviar foto"}
           </Btn>
           {photoUrl && (
-            <Btn type="button" size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => setState(await removeMyAvatarAction()))}>
+            <Btn type="button" size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => {
+              const result = await removeMyAvatarAction();
+              setState(result);
+              if (result?.ok) router.refresh();
+            })}>
               <Trash2 aria-hidden />
               Remover
             </Btn>

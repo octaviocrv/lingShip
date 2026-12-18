@@ -2,7 +2,6 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
   CheckCircle2,
   CircleDashed,
   Clapperboard,
@@ -10,10 +9,8 @@ import {
   Lightbulb,
   NotebookPen,
   PenLine,
-  Search,
   type LucideIcon,
 } from "lucide-react";
-import { Spinner } from "@/components/feedback";
 import type { EditorialStatus } from "../content/catalog";
 import { cn } from "@/lib/cn";
 
@@ -52,11 +49,11 @@ export function CardHeader({
   return (
     <div className={cn("mb-5 flex items-start justify-between gap-4", className)}>
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2.5 font-sans text-[1.1rem] font-semibold leading-tight text-[#241b3a]">
+        <h2 className="flex items-center gap-2.5 font-sans text-[1rem] font-semibold leading-tight text-midnight">
           {Icon && <Icon aria-hidden className="size-[18px] text-purple" strokeWidth={2} />}
           {title}
         </h2>
-        {description && <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{description}</p>}
+        {description && <p className="mt-1.5 text-[0.82rem] leading-relaxed text-muted">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -83,24 +80,20 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
-  below,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   eyebrow?: ReactNode;
-  /** logo abaixo da descrição, na mesma coluna (ex.: a categoria do aluno) */
-  below?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 max-w-3xl">
         {eyebrow && <div className="mb-2 text-[0.78rem] font-semibold text-purple">{eyebrow}</div>}
-        <h1 className="font-sans text-[2rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#241b3a]">
+        <h1 className="font-serif text-[clamp(1.6rem,1.2rem+1.1vw,2.15rem)] font-semibold leading-[1.15] text-midnight">
           {title}
         </h1>
-        {description && <p className="mt-1.5 text-[0.95rem] text-[#5a5370]">{description}</p>}
-        {below}
+        {description && <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
@@ -109,27 +102,21 @@ export function PageHeader({
 
 /* Botões */
 
-type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost" | "danger" | "dangerGhost" | "dangerOutline";
-type BtnSize = "sm" | "md" | "lg";
+type BtnVariant = "primary" | "secondary" | "soft" | "dark" | "ghost";
+type BtnSize = "sm" | "md";
 
 const btnVariants: Record<BtnVariant, string> = {
-  // laranja escuro (#c2410c) com texto branco: contraste de 5,2:1 e o mesmo botão da Visão geral
-  primary: "bg-orange-deep text-white shadow-[0_2px_6px_-2px_rgb(194_65_12/0.35)] hover:bg-[#9a3412]",
+  // laranja com texto grafite: o mesmo par dos botões do site e do login
+  primary: "bg-orange text-midnight shadow-[0_8px_20px_-8px_rgb(249_115_22/0.6)] hover:bg-orange-hover",
   secondary: "border border-hairline bg-card text-midnight hover:border-purple/30 hover:bg-snow",
   soft: "bg-surface text-purple hover:bg-lilac",
   dark: "bg-midnight text-snow hover:bg-ink-deep",
   ghost: "text-purple hover:bg-surface",
-  // ação destrutiva: vermelho. Preenchido = confirmar; texto/contorno = o gatilho que abre a confirmação
-  danger: "bg-danger text-white hover:bg-danger-hover",
-  dangerGhost: "text-danger hover:bg-danger-soft",
-  dangerOutline: "border border-danger/40 bg-card text-danger hover:bg-danger-soft",
 };
 
 const btnSizes: Record<BtnSize, string> = {
   sm: "h-9 px-4 text-[0.8rem]",
   md: "h-11 px-5 text-[0.86rem]",
-  /** destaque do cabeçalho da página (ex.: Agendar aula) */
-  lg: "h-12 px-6 text-[0.95rem]",
 };
 
 export function btnClass(variant: BtnVariant = "primary", size: BtnSize = "md", className?: string) {
@@ -146,17 +133,9 @@ export function Btn({
   size,
   className,
   type = "button",
-  loading = false,
-  children,
-  disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize; /** mostra o carregando e bloqueia o clique */ loading?: boolean }) {
-  return (
-    <button type={type} className={btnClass(variant, size, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
-      {loading && <Spinner />}
-      {children}
-    </button>
-  );
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: BtnSize }) {
+  return <button type={type} className={btnClass(variant, size, className)} {...rest} />;
 }
 
 export function BtnLink({
@@ -166,44 +145,6 @@ export function BtnLink({
   ...rest
 }: ComponentProps<typeof Link> & { variant?: BtnVariant; size?: BtnSize }) {
   return <Link className={btnClass(variant, size, className)} {...rest} />;
-}
-
-/*
- * Quem abre algo (ficha, detalhes, modal) tem sempre um botão visível: nunca só o nome ou a linha
- * clicável. `DetailsButton` abre um modal ou ação na mesma tela; `DetailsLink` leva a outra página.
- * O texto padrão é "Ver detalhes"; troque `label` quando a ação for mais específica (Corrigir, Abrir).
- */
-type DetailsOwnProps = { label?: string; icon?: LucideIcon };
-
-export function DetailsButton({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & DetailsOwnProps) {
-  return (
-    <Btn size="sm" variant="soft" {...rest}>
-      <Icon aria-hidden />
-      {label}
-    </Btn>
-  );
-}
-
-export function DetailsLink({ label = "Ver detalhes", icon: Icon = Eye, ...rest }: Omit<ComponentProps<typeof Link>, "children"> & DetailsOwnProps) {
-  return (
-    <BtnLink size="sm" variant="soft" {...rest}>
-      <Icon aria-hidden />
-      {label}
-    </BtnLink>
-  );
-}
-
-/**
- * Indicação visual ("Abrir →") para cartões inteiros clicáveis (link esticado sobre o cartão).
- * Não é um controle: o link do título é quem recebe o clique e o foco. O cartão precisa da classe `group`.
- */
-export function OpenCue({ label = "Abrir" }: { label?: string }) {
-  return (
-    <span aria-hidden className="inline-flex items-center gap-1 text-[0.8rem] font-semibold text-purple">
-      {label}
-      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-    </span>
-  );
 }
 
 /* Selos */
@@ -415,64 +356,4 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {
   return <td className={cn("border-b border-hairline px-5 py-3.5 align-middle text-ink lg:px-6", className)}>{children}</td>;
-}
-
-/** Cartão de número: ícone, rótulo, valor e uma linha de apoio. */
-export function StatCard({
-  icon,
-  label,
-  value,
-  hint,
-  action,
-  tone = "purple",
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  action?: ReactNode;
-  tone?: "purple" | "success" | "orange" | "coral";
-}) {
-  return (
-    <Card as="div" className="lg:p-5">
-      <div className="flex items-center gap-3.5">
-        <IconTile icon={icon} tone={tone} />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-[0.8rem] text-muted">{label}</p>
-            {action}
-          </div>
-          <p className="text-[1.45rem] font-semibold tabular-nums leading-tight text-midnight">{value}</p>
-        </div>
-      </div>
-      {hint && <p className="mt-3 text-[0.76rem] leading-relaxed text-muted">{hint}</p>}
-    </Card>
-  );
-}
-
-/** Campo de busca padrão das listas (filtro local por texto). */
-export function SearchField({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="flex h-10 w-full max-w-xs items-center gap-2.5 rounded-full border border-hairline bg-snow/60 px-4 focus-within:border-purple/40">
-      <Search aria-hidden className="size-4 text-muted" />
-      <span className="sr-only">{label}</span>
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="h-full min-w-0 flex-1 bg-transparent text-[0.86rem] outline-none placeholder:text-muted/80"
-      />
-    </label>
-  );
-}
-
-/** Par rótulo/valor das fichas (dentro de um <dl>). Sem valor, mostra "Não informado". */
-export function DetailRow({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div>
-      <dt className="text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt>
-      <dd className="mt-0.5 text-ink">{value ?? <span className="text-muted">Não informado</span>}</dd>
-    </div>
-  );
 }

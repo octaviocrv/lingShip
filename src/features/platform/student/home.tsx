@@ -1,7 +1,6 @@
-import { ArrowRight, CalendarDays, CalendarOff, ClipboardList, FileText, Layers3, Megaphone, Route, Sparkles, UserRound, UsersRound, Video, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CalendarOff, ClipboardList, FileText, Megaphone, Route, Sparkles, UserRound, UsersRound, Wrench } from "lucide-react";
 import { routes } from "@/config/routes";
 import { announcements } from "../content/announcements";
-import { student } from "../content/student";
 import { BtnLink, Card, IconTile, Pill } from "../components/ui";
 
 const s = routes.platform.student;
@@ -22,7 +21,7 @@ export function StudentHome() {
         </div>
 
         <aside className="space-y-5" aria-label="Agenda e atividades">
-          <EmptyStatus icon={CalendarDays} title="Próxima aula" message="Nenhuma aula agendada" />
+          <EmptyStatus icon={BookOpen} title="Seus cursos" message="Nenhum curso liberado ainda" />
           <EmptyStatus icon={ClipboardList} title="Atividades" message="Nenhuma atividade disponível no momento" />
           <EmptyStatus icon={UsersRound} title="Encontros" message="Nenhum encontro programado" />
         </aside>
@@ -49,6 +48,7 @@ function Announcements() {
         <Pill tone="purple" icon={Megaphone}>{announcements.length} avisos</Pill>
       </div>
       <Card className="overflow-hidden p-0">
+        {announcements.length === 0 && <p className="p-6 text-sm text-muted">Nenhum recado publicado.</p>}
         <ul className="divide-y divide-hairline">
           {announcements.map((announcement) => {
             const item = meta[announcement.kind];
@@ -81,22 +81,22 @@ function WelcomeHero() {
       </span>
       <div className="relative max-w-2xl">
         <Pill tone="solid" icon={Sparkles}>
-          Seu acesso está ativo
+          Boas-vindas
         </Pill>
-        <p className="mt-6 text-[0.95rem] text-ink">Olá, {student.firstName}.</p>
+        <p className="mt-6 text-[0.95rem] text-ink">Olá.</p>
         <h1 id="boas-vindas" className="mt-2 font-serif text-[clamp(2rem,1.3rem+2vw,3.25rem)] font-semibold leading-[1.06] text-midnight">
           Que bom ter você aqui.
         </h1>
         <p className="mt-4 max-w-xl text-[1rem] leading-relaxed text-muted sm:text-[1.05rem]">
-          Aqui você encontra aulas, materiais e o que for construindo ao longo do caminho. Comece por onde fizer sentido para você.
+          Aqui você encontra cursos, materiais e o que for construindo ao longo do caminho. Comece por onde fizer sentido para você.
         </p>
         <div className="mt-7 flex flex-wrap gap-2.5">
-          <BtnLink href={s.conversations} variant="dark">
-            Começar pelas conversas
+          <BtnLink href={s.courses} variant="dark">
+            Ver meus cursos
             <ArrowRight aria-hidden />
           </BtnLink>
-          <BtnLink href={s.courses} variant="secondary" className="border-transparent bg-white/70">
-            Ver cursos e aulas
+          <BtnLink href={s.exercises} variant="secondary" className="border-transparent bg-white/70">
+            Ver exercícios
           </BtnLink>
         </div>
       </div>
@@ -115,9 +115,9 @@ function SectionTitle({ id, children }: { id: string; children: string }) {
 
 function StudentSpace() {
   const destinations = [
-    { icon: Video, title: "Minhas aulas", description: "Aulas e gravações", href: s.classes },
+    { icon: BookOpen, title: "Meus cursos", description: "Cursos e aulas", href: s.courses },
+    { icon: ClipboardList, title: "Exercícios", description: "Atividades e entregas", href: s.exercises },
     { icon: FileText, title: "Materiais", description: "Arquivos, textos e links", href: s.materials },
-    { icon: Layers3, title: "Minhas revisões", description: "Vocabulário e flashcards", href: s.conversations },
     { icon: Route, title: "Meu percurso", description: "Sua evolução", href: s.journey },
   ];
 
@@ -125,7 +125,7 @@ function StudentSpace() {
     <section aria-labelledby="seu-espaco">
       <SectionTitle id="seu-espaco">Seu espaço</SectionTitle>
       <p className="mt-3 max-w-2xl text-[0.92rem] leading-relaxed text-muted">
-        Suas aulas, materiais e práticas vão aparecer aqui conforme você usar a plataforma.
+        Suas aulas, materiais e produções vão aparecer aqui conforme você usar a plataforma.
       </p>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {destinations.map(({ icon, title, description, href }) => (

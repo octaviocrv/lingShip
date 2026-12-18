@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
-import { TeacherCoursePage } from "@/features/platform/courses/teacher-course-page";
+import { notFound } from "next/navigation";
+import { courses, getCourse } from "@/features/platform/content/catalog";
+import { CourseBuilder } from "@/features/platform/teacher/course-builder";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const metadata: Metadata = { title: "Montagem do curso" };
+export function generateStaticParams() {
+  return courses.map((c) => ({ slug: c.slug }));
+}
 
-/** `slug` é o id do curso (uuid). */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: `Curso · ${getCourse((await params).slug)?.title ?? ""}` };
+}
+
 export default async function Page({ params }: Props) {
-  return <TeacherCoursePage courseId={(await params).slug} />;
+  const course = getCourse((await params).slug);
+  if (!course) notFound();
+  return <CourseBuilder course={course} />;
 }

@@ -22,7 +22,5 @@ export const newPasswordSchema = z
 /** Aceita só caminhos internos da plataforma (evita redirecionar para site de terceiros). */
 export function safeNext(next: string | null | undefined): string | null {
   if (!next) return null;
-  // /aula/<endereço> é a entrada da aula particular: depois do login o aluno segue direto para ela
-  const allowed = next.startsWith("/plataforma") || /^\/aula\/[a-z0-9-]+$/.test(next);
-  return allowed && !next.startsWith("//") && !next.includes("\\") ? next : null;
+  return next.startsWith("/plataforma") && !next.startsWith("//") && !next.includes("\\") ? next : null;
 }

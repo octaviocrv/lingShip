@@ -17,7 +17,7 @@ export function NameForm({ fullName }: { fullName: string }) {
       <Field label="Nome" htmlFor="settings-name" error={errors.fullName}>
         <input id="settings-name" name="fullName" defaultValue={fullName} autoComplete="name" maxLength={120} className={inputClass} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "settings-name-erro" : undefined} />
       </Field>
-      <Btn type="submit" size="sm" loading={pending}>
+      <Btn type="submit" size="sm" disabled={pending}>
         {pending ? "Salvando" : "Salvar nome"}
       </Btn>
       <ActionFeedback state={state} />
@@ -48,7 +48,7 @@ export function PasswordForm() {
       {field("current", "Senha atual", "current-password")}
       {field("next", "Nova senha", "new-password")}
       {field("confirm", "Repita a nova senha", "new-password")}
-      <Btn type="submit" size="sm" loading={pending}>
+      <Btn type="submit" size="sm" disabled={pending}>
         {pending ? "Trocando" : "Trocar senha"}
       </Btn>
       <ActionFeedback state={state} />

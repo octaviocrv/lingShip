@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
-import { CoursePage } from "@/features/platform/courses/student-courses";
+import { notFound } from "next/navigation";
+import { courses, getCourse } from "@/features/platform/content/catalog";
+import { CoursePage } from "@/features/platform/student/courses";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const metadata: Metadata = { title: "Curso" };
+export function generateStaticParams() {
+  return courses.filter((c) => c.status === "publicado").map((c) => ({ slug: c.slug }));
+}
 
-/** `slug` é o id do curso (uuid). O banco só devolve o curso se estiver publicado e liberado para o aluno. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: getCourse((await params).slug)?.title ?? "Curso" };
+}
+
 export default async function Page({ params }: Props) {
-  return <CoursePage courseId={(await params).slug} />;
+  const course = getCourse((await params).slug);
+  if (!course || course.status !== "publicado") notFound();
+  return <CoursePage course={course} />;
 }

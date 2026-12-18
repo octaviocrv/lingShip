@@ -26,23 +26,3 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
-
-# Supabase: estado local do CLI e DADOS REAIS DE ALUNOS (este repositório é público: nunca versionar)
-supabase/.temp/
-supabase/.branches/
-supabase/seed/real/
-
-# Registro de contas com e-mails de pessoas reais (repositório público)
-docs/USUARIOS_E_ACESSOS.md
-
-# cookie jar de testes com curl (contém sessão)
-/-X
-
-# Referência interna com dados financeiros individuais
-docs/gestao-financeira-alunos.md
-
-# Arquivo local do projeto antigo com documentos e dados reais de alunos
-docs/DoctsdoProjetoAntigo/
-
-# Documentos privados locais: alunos, financeiro nominal e protótipos com dados reais
-docs/_privado/

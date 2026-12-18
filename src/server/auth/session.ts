@@ -1,5 +1,4 @@
 import "server-only";
-import { timed } from "../perf";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { backendMode } from "@/config/env";
@@ -11,13 +10,7 @@ import { createClient } from "../supabase/server";
 
 /** Início de cada papel. */
 export const homeFor = (role: Role) =>
-  role === "teacher" ? routes.platform.teacher.home : role === "admin" ? routes.platform.admin.home : routes.platform.student.home;
-
-/**
- * Equipe = professora e administração técnica. Os papéis continuam separados (cada um abre no
- * próprio painel), mas a equipe entra nos dois painéis: a separação é de PAINEL, não de permissão.
- */
-export const isStaff = (role: Role) => role === "teacher" || role === "admin";
+  role === "student" ? routes.platform.student.home : routes.platform.teacher.home;
 
 /**
  * Sessão do usuário atual, ou null. É a ÚNICA fonte de "quem é e o que pode" no servidor
@@ -27,11 +20,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (backendMode !== "supabase") return null;
 
   const supabase = await createClient();
-  const { data } = await timed("sessão.getClaims", supabase.auth.getClaims());
+  const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) return null;
 
-  const { data: profile } = await timed("sessão.perfil", supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle());
+  const { data: profile } = await supabase.from("profiles").select("role, full_name, email, avatar_path").eq("id", userId).maybeSingle();
   // conta sem perfil = estado inconsistente: tratar como não autenticado
   if (!profile) return null;
 
@@ -43,7 +36,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   let avatarUrl: string | null = null;
   if (profile.avatar_path) {
-    const { data: signed } = await timed("sessão.avatar", supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 60 * 60 * 3));
+    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 60 * 60 * 3);
     avatarUrl = signed?.signedUrl ?? null;
   }
 
@@ -57,19 +50,28 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export async function requireRole(role: Role): Promise<Session> {
   if (backendMode === "demo") {
     const who = role === "teacher" ? demoTeacher : demoStudent; // demo não tem admin (requireAdmin não roda em demo)
-    return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, demo: true };
+    return { userId: "demo", role, fullName: who.name, email: "demo@exemplo.com", studentId: null, avatarUrl: null, demo: true };
   }
   if (backendMode === "unavailable") redirect(routes.auth.login);
 
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  // painel da professora: a administração técnica também entra
-  const allowed = role === "teacher" ? isStaff(session.role) : session.role === role;
+  // A branch enxuta ainda não tem painel administrativo separado.
+  const allowed = role === "teacher" ? session.role === "teacher" || session.role === "admin" : session.role === role;
   if (!allowed) redirect(homeFor(session.role));
   return session;
 }
 
-/** Qualquer pessoa logada (aluno, professora ou admin): usado nas ações da própria conta. */
+/** Exige o papel admin (administração técnica). Os demais voltam para o início do próprio papel. */
+export async function requireAdmin(): Promise<Session> {
+  if (backendMode !== "supabase") redirect(routes.auth.login);
+  const session = await getSession();
+  if (!session) redirect(routes.auth.login);
+  if (session.role !== "admin") redirect(homeFor(session.role));
+  return session;
+}
+
+/** Conta logada de qualquer papel, para alterações do próprio perfil. */
 export async function requireMember(): Promise<Session> {
   if (backendMode === "demo") return requireRole("student");
   if (backendMode === "unavailable") redirect(routes.auth.login);
@@ -78,11 +80,10 @@ export async function requireMember(): Promise<Session> {
   return session;
 }
 
-/** Exige a equipe no painel técnico (admin ou professora). Aluno volta para o próprio início. */
-export async function requireAdmin(): Promise<Session> {
-  if (backendMode !== "supabase") redirect(routes.auth.login);
-  const session = await getSession();
-  if (!session) redirect(routes.auth.login);
-  if (!isStaff(session.role)) redirect(homeFor(session.role));
-  return session;
-}
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");

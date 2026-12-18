@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MyCourses } from "@/features/platform/courses/student-courses";
+import { MyCourses } from "@/features/platform/student/courses";
 
 export const metadata: Metadata = { title: "Meus cursos" };
 

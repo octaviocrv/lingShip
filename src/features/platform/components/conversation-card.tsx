@@ -5,7 +5,7 @@ import { routes } from "@/config/routes";
 import { brl } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { situationLabel, type Access, type Conversation } from "../content/catalog";
-import { OpenCue, Pill } from "./ui";
+import { Pill } from "./ui";
 import { SaveButton } from "./save-button";
 
 export const formatIcon = { Vídeo: PlayCircle, Áudio: Headphones, Ficha: FileText } as const;
@@ -74,9 +74,6 @@ export function ConversationCard({
           <span className="inline-flex items-center gap-1.5">
             <Clock aria-hidden className="size-3.5" />
             {c.minutes} min
-          </span>
-          <span className="ml-auto">
-            <OpenCue label="Abrir" />
           </span>
         </p>
       </div>

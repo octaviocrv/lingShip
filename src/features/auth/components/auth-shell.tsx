@@ -26,6 +26,25 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <AuthShowcase className="auth-panel hidden lg:flex" />
 
       <main className="relative flex min-w-0 flex-col items-center justify-center px-[var(--auth-gutter)] py-[clamp(2rem,calc(var(--s)*3.2),4.5rem)]">
+        {/* voltar para a página inicial (LP) */}
+        <a
+          href={routes.home}
+          className="auth-in group absolute left-[var(--auth-gutter)] top-[clamp(1rem,calc(var(--s)*2),2rem)] z-10 inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.85rem] font-semibold text-ink-deep/70 transition-colors hover:text-ink-deep focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-4 transition-transform duration-300 group-hover:-translate-x-1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          Voltar ao site
+        </a>
         <div className="w-full max-w-[calc(var(--auth-fs)*34.6)]">
           <a
             href={routes.home}

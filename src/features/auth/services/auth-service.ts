@@ -22,8 +22,6 @@ async function guard(run: () => Promise<AuthResult>): Promise<AuthResult> {
 
 const liveAuthService: AuthService = {
   signIn: (credentials, next) => guard(() => signInAction(credentials, next)),
-  signInWithProvider: () =>
-    Promise.resolve({ ok: false, code: "unavailable", message: loginContent.notices.provider }),
   requestPasswordReset: (email) => guard(() => requestPasswordResetAction(email)),
   updatePassword: (password) => guard(() => updatePasswordAction(password)),
 };
@@ -36,7 +34,6 @@ const enterDemo = (): Promise<AuthResult> => Promise.resolve({ ok: true, redirec
 
 const demoAuthService: AuthService = {
   signIn: enterDemo,
-  signInWithProvider: enterDemo,
   requestPasswordReset: () => Promise.resolve({ ok: true, message: loginContent.notices.demo }),
   updatePassword: enterDemo,
 };

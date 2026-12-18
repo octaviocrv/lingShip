@@ -9,9 +9,6 @@ export type Credentials = {
   password: string;
 };
 
-/** Provedores de login social exibidos na tela. */
-export type SocialProvider = "google" | "apple";
-
 export type AuthErrorCode = "invalid-credentials" | "invalid-input" | "unavailable" | "network" | "rate-limited";
 
 /** `redirectTo` = navegar para lá; `message` = apenas avisar (ex.: e-mail de recuperação enviado). */
@@ -21,7 +18,6 @@ export type AuthResult =
 
 export interface AuthService {
   signIn(credentials: Credentials, next?: string | null): Promise<AuthResult>;
-  signInWithProvider(provider: SocialProvider): Promise<AuthResult>;
   requestPasswordReset(email: string): Promise<AuthResult>;
   updatePassword(password: string): Promise<AuthResult>;
 }

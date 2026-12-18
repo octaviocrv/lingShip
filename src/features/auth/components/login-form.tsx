@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Mail } from "lucide-react";
 import { Notice, Spinner, type NoticeTone } from "@/components/feedback";
-import { AppleIcon, GoogleIcon } from "@/components/icons/brand-icons";
 import { Field, TextInput } from "@/components/ui/form/text-field";
 import { PasswordInput } from "@/components/ui/form/password-input";
-import { homeAnchors } from "@/config/routes";
-import { cn } from "@/lib/cn";
+import { siteConfig } from "@/config/site";
 import { loginContent } from "../content/login";
 import { authService, validateLoginFields } from "../services/auth-service";
-import type { AuthResult, SocialProvider } from "../types";
+import type { AuthResult } from "../types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -101,8 +99,6 @@ export function LoginForm({ next, initialNotice }: { next?: string | null; initi
     }
     void handle(() => authService.signIn({ email: email.trim(), password }, next));
   };
-
-  const social = (provider: SocialProvider) => handle(() => authService.signInWithProvider(provider), loginContent.notices.providerTitle);
 
   return (
     <div style={fieldScale} className="w-full text-[length:var(--auth-fs)]">
@@ -201,71 +197,17 @@ export function LoginForm({ next, initialNotice }: { next?: string | null; initi
         )}
       </div>
 
-      {/* divisória: o texto no centro, linhas iguais dos dois lados */}
-      <div className="mt-[calc(var(--s)*2.3)] grid grid-cols-[1fr_auto_1fr] items-center gap-[2.45em]">
-        <span aria-hidden className="auth-line-end h-px bg-[#d8d1db] [--d:900ms]" />
-        <span className="auth-in text-[0.943em] leading-[1.2] text-[#7e7185] [--d:840ms]">{form.divider}</span>
-        <span aria-hidden className="auth-line h-px bg-[#d8d1db] [--d:900ms]" />
-      </div>
-
-      <div className="mt-[calc(var(--s)*1.65)] grid grid-cols-2 gap-[1.31em]">
-        <SocialButton
-          className="[--d:940ms]"
-          onClick={() => social("google")}
-          disabled={pending}
-          icon={<GoogleIcon className="size-[1.6em]" />}
-        >
-          {form.providers.google}
-        </SocialButton>
-        <SocialButton
-          className="[--d:1020ms]"
-          onClick={() => social("apple")}
-          disabled={pending}
-          icon={<AppleIcon className="size-[1.6em] text-black" />}
-        >
-          {form.providers.apple}
-        </SocialButton>
-      </div>
-
       <p className="auth-in mt-[calc(var(--s)*2.6)] flex flex-wrap items-baseline justify-center gap-x-[1em] gap-y-[0.3em] text-center text-[0.971em] text-ink-deep [--d:1100ms]">
         {form.signUpQuestion}
         <a
-          href={homeAnchors.contato}
+          href={siteConfig.whatsappUrl}
+          target="_blank"
+          rel="noreferrer"
           className="rounded-md text-[1.15em] font-bold text-purple-ink underline-offset-4 transition-colors hover:text-purple hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple"
         >
           {form.signUpCta}
         </a>
       </p>
     </div>
-  );
-}
-
-function SocialButton({
-  icon,
-  children,
-  onClick,
-  disabled,
-  className,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "auth-in flex h-[3.3em] min-w-0 cursor-pointer items-center justify-center gap-[0.95em] rounded-full border border-[#e9e1ed] bg-white/60 px-[1em] text-[0.971em] font-medium text-[#1e193f]",
-        "shadow-[0_0.45em_1.4em_rgb(43_33_64/0.06)] transition-[background-color,border-color,translate] duration-300 hover:-translate-y-0.5 hover:border-purple/25 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple disabled:cursor-progress",
-        className,
-      )}
-    >
-      <span className="shrink-0">{icon}</span>
-      <span className="truncate">{children}</span>
-    </button>
   );
 }

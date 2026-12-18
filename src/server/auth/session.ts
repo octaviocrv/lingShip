@@ -10,7 +10,7 @@ import { createClient } from "../supabase/server";
 
 /** Início de cada papel. */
 export const homeFor = (role: Role) =>
-  role === "teacher" ? routes.platform.teacher.home : role === "admin" ? routes.platform.admin.home : routes.platform.student.home;
+  role === "student" ? routes.platform.student.home : routes.platform.teacher.home;
 
 /**
  * Sessão do usuário atual, ou null. É a ÚNICA fonte de "quem é e o que pode" no servidor
@@ -50,7 +50,9 @@ export async function requireRole(role: Role): Promise<Session> {
 
   const session = await getSession();
   if (!session) redirect(routes.auth.login);
-  if (session.role !== role) redirect(homeFor(session.role));
+  // A branch enxuta ainda não tem painel administrativo separado.
+  const allowed = role === "teacher" ? session.role === "teacher" || session.role === "admin" : session.role === role;
+  if (!allowed) redirect(homeFor(session.role));
   return session;
 }
 

@@ -5,13 +5,13 @@ import { Fragment, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { dateBR, monthLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { cumulativeVocabulary, inRange, keptWords, markUses, monthOf, monthsIn, notBack, revisited, transferred, type PathData, type Period } from "./analytics";
+import { cumulativeVocabulary, inRange, markUses, monthOf, monthsIn, notBack, revisited, transferred, type PathData, type Period } from "./analytics";
 import { markGroupHint, markGroupLabel, type MarkGroup } from "./language";
 import { EvidenceList } from "./panorama";
 import { journeyHref } from "./period";
 import { OpenCue } from "../../components/ui";
 import { Figure, HowCounted, Panel, PanelHead, plural } from "./shared";
-import { AnimatedNumber, kindColor, Meter, Reveal, TrendLine } from "./viz";
+import { AnimatedNumber, kindColor, Reveal, TrendLine } from "./viz";
 
 export function LanguageView({ data, period }: { data: PathData; period: Period }) {
   const r = period.range;
@@ -61,7 +61,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                       Jeito de dizer
                     </th>
                     {months.map((m) => (
-                      <th key={m} scope="col" className="pb-2 text-center font-medium text-muted">
+                      <th key={m} scope="col" className="min-w-12 pb-2 text-center font-medium text-muted">
                         {monthLabel(m)}
                       </th>
                     ))}
@@ -92,7 +92,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                                   <span className="block truncate text-[0.7rem] text-muted">
                                     {plural(m.productions, "prática", "práticas")}
                                     {revisited(m) ? " · voltou em outros meses" : ""}
-                                    {notBack(m, data.today) ? " · apareceu e não voltou" : ""}
+                                    {notBack(m, data.today) ? " · em uma prática há mais de 60 dias" : ""}
                                   </span>
                                   <span className="mt-0.5 block text-[0.7rem] font-semibold text-purple">{active ? "Esconder frases" : "Ver minhas frases"}</span>
                                 </button>
@@ -100,16 +100,16 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                               {months.map((mo) => {
                                 const n = byMonth(m.id, mo);
                                 return (
-                                  <td key={mo} className="border-t border-hairline py-2 text-center align-middle" title={n ? `${m.label}: ${n} em ${monthLabel(mo)}` : undefined}>
-                                    {n > 0 ? (
-                                      <span
-                                        className={cn("jx-pop mx-auto block rounded-full bg-purple", n === 1 ? "size-2.5 opacity-60" : n === 2 ? "size-3.5 opacity-80" : "size-[18px]")}
-                                      >
-                                        <span className="sr-only">{n}</span>
-                                      </span>
-                                    ) : (
-                                      <span aria-hidden className="mx-auto block size-1 rounded-full bg-hairline" />
-                                    )}
+                                  <td key={mo} className="border-t border-hairline px-1 py-2 text-center align-middle tabular-nums" aria-label={`${m.label}, ${monthLabel(mo)}: ${plural(n, "prática", "práticas")}`}>
+                                    <span
+                                      aria-hidden="true"
+                                      className={cn(
+                                        "mx-auto grid h-7 min-w-8 place-items-center rounded-md text-[0.72rem] font-semibold",
+                                        n === 0 ? "text-muted/50" : n === 1 ? "bg-surface text-purple-deep" : n === 2 ? "bg-purple/25 text-purple-deep" : "bg-purple text-white",
+                                      )}
+                                    >
+                                      {n || "—"}
+                                    </span>
                                   </td>
                                 );
                               })}
@@ -129,7 +129,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
           )}
           <div aria-live="polite">{sel && <EvidenceList key={sel.id} mark={sel} limit={10} />}</div>
           <HowCounted>
-            <p>Cada ponto é um mês em que você usou esse jeito de dizer; quanto maior, em mais práticas daquele mês. Toque num item para ler as suas frases.</p>
+            <p>Cada número mostra em quantas práticas daquele mês o jeito de dizer apareceu. Um traço indica que ele não apareceu. Toque num item para ler as suas frases.</p>
             <p>Procuramos pelas palavras de cada frase (a lista aparece em cada item, como <em>because, so, therefore</em>). Não é avaliação: serve para você ver o que já usa e o que pode voltar a usar.</p>
           </HowCounted>
         </Panel>
@@ -213,13 +213,12 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
 
       <Reveal>
         <Panel id="revisoes">
-          <PanelHead question="Onde você pode melhorar" title="Sua versão e a versão revisada" />
+          <PanelHead question="Suas revisões" title="Sua versão e a versão revisada" />
           {revised.length ? (
             <ul className="divide-y divide-hairline">
               {revised.map((p) => {
-                const k = keptWords(p.content, p.revisions[0].content);
                 return (
-                  <li key={p.id} className="grid gap-3 py-3.5 first:pt-0 last:pb-0 sm:grid-cols-[1fr_16rem] sm:items-center">
+                  <li key={p.id} className="grid gap-3 py-3.5 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto] sm:items-center">
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 text-[0.72rem] font-semibold text-muted">
                         <span aria-hidden className="size-2 rounded-full" style={{ background: kindColor[p.kind] }} />
@@ -228,14 +227,6 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
                       <p className="mt-0.5 line-clamp-2 text-[0.86rem] leading-relaxed text-ink">{p.content}</p>
                     </div>
                     <div>
-                      {k && (
-                        <>
-                          <p className="mb-1.5 text-[0.76rem] text-ink">
-                            <strong className="font-semibold text-midnight">{k.kept}</strong> de {k.total} palavras suas ficaram iguais
-                          </p>
-                          <Meter value={k.kept} max={k.total} label={`${k.kept} de ${k.total} palavras ficaram iguais`} />
-                        </>
-                      )}
                       <Link href={p.sessionId ? journeyHref("encontros", {}, `encontro-${p.date}`) : journeyHref("producoes", { tipo: p.form })} className="mt-2 inline-flex items-center gap-1 text-[0.76rem] font-semibold text-purple hover:text-purple-deep">
                         Ver as duas versões <ArrowUpRight aria-hidden className="size-3.5" />
                       </Link>
@@ -248,7 +239,7 @@ export function LanguageView({ data, period }: { data: PathData; period: Period 
             <p className="text-[0.84rem] text-muted">Nenhuma versão revisada neste período.</p>
           )}
           <HowCounted>
-            <p>Contamos as palavras do seu texto que continuam, na mesma ordem, na versão revisada. É o que já estava no caminho; o que mudou aparece destacado dentro de cada prática.</p>
+            <p>Sua versão original continua guardada. Abra uma prática para comparar os textos; o que mudou aparece destacado na versão revisada.</p>
           </HowCounted>
         </Panel>
       </Reveal>

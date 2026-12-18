@@ -30,7 +30,6 @@ import {
   dayEvents,
   formShares,
   inRange,
-  keptWords,
   markStats,
   moments as momentsOf,
   monthOf,
@@ -46,10 +45,10 @@ import {
   type Period,
   type SessionRow,
 } from "./analytics";
-import { MARKS, type MarkGroup } from "./language";
+import { type MarkGroup } from "./language";
 import { journeyHref } from "./period";
 import { Highlight, HowCounted, Segmented, plural } from "./shared";
-import { AnimatedNumber, Donut, FrequencyCalendar, HeatLegend, kindColor, Meter, MonthlyBars, Reveal, Ring, ThinBars, TrendLine, type HeatDay } from "./viz";
+import { AnimatedNumber, Donut, FrequencyCalendar, HeatLegend, kindColor, Meter, MonthlyBars, Reveal, ThinBars, TrendLine, type HeatDay } from "./viz";
 
 /*
  * Panorama do percurso, no formato de painel: quatro indicadores no topo, três gráficos no meio
@@ -60,7 +59,6 @@ import { AnimatedNumber, Donut, FrequencyCalendar, HeatLegend, kindColor, Meter,
 const n1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const int = (v: number) => Math.round(v).toLocaleString("pt-BR");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const TOTAL_MARKS = MARKS.length;
 
 /* Moldura dos cartões (título em sans, como um painel) ------------------------------------------- */
 
@@ -116,17 +114,12 @@ export function Panorama({ data, period }: { data: PathData; period: Period }) {
           tone="orange"
           value={vocabEnd}
           label={`palavras diferentes · +${int(vocabNew)} no período`}
-          bar={vocabEnd ? vocabNew / vocabEnd : 0}
-          barLabel="das suas palavras são novas neste período"
         />
         <Kpi
           icon={Languages}
-          tone="green"
+          tone="purple"
           value={calc.marks.length}
-          suffix={` de ${TOTAL_MARKS}`}
-          label="jeitos de dizer que você usa"
-          bar={calc.marks.length / TOTAL_MARKS}
-          barLabel="dos jeitos que acompanhamos"
+          label="jeitos de dizer encontrados neste período"
         />
         <Kpi
           icon={ClipboardCheck}
@@ -214,7 +207,7 @@ const toneClass = {
   blue: { tile: "bg-[#2a78d6]/12 text-[#1c5cab]", bar: "#2a78d6" },
 };
 
-function Kpi({ icon: Icon, tone, value, suffix, label, bar, barLabel }: { icon: LucideIcon; tone: keyof typeof toneClass; value: number; suffix?: string; label: string; bar: number; barLabel: string }) {
+function Kpi({ icon: Icon, tone, value, suffix, label, bar, barLabel }: { icon: LucideIcon; tone: keyof typeof toneClass; value: number; suffix?: string; label: string; bar?: number; barLabel?: string }) {
   const t = toneClass[tone];
   return (
     <Reveal>
@@ -229,11 +222,15 @@ function Kpi({ icon: Icon, tone, value, suffix, label, bar, barLabel }: { icon: 
           </span>
         </div>
         <p className="mt-1.5 truncate text-[0.8rem] text-muted">{label}</p>
-        <div className="mt-4 flex items-center gap-3">
-          <Meter value={bar} max={1} color={t.bar} className="h-1.5 flex-1" label={`${pct(bar)} ${barLabel}`} />
-          <span className="text-[0.74rem] font-semibold tabular-nums text-midnight">{pct(bar)}</span>
-        </div>
-        <p className="mt-1.5 truncate text-[0.7rem] text-muted">{barLabel}</p>
+        {bar !== undefined && barLabel && (
+          <>
+            <div className="mt-4 flex items-center gap-3">
+              <Meter value={bar} max={1} color={t.bar} className="h-1.5 flex-1" label={`${pct(bar)} ${barLabel}`} />
+              <span className="text-[0.74rem] font-semibold tabular-nums text-midnight">{pct(bar)}</span>
+            </div>
+            <p className="mt-1.5 truncate text-[0.7rem] text-muted">{barLabel}</p>
+          </>
+        )}
       </Box>
     </Reveal>
   );
@@ -260,7 +257,6 @@ function PerSession({ rows }: { rows: SessionRow[] }) {
   const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
   const first = k ? mean(known.slice(0, k)) : null;
   const last = k ? mean(known.slice(-k)) : null;
-  const diff = first && last !== null ? (last - first) / first : null;
 
   return (
     <Box id="evoluindo" className="h-full">
@@ -290,7 +286,7 @@ function PerSession({ rows }: { rows: SessionRow[] }) {
         label={`${m.title} por encontro`}
         height={170}
       />
-      <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
+      <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline pt-3">
         <div>
           <dt className="text-[0.68rem] text-muted">{k ? `${k} primeiros` : "Primeiros"}</dt>
           <dd className="mt-0.5 text-[0.95rem] font-bold text-midnight">{first !== null ? m.fmt(first) : "—"}</dd>
@@ -298,17 +294,6 @@ function PerSession({ rows }: { rows: SessionRow[] }) {
         <div>
           <dt className="text-[0.68rem] text-muted">{k ? `${k} últimos` : "Últimos"}</dt>
           <dd className="mt-0.5 text-[0.95rem] font-bold text-midnight">{last !== null ? m.fmt(last) : "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-[0.68rem] text-muted">Mudança</dt>
-          <dd className={cn("mt-0.5 inline-flex items-center gap-0.5 text-[0.95rem] font-bold", diff === null ? "text-muted" : diff >= 0 ? "text-success" : "text-coral-deep")}>
-            {diff === null ? "—" : (
-              <>
-                {diff >= 0 ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />}
-                {Math.round(Math.abs(diff) * 100)}%
-              </>
-            )}
-          </dd>
         </div>
       </dl>
     </Box>
@@ -344,7 +329,7 @@ function SessionsTable({ rows }: { rows: SessionRow[] }) {
                 <th scope="col" className="pb-2 pr-3">Encontro</th>
                 <th scope="col" className="pb-2 pl-3 text-right">Palavras</th>
                 <th scope="col" className="pb-2 pl-3 text-right">Novas</th>
-                <th scope="col" className="pb-2 pl-3 text-right">Mudança</th>
+                <th scope="col" className="pb-2 pl-3 text-right">Dif. palavras</th>
                 <th scope="col" className="pb-2 pl-4">Jeitos de dizer</th>
                 <th scope="col" className="pb-2 pl-4"><span className="sr-only">Abrir encontro</span></th>
               </tr>
@@ -381,14 +366,14 @@ function SessionsTable({ rows }: { rows: SessionRow[] }) {
                       {x.deltaWords === null ? (
                         <span className="text-muted">—</span>
                       ) : (
-                        <span className={x.deltaWords > 0 ? "text-success" : x.deltaWords < 0 ? "text-coral-deep" : "text-muted"}>
+                        <span className="text-muted">
                           {x.deltaWords > 0 ? "+" : x.deltaWords < 0 ? "−" : ""}
                           {Math.abs(x.deltaWords)}
                         </span>
                       )}
                     </td>
                     <td className="py-2.5 pl-4 text-ink">
-                      <Ring value={x.marks / TOTAL_MARKS} label={`${x.marks} de ${TOTAL_MARKS} jeitos de dizer`} />
+                      {x.marks}
                     </td>
                     <td className="whitespace-nowrap py-2.5 pl-4 text-right">
                       <Link href={journeyHref("encontros", {}, `encontro-${x.date}`)} aria-label={`Ver o encontro de ${dateBR(x.date)}`} className="group inline-flex">
@@ -409,7 +394,7 @@ function SessionsTable({ rows }: { rows: SessionRow[] }) {
         </div>
       )}
       <HowCounted>
-        <p><strong>Palavras</strong>: total de palavras das suas práticas no encontro. <strong>Novas</strong>: palavras que você usou pela primeira vez desde que começou. <strong>Mudança</strong>: quantas palavras a mais ou a menos que no encontro anterior. <strong>Jeitos de dizer</strong>: quantos dos {TOTAL_MARKS} que acompanhamos você usou no encontro.</p>
+        <p><strong>Palavras</strong>: total de palavras das suas práticas no encontro. <strong>Novas</strong>: palavras que você usou pela primeira vez desde que começou. <strong>Dif. palavras</strong>: diferença de extensão em relação ao encontro anterior, sem indicar qualidade. <strong>Jeitos de dizer</strong>: padrões encontrados nos textos daquele encontro, sem nota.</p>
       </HowCounted>
     </Box>
   );
@@ -600,7 +585,7 @@ function MarksTable({ marks, today, period }: { marks: MarkStat[]; today: string
       <Box id="consigo">
         <BoxHead
           title="O que você já usa em inglês"
-          sub={`Você usou ${marks.length} de ${TOTAL_MARKS} jeitos de dizer nas suas práticas deste período`}
+          sub={`${plural(marks.length, "jeito de dizer encontrado", "jeitos de dizer encontrados")} nas suas práticas deste período`}
           action={<Segmented label="Grupo" value={group} onChange={setGroup} options={[{ id: "todos", label: "Todos" }, ...(["organizacao", "frases", "interacao"] as MarkGroup[]).map((g) => ({ id: g, label: groupShort[g] }))]} />}
         />
         {marks.length === 0 ? (
@@ -625,7 +610,6 @@ function MarksTable({ marks, today, period }: { marks: MarkStat[]; today: string
                   const active = open === m.id;
                   const maxMonth = Math.max(1, ...m.perMonth.map((x) => x.n));
                   const t = m.trend;
-                  const diff = t ? Math.round((t.after - t.before) * 100) : 0;
                   return (
                     <Fragment key={m.id}>
                       <tr className={cn("cursor-pointer border-t border-hairline transition-colors", active ? "bg-surface" : "hover:bg-canvas/70")} onClick={() => setOpen(active ? null : m.id)}>
@@ -661,10 +645,6 @@ function MarksTable({ marks, today, period }: { marks: MarkStat[]; today: string
                               <span className="text-muted">{pct(t.before)}</span>
                               <ArrowRight aria-hidden className="size-3 text-muted" />
                               <span className="font-semibold text-midnight">{pct(t.after)}</span>
-                              <span className={cn("rounded-full px-1.5 text-[0.66rem] font-bold", diff > 0 ? "bg-success-soft text-success" : diff < 0 ? "bg-warning-soft text-warning" : "bg-hairline text-muted")}>
-                                {diff > 0 ? "+" : diff < 0 ? "−" : ""}
-                                {Math.abs(diff)} pontos
-                              </span>
                             </span>
                           ) : (
                             <span className="text-muted">—</span>
@@ -685,7 +665,7 @@ function MarksTable({ marks, today, period }: { marks: MarkStat[]; today: string
                         <td className="whitespace-nowrap py-2.5 pl-3 text-right tabular-nums text-muted">
                           {dateBR(m.last)}
                           {period.previous && inRange(m.firstEver, period.range) && <span className="ml-1.5 rounded-full bg-orange/12 px-1.5 text-[0.64rem] font-bold text-orange-deep">novo</span>}
-                          {notBack(m, today) && <span className="ml-1.5 rounded-full bg-hairline px-1.5 text-[0.64rem] font-bold text-muted">não voltou</span>}
+                          {notBack(m, today) && <span className="ml-1.5 rounded-full bg-hairline px-1.5 text-[0.64rem] font-bold text-muted">uma prática há mais de 60 dias</span>}
                         </td>
                       </tr>
                       {active && (
@@ -703,8 +683,8 @@ function MarksTable({ marks, today, period }: { marks: MarkStat[]; today: string
           </div>
         )}
         <HowCounted>
-          <p><strong>Quanto aparece</strong>: em quantas das suas práticas deste período esse jeito de dizer aparece (40% = em 4 de cada 10). <strong>Começo → agora</strong>: a mesma conta nas práticas mais antigas e nas mais recentes do período, divididas ao meio (a mudança é em pontos de porcentagem; precisa de pelo menos 4 práticas). <strong>Por mês</strong>: em quantas práticas de cada mês ele apareceu.</p>
-          <p>Procuramos pelas palavras de cada frase (“Mostrar contraste” procura <em>but, however, although…</em>). Não é nota nem nível: toque numa linha para ler as suas frases. “Não voltou” = apareceu em uma única prática, há mais de {NOT_BACK_DAYS} dias.</p>
+          <p><strong>Quanto aparece</strong>: em quantas das suas práticas deste período esse jeito de dizer aparece (40% = em 4 de cada 10). <strong>Começo → agora</strong>: a mesma conta nas práticas mais antigas e nas mais recentes do período, divididas ao meio (precisa de pelo menos 4 práticas). <strong>Por mês</strong>: em quantas práticas de cada mês ele apareceu.</p>
+          <p>Procuramos pelas palavras de cada frase (“Mostrar contraste” procura <em>but, however, although…</em>). A variação mostra o que apareceu nos textos, não melhora ou piora no inglês. Toque numa linha para ler suas frases. O aviso “uma prática há mais de {NOT_BACK_DAYS} dias” descreve só a frequência registrada.</p>
         </HowCounted>
       </Box>
     </Reveal>
@@ -751,21 +731,15 @@ export function EvidenceList({ mark, limit = 6 }: { mark: MarkUse; limit?: numbe
 function Reinforce({ data, period, marks }: { data: PathData; period: Period; marks: MarkStat[] }) {
   const back = marks.filter((m) => notBack(m, data.today));
   const falling = marks.filter((m) => m.trend && m.trend.after < m.trend.before).sort((a, b) => a.trend!.after - a.trend!.before - (b.trend!.after - b.trend!.before));
-  const missing = MARKS.filter((m) => !marks.some((x) => x.id === m.id));
   const revisedIn = data.productions.filter((p) => p.revisions.length && inRange(p.date, period.range));
-  const kept = revisedIn
-    .map((p) => keptWords(p.content, p.revisions[0].content))
-    .filter((k): k is NonNullable<typeof k> => !!k)
-    .reduce((a, k) => ({ kept: a.kept + k.kept, total: a.total + k.total }), { kept: 0, total: 0 });
   const rows = [
-    { label: "Que você usou menos ultimamente", n: falling.length, detail: falling.slice(0, 4).map((m) => `${m.label} (${pct(m.trend!.before)} → ${pct(m.trend!.after)})`).join(", ") },
-    { label: "Apareceram uma vez e não voltaram", n: back.length, detail: back.map((m) => `${m.label} (${dateBR(m.last)})`).join(", ") },
-    { label: "Que ainda não apareceram neste período", n: missing.length, detail: missing.map((m) => m.label).join(", ") },
+    { label: "Mais frequentes no começo do período", n: falling.length, detail: falling.slice(0, 4).map((m) => `${m.label} (${pct(m.trend!.before)} → ${pct(m.trend!.after)})`).join(", ") },
+    { label: "Em uma prática há mais de 60 dias", n: back.length, detail: back.map((m) => `${m.label} (${dateBR(m.last)})`).join(", ") },
   ];
   return (
     <Reveal>
       <Box id="reforcar" className="h-full">
-        <BoxHead title="O que vale praticar de novo" sub="o que seus registros mostram que vale voltar a usar" />
+        <BoxHead title="Observações do período" sub="frequência dos usos registrados, sem indicar dificuldade ou domínio" />
         <dl className="divide-y divide-hairline text-[0.82rem]">
           {rows.map((x) => (
             <div key={x.label} className="grid grid-cols-[1fr_auto] items-start gap-3 py-3 first:pt-0">
@@ -778,19 +752,19 @@ function Reinforce({ data, period, marks }: { data: PathData; period: Period; ma
           ))}
           <div className="grid grid-cols-[1fr_auto] items-start gap-3 pt-3">
             <dt className="min-w-0">
-              <span className="block font-semibold text-midnight">Palavras suas que ficaram na versão revisada</span>
-              <span className="block text-[0.74rem] text-muted">{kept.total ? `${kept.kept} de ${kept.total} palavras, em ${plural(revisedIn.length, "prática", "práticas")}` : "Nenhuma versão revisada neste período"}</span>
-              {kept.total > 0 && (
+              <span className="block font-semibold text-midnight">Práticas com versão revisada</span>
+              <span className="block text-[0.74rem] text-muted">{revisedIn.length ? "Leia sua versão ao lado da versão revisada para ver as mudanças." : "Nenhuma versão revisada neste período"}</span>
+              {revisedIn.length > 0 && (
                 <Link href={journeyHref("linguagem", {}, "revisoes")} className="mt-1 inline-flex items-center gap-1 text-[0.74rem] font-semibold text-purple hover:text-purple-deep">
                   Ver o que mudou <ArrowRight aria-hidden className="size-3" />
                 </Link>
               )}
             </dt>
-            <dd className="text-[1.2rem] font-bold text-midnight">{kept.total ? pct(kept.kept / kept.total) : "—"}</dd>
+            <dd className="text-[1.2rem] font-bold text-midnight">{revisedIn.length}</dd>
           </div>
         </dl>
         <HowCounted>
-          <p>Vem da tabela de jeitos de dizer e das versões que a Vanessa revisou. As dificuldades que ela percebe em aula aparecem aqui quando ela as publicar.</p>
+          <p>Os jeitos de dizer são encontrados nas suas frases. Aparecer menos em um período não significa que você desaprendeu. As versões revisadas são registros da sua prática, não notas.</p>
         </HowCounted>
       </Box>
     </Reveal>

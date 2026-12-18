@@ -147,11 +147,11 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
                     return (
                       <li
                         key={m.id}
-                        className={cn("rounded-full px-2 py-0.5 text-[0.7rem] font-semibold", only ? (i === 1 ? "bg-orange/12 text-orange-deep" : "bg-surface text-purple") : "bg-canvas text-muted")}
+                        className={cn("rounded-full px-2 py-0.5 text-[0.7rem] font-semibold", only ? "bg-surface text-purple" : "bg-canvas text-muted")}
                         title={m.variants.join(", ")}
                       >
                         {m.label}
-                        {only && i === 1 ? " · só aqui" : ""}
+                        {only ? " · só neste texto" : ""}
                       </li>
                     );
                   })}
@@ -165,7 +165,7 @@ export function BeforeAfter({ data, initial }: { data: PathData; initial: { a?: 
         })}
       </div>
       <HowCounted className="px-1">
-        <p>Os números são contagens de cada texto. “Só aqui” marca um jeito de dizer que aparece na prática mais recente e não aparecia na outra. Os textos estão exatamente como foram registrados.</p>
+        <p>Os números são contagens de cada texto. “Só neste texto” marca um jeito de dizer encontrado em uma das práticas, mas não na outra. Os textos estão exatamente como foram registrados.</p>
       </HowCounted>
     </div>
   );

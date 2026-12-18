@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, CalendarDays, Camera, PenLine, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/feedback";
+import { Notice } from "@/components/feedback/notice";
 import { messages } from "@/config/messages";
 import { dateBR } from "@/lib/format";
 import { localDate } from "@/lib/lessons";
@@ -96,6 +97,25 @@ export function JourneyLive({
         description={journey.startedOn ? `Seu acompanhamento em inglês desde ${dateBR(journey.startedOn)}.` : "Seu acompanhamento em inglês."}
         actions={view === "visao" || view === "linguagem" ? <PeriodControl /> : undefined}
       />
+
+      {(view === "visao" || view === "linguagem") && (
+        <Notice tone="info" className="mb-6" title="Como ler esta tela">
+          {view === "visao" ? (
+            <p>Este resumo reúne seus encontros, práticas e atividades no período escolhido. Use os números para acompanhar seu ritmo e abra os registros para ver o que está por trás deles.</p>
+          ) : (
+            <ul className="list-disc space-y-1 pl-5">
+              <li><strong>Jeitos de dizer:</strong> cada número indica em quantas práticas do mês aquele jeito apareceu. “Práticas” conta registros; “Expressões” conta os tipos de prática. Toque em uma linha para ler suas frases.</li>
+              <li><strong>Quando apareceu:</strong> “voltou” significa que apareceu em meses diferentes; “uma prática há mais de 60 dias” descreve apenas a frequência registrada.</li>
+              <li><strong>Outros quadros:</strong> acompanhe as palavras diferentes que usou, os assuntos que retomou e suas versões revisadas.</li>
+            </ul>
+          )}
+        </Notice>
+      )}
+      {view === "antes" && (
+        <Notice tone="info" className="mb-6" title="Como ler esta tela">
+          <p>Escolha duas práticas para ler os textos lado a lado. As contagens descrevem cada texto; “só neste texto” indica um jeito de dizer encontrado em apenas uma das práticas. A comparação não é uma nota.</p>
+        </Notice>
+      )}
 
       <div className="mb-6">
         <JourneyTabs

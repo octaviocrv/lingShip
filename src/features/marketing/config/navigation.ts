@@ -5,9 +5,10 @@ export const navigation = [
   { label: "Início", href: "#inicio" },
   { label: "Materiais", href: "#materiais" },
   { label: "Método", href: "#metodo" },
-  { label: "Desafios", href: "#desafios" },
+  { label: "Práticas", href: "#praticas" },
   { label: "Comunidade", href: "#comunidade" },
-  { label: "Planos", href: "#planos" },
+  // MVP futuro: reativar a navegação de planos quando a seção comercial voltar.
+  // { label: "Planos", href: "#planos" },
   { label: "Sobre", href: "#sobre" },
 ] as const;
 
@@ -16,9 +17,10 @@ export const mobileNavigation = [
   { label: "Início", href: "#inicio" },
   { label: "Materiais gratuitos", href: "#materiais" },
   { label: "Método", href: "#metodo" },
-  { label: "Desafios", href: "#desafios" },
+  { label: "Práticas", href: "#praticas" },
   { label: "Comunidade", href: "#comunidade" },
-  { label: "Planos e pacotes", href: "#planos" },
+  // MVP futuro: reativar a navegação de planos e pacotes.
+  // { label: "Planos e pacotes", href: "#planos" },
   { label: "Sobre", href: "#sobre" },
   { label: "Dúvidas", href: "#duvidas" },
   { label: "Contato", href: "#contato" },
@@ -28,9 +30,10 @@ export const mobileNavigation = [
 export const footerNavigation = [
   { label: "Materiais gratuitos", href: "#materiais" },
   { label: "Método", href: "#metodo" },
-  { label: "Desafios", href: "#desafios" },
+  { label: "Práticas", href: "#praticas" },
   { label: "Comunidade", href: "#comunidade" },
-  { label: "Planos e pacotes", href: "#planos" },
+  // MVP futuro: reativar a navegação de planos e pacotes.
+  // { label: "Planos e pacotes", href: "#planos" },
   { label: "Sobre a Lingship", href: "#sobre" },
   { label: "Perguntas frequentes", href: "#duvidas" },
 ] as const;

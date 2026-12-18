@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+
 /**
  * Apresentações e depoimentos da comunidade.
  * Textos e nomes vieram do protótipo da Vanessa: confirmar com ela se são de estudantes
@@ -8,12 +10,12 @@ export const comunidadeSection = {
   eyebrow: "Comunidade viva",
   title: "Estudantes que se encontram para praticar a língua.",
   description:
-    "A comunidade tem pontos de encontro aqui na plataforma para quem quiser subir e apresentar, e chats para discutir os materiais propostos. Uma vez por mês, todo mundo se reúne na aula ao vivo comigo: um encontro exclusivo, com um tema novo a cada mês. Deslize para ver algumas apresentações.",
+    "A comunidade tem pontos de encontro aqui na plataforma para quem quiser subir e apresentar, e chats para discutir os materiais propostos. Uma vez por mês, todo mundo se reúne na minha aula ao vivo: um encontro exclusivo, com um tema novo a cada mês. Deslize para ver algumas apresentações.",
   voicesTitle: "Vozes da comunidade",
   cta: {
-    text: "Quer subir no palco também? A gente te ajuda a preparar a sua primeira apresentação na comunidade.",
-    label: "Ver planos",
-    href: "#planos",
+    text: "Quer subir no palco também? Eu te ajudo a preparar a sua primeira apresentação na comunidade.",
+    label: "Falar comigo",
+    href: siteConfig.whatsappUrl,
   },
 };
 

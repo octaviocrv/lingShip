@@ -1,4 +1,5 @@
 import Image from "next/image";
+// MVP futuro — esta seção está preservada, mas não é renderizada na home atual.
 import { Carousel } from "@/components/ui/carousel";
 import { GRID_LG } from "@/components/ui/carousel-grid";
 import { ActionButton, Container, LinkButton, SectionHeading, Tag } from "@/components/ui/primitives";

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  * Roda no começo do <body>, antes de a página aparecer: ao recarregar, a home sempre volta ao
  * topo (sem restaurar a rolagem nem pular para a âncora da URL) e liga a abertura ("splash")
  * quando o visitante não pediu menos movimento. Chegando de outra página com âncora (ex.: o
- * "Criar conta" do login aponta para /#planos), a âncora é respeitada. Fica aqui, e não no layout raiz, para não
+ * "Criar conta" do login aponta para /#contato), a âncora é respeitada. Fica aqui, e não no layout raiz, para não
  * afetar o login e as futuras páginas da plataforma.
  */
 const SITE_SCRIPT = [

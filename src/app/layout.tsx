@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Lora, Montserrat, Playfair_Display } from "next/font/google";
+import { DM_Sans, Inter, Lora, Montserrat, Playfair_Display } from "next/font/google";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -20,6 +20,21 @@ const montserrat = Montserrat({
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+// Área logada (conteúdo das páginas, sem o menu lateral): DM Sans nos títulos e Inter na leitura.
+const dmSans = DM_Sans({
+  variable: "--font-dmsans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -59,7 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${lora.variable} ${montserrat.variable} ${playfair.variable}`}
+      className={`${lora.variable} ${montserrat.variable} ${playfair.variable} ${dmSans.variable} ${inter.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />

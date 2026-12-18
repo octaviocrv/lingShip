@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Award, Baby, Brain, GraduationCap } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 /**
  * Parágrafos da seção "Minha filosofia sobre educação".
@@ -37,7 +38,7 @@ export const filosofiaSection = {
     ],
   ] satisfies Trecho[][],
   curriculumCta: "Ver currículo completo",
-  plansCta: { label: "Ver planos", href: "#planos" },
+  plansCta: { label: "Falar com a LingShip", href: siteConfig.whatsappUrl },
   photo: {
     src: "/images/site/lendo-o-livro.jpg",
     alt: "Vanessa Mendes lendo um livro num sofá, ao lado de uma estante cheia de livros e plantas",

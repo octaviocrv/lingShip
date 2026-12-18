@@ -67,6 +67,9 @@
   --color-hairline: #eee8f3; /* divisórias internas dos cards */
   --color-success: #17805a; /* alta, pago, publicado (sempre com ícone + rótulo) */
   --color-success-soft: #e4f4ed;
+  --color-danger: #b91c1c; /* excluir, remover, cancelar: ação destrutiva (texto branco: 6,5:1) */
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fdecea;
   --color-warning: #a8530a; /* em revisão, pendente */
   --color-warning-soft: #fdf0e2;
   --color-chart: #6d3fc0; /* série única dos gráficos (= roxo da marca) */
@@ -95,6 +98,12 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 7.75rem;
+    }
   }
 
   /* nunca há rolagem horizontal (clip não cria área de rolagem; o header fixo segue ok) */
@@ -264,6 +273,22 @@
     opacity: 0;
   }
 }
+/* Entrada discreta dos avisos (components/feedback): sobe 4px e aparece. */
+@keyframes fb-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.fb-in {
+  animation: fb-in 0.28s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-in {
+    animation: none;
+  }
+}
+
 .auth-in {
   animation: auth-rise 0.95s var(--ease-out-expo) var(--d, 0ms) both;
 }
@@ -763,4 +788,138 @@
   0%, 70%, 100% { transform: scale(1); }
   78% { transform: scale(1.45) rotate(-8deg); }
   86% { transform: scale(0.9); }
+}
+
+/* Botão flutuante do WhatsApp: entrada única e um convite breve a cada ciclo longo. */
+@keyframes whatsapp-float-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes whatsapp-icon-pulse {
+  0%, 76%, 100% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.07);
+  }
+  84% {
+    transform: scale(0.985);
+  }
+  88% {
+    transform: scale(1.045);
+  }
+  92% {
+    transform: scale(1);
+  }
+}
+
+.whatsapp-float-enter {
+  animation: whatsapp-float-enter 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  transform-origin: bottom right;
+}
+
+.whatsapp-icon-pulse {
+  animation: whatsapp-icon-pulse 7s ease-in-out 1.8s infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-float-enter,
+  .whatsapp-icon-pulse {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * MEU PERCURSO (features/platform/student/journey). Movimento só na entrada e na troca de
+ * período/aba, curto e sem loop. Com movimento reduzido, tudo aparece pronto.
+ */
+.js .jx-reveal {
+  transition:
+    opacity 0.7s var(--ease-out-expo),
+    transform 0.7s var(--ease-out-expo);
+  transition-delay: var(--d, 0ms);
+}
+.js .jx-reveal:not([data-in]) {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+.jx-view {
+  animation: jx-rise 0.45s var(--ease-out-expo) both;
+}
+.jx-fade {
+  animation: jx-fade 0.35s ease-out both;
+}
+.jx-pop {
+  animation: jx-pop 0.5s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.jx-meter {
+  transition:
+    width 0.9s var(--ease-out-expo),
+    flex-grow 0.6s var(--ease-out-expo);
+}
+.jx-tip {
+  animation: jx-fade 0.15s ease-out both;
+}
+@keyframes jx-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+@keyframes jx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes jx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .jx-reveal,
+  .js .jx-reveal:not([data-in]) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  :is(.jx-view, .jx-fade, .jx-pop, .jx-tip) {
+    animation: none;
+  }
+  .jx-meter {
+    transition: none;
+  }
+}
+
+/*
+ * Conteúdo da área logada (aluno, professora e administração), sem o menu lateral nem a barra do topo:
+ * títulos em DM Sans e todo o resto em Inter. As fontes entram trocando as duas variáveis, então
+ * `font-serif` (títulos) e `font-sans` (texto) continuam valendo nos componentes. A LP não usa esta classe.
+ */
+.plataforma-conteudo {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dmsans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.plataforma-conteudo :is(h1, h2, h3) {
+  letter-spacing: -0.012em;
+}
+
+.plataforma-conteudo :is(table, dl) {
+  font-variant-numeric: tabular-nums;
 }

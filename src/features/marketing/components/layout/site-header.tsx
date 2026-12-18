@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, LogIn } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/primitives";
+import { siteConfig } from "@/config/site";
 import { mobileNavigation, navigation, studentAccess } from "@/features/marketing/config/navigation";
 import { cn } from "@/lib/cn";
 
@@ -65,13 +66,7 @@ export function SiteHeader() {
           "max-lg:rounded-b-[1.75rem] max-lg:border-transparent max-lg:bg-snow/80 max-lg:shadow-[0_16px_36px_-22px_rgb(43_33_64/0.45)] max-lg:backdrop-blur-md",
         )}
       >
-        <div
-          className={cn(
-            "hidden overflow-hidden transition-[height,opacity] duration-500 ease-out lg:block",
-            scrolled || open ? "h-0 opacity-0" : "h-9 opacity-100",
-          )}
-          inert={scrolled || open}
-        >
+        <div className="hidden h-9 lg:block">
           <div className="mx-auto flex h-9 max-w-[1280px] items-center justify-end gap-2 border-b border-line/70 px-10 text-[0.74rem] 2xl:px-12">
             <span className="text-ink/70">{studentAccess.question}</span>
             <a
@@ -110,13 +105,13 @@ export function SiteHeader() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* o "esconder" fica num invólucro: na mesma tag, hidden e inline-flex brigavam e o botão aparecia no celular */}
             <span className="hidden xl:block">
-              <LinkButton href="#contato" variant="light" size="sm" className="shadow-[0_10px_30px_rgb(43_33_64/0.12)]">
+              <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" variant="light" size="sm" className="shadow-[0_10px_30px_rgb(43_33_64/0.12)]">
                 Fale comigo
               </LinkButton>
             </span>
             <span className="hidden lg:block">
-              <LinkButton href="#planos" size="sm">
-                Quero assinar
+              <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" size="sm">
+                Quero saber mais
               </LinkButton>
             </span>
             <button
@@ -197,8 +192,8 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <LinkButton href="#planos" size="lg" onClick={() => setOpen(false)}>
-              Quero assinar
+            <LinkButton href={siteConfig.whatsappUrl} target="_blank" rel="noreferrer" size="lg" onClick={() => setOpen(false)}>
+              Quero saber mais
             </LinkButton>
             <a
               href={studentAccess.href}

@@ -1,5 +1,8 @@
+import { siteConfig } from "@/config/site";
+
 /**
- * Planos e pacotes, com os preços do protótipo.
+ * MVP futuro — seção comercial temporariamente fora da interface.
+ * Planos e pacotes preservados, com os preços do protótipo.
  * Preços e descrições ainda não confirmados como definitivos (ver _memoria/empresa.md).
  * As fotos são de banco de imagem, provisórias até a Vanessa enviar fotos próprias.
  */
@@ -22,7 +25,7 @@ export const planosSection = {
   liveClass: {
     lead: "Aula ao vivo exclusiva comigo:",
     text: "todo assinante tem direito a um encontro ao vivo por mês, diretamente comigo, com um tema novo a cada mês. Quem compra qualquer material também garante a sua vaga. É o seu acesso direto a mim.",
-    cta: { label: "Falar com a Vanessa", href: "#contato" },
+    cta: { label: "Falar comigo", href: siteConfig.whatsappUrl },
   },
 };
 
@@ -32,7 +35,7 @@ export const planos: Plano[] = [
     label: "Acesso",
     name: "Materiais Exclusivos",
     description:
-      "Acesso aos materiais extras, vídeos curtos de situações diretas da língua, chats de discussão, pontos de encontro da comunidade e a aula ao vivo mensal com a Vanessa.",
+      "Acesso aos materiais extras, vídeos curtos de situações diretas da língua, chats de discussão, pontos de encontro da comunidade e a aula ao vivo mensal comigo.",
     price: "R$34,99",
     cta: "Comprar acesso",
     photo: {
